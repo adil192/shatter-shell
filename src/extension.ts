@@ -578,6 +578,8 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         window.destroying = true;
 
+        window.destroy_border();
+
         // Disconnect all signals on this window
         this.window_signals.take_with(win, signals => {
             for (const signal of signals) {
@@ -735,6 +737,12 @@ export class Ext extends Ecs.System<ExtEvent> {
     hide_all_borders() {
         for (const win of this.windows.values()) {
             win.hide_border();
+        }
+    }
+
+    destroy_all_borders() {
+        for (const win of this.windows.values()) {
+            win.destroy_border();
         }
     }
 
@@ -1113,10 +1121,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         this.signals.connect_with(actor, () =>
             actor.connect('destroy', () => {
-                win.border?.destroy();
-
                 this.on_destroy(win.entity);
-
                 this.signals.forget_source(actor);
             }),
         );
@@ -1956,7 +1961,7 @@ export default class ShatterShellExtension extends Extension {
             ext.injections_remove();
             ext.signals_remove();
             ext.exit_modes();
-            ext.hide_all_borders();
+            ext.destroy_all_borders();
 
             layoutManager.removeChrome(ext.overlay);
 

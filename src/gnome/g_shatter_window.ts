@@ -486,8 +486,12 @@ export class GShatterWindow implements ShatterWindow {
     }
 
     hide_border() {
-        const b = this.border;
-        if (b) b.hide();
+        this.border?.hide();
+    }
+
+    destroy_border() {
+        this.border?.destroy();
+        this.border = null;
     }
 
     private update_border_rect() {
