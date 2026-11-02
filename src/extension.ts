@@ -3,7 +3,6 @@ import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensi
 import type { Entity } from './ecs.js';
 import type { ExtEvent } from './events.js';
 import type { GnomeForest } from './gnome/gnome_forest.js';
-import type { Indicator } from './panel_settings.js';
 
 import * as Config from './config.js';
 import * as movement from './core/movement.js';
@@ -71,8 +70,6 @@ const { monitorID, workspaceID } = Lib;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
 
 export class Ext extends Ecs.System<ExtEvent> {
-    extension: ShatterShellExtension | null;
-
     /** Mechanism for managing keybindings */
     keybindings: Keybindings.Keybindings = new Keybindings.Keybindings(this);
 
@@ -85,8 +82,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     overlay = new St.BoxLayout({ style_class: 'shatter-shell-overlay', visible: false });
 
     // State
-
-    readonly conf: Config.Config;
 
     /** Loads the extension's stylesheet that goes with GNOME's color scheme */
     readonly gnome_theme = new GnomeTheme(this.settings, func => this.register_fn(func));
@@ -125,8 +120,6 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     /** Initially set to true when the extension is initializing */
     init: boolean = true;
-
-    was_locked: boolean = false;
 
     /** Set when a window is being moved by the mouse */
     moved_by_mouse: boolean = false;
@@ -179,13 +172,12 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Calculates window placements when tiling and focus-switching */
     readonly gnome_tiling_mode = new GnomeTilingMode(this);
 
-    constructor(extension: ShatterShellExtension, conf: Config.Config) {
+    constructor(
+        readonly extension: ShatterShellExtension,
+        readonly conf: Config.Config,
+    ) {
         super(new Executor.GLibExecutor());
-        this.extension = extension;
-
         this.load_settings();
-
-        this.conf = conf;
         this.gnome_exceptions = new GnomeExceptions(conf, this);
     }
 
@@ -653,7 +645,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         // Update the active tab in the stack.
         if (null !== this.gnome_forest && null !== win.stack) {
-            ext?.gnome_forest?.forest.stacks.get(win.stack)?.activate(win.entity);
+            this.gnome_forest?.forest.stacks.get(win.stack)?.activate(win.entity);
         }
 
         this.unmaximize_workspace(win);
@@ -1410,7 +1402,7 @@ export class Ext extends Ecs.System<ExtEvent> {
             ext.connect('changed', (_s, key) => {
                 switch (key) {
                     case 'active-hint':
-                        if (indicator) indicator.toggle_active.setToggleState(this.settings.get_active_hint());
+                        this.extension.indicator?.toggle_active.setToggleState(this.settings.get_active_hint());
                         this.show_border_on_focused();
                         break;
                     case 'gap-inner':
@@ -1442,8 +1434,9 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         this.signals.connect_with(sessionMode, () =>
             sessionMode.connect('updated', () => {
-                if (indicator) {
-                    indicator.button.visible = !sessionMode.isLocked;
+                if (this.extension.indicator) {
+                    // TODO: Is this even needed?
+                    this.extension.indicator.button.visible = !sessionMode.isLocked;
                 }
 
                 if (sessionMode.isLocked) {
@@ -2014,45 +2007,39 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 }
 
-let ext: Ext | null = null;
-let indicator: Indicator | null = null;
-
 export default class ShatterShellExtension extends Extension {
-    // oxlint-disable-next-line typescript/no-misused-promises typescript/strict-void-return max-statements
+    declare _disabled: boolean;
+    declare ext?: Ext;
+    declare indicator?: PanelSettings.Indicator;
+
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
     override async enable() {
+        this._disabled = false;
         Log.settings = this.getSettings();
         Log.info('enable');
 
-        if (!ext) {
-            const config = new Config.Config();
-            await config.reload();
+        const config = new Config.Config();
+        await config.reload();
 
-            ext = new Ext(this, config);
+        // If `disable` got called while awaiting config, exit early.
+        if (this._disabled) return;
 
-            ext.register_fn(() => {
-                if (ext?.gnome_forest) ext.snap_windows();
-            });
-        } else {
-            ext.extension = this;
-        }
+        const ext = (this.ext = new Ext(this, config));
+
+        ext.register_fn(() => {
+            if (ext.gnome_forest) ext.snap_windows();
+        });
 
         ext.gnome_theme.pick_style();
-        ext.register_fn(() => ext!.gnome_theme.inject());
-
-        if (ext.was_locked) {
-            ext.was_locked = false;
-            return;
-        }
+        ext.register_fn(() => ext.gnome_theme.inject());
 
         ext.injections_add();
         ext.signals_attach();
 
         layoutManager.addChrome(ext.overlay);
 
-        if (!indicator) {
-            indicator = new PanelSettings.Indicator(ext);
-            panel.addToStatusArea('shatter-shell', indicator.button);
-        }
+        this.indicator = new PanelSettings.Indicator(ext);
+        panel.addToStatusArea('shatter-shell', this.indicator.button);
 
         ext.keybindings.enable(ext.keybindings.global).enable(ext.keybindings.window_focus);
         if (ext.settings.get_need_overrides_setup()) {
@@ -2066,14 +2053,11 @@ export default class ShatterShellExtension extends Extension {
     }
 
     override disable() {
+        this._disabled = true;
         Log.info('disable');
 
+        const ext = this.ext;
         if (ext) {
-            if (sessionMode.isLocked) {
-                ext.was_locked = true;
-                return;
-            }
-
             ext.window_animations.stop_all();
             ext.injections_remove();
             ext.signals_remove();
@@ -2084,18 +2068,14 @@ export default class ShatterShellExtension extends Extension {
 
             ext.keybindings.disable(ext.keybindings.global).disable(ext.keybindings.window_focus);
 
-            if (ext.gnome_forest) {
-                ext.gnome_forest.destroy();
-                ext.gnome_forest = null;
-            }
+            ext.gnome_forest?.destroy();
+            ext.gnome_forest = null;
 
-            ext.extension = null;
+            this.ext = undefined;
         }
 
-        if (indicator) {
-            indicator.destroy();
-            indicator = null;
-        }
+        this.indicator?.destroy();
+        this.indicator = undefined;
 
         Log.settings = null;
     }
