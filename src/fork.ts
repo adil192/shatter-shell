@@ -7,6 +7,7 @@ import type { Forest } from './forest.js';
 import type { Node, NodeLeaf, TabBars } from './node.js';
 import type { Tree } from './tree.js';
 
+import { workspaceID } from './core/ids.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 import * as node from './node.js';
 import { TAB_HEIGHT_UNSCALED } from './stack.js';
@@ -86,11 +87,12 @@ export class Fork {
     }
 
     get workspace(): WorkspaceID {
-        return this.tree.workspace;
+        return workspaceID(this.tree.index());
     }
 
     set workspace(workspace: WorkspaceID) {
-        this.tree.workspace = workspace;
+        const found = global.workspace_manager.get_workspace_by_index(workspace);
+        if (found) this.tree.move_to(found);
     }
 
     get monitor(): MonitorID {

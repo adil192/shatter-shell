@@ -8,6 +8,7 @@ import type { Tags } from './tags.js';
 
 import * as arena from './arena.js';
 import * as geom from './core/geom.js';
+import { workspaceID } from './core/ids.js';
 import * as movement from './core/movement.js';
 import * as Ecs from './ecs.js';
 import * as Fork from './fork.js';
@@ -81,7 +82,7 @@ export class Forest extends Ecs.World {
 
     toJson(): ForestJson {
         return {
-            trees: [...this.trees].map(tree => [tree.root.entity, [tree.monitor, tree.workspace]]),
+            trees: [...this.trees].map(tree => [tree.root.entity, [tree.monitor, workspaceID(tree.index())]]),
             requested: Array.from(this.requested).map(([entity, request]) => [
                 entity,
                 { ...request, rect: rectToJson(request.rect) },
@@ -153,7 +154,9 @@ export class Forest extends Ecs.World {
 
         for (const [entity, [monitor, workspace]] of json.trees) {
             if (!open({ kind: Node.NodeKind.FORK, entity })) continue;
-            const tree = new Tree(monitor, workspace, tree => {
+            const manager = global.workspace_manager;
+            const place = manager.get_workspace_by_index(workspace) ?? manager.get_active_workspace();
+            const tree = new Tree(monitor, place, tree => {
                 const root = revive_fork(saved_fork(entity)!, tree, true);
                 if (root?.inner.kind !== Node.NodeKind.FORK)
                     throw new Error('a saved tree with open windows lost its root');
@@ -411,7 +414,13 @@ export class Forest extends Ecs.World {
     }
 
     add_tree(window: GShatterWindow, area: Mtk.Rectangle, id: MonitorWorkspaceID): Tree {
-        const tree = new Tree(id[0], id[1], tree => this.create_fork(Node.Node.window(window), null, area, tree)[1]);
+        const manager = global.workspace_manager;
+        const workspace = manager.get_workspace_by_index(id[1]) ?? manager.get_active_workspace();
+        const tree = new Tree(
+            id[0],
+            workspace,
+            tree => this.create_fork(Node.Node.window(window), null, area, tree)[1],
+        );
         this._trees.add(tree);
 
         return tree;
@@ -500,10 +509,7 @@ export class Forest extends Ecs.World {
 
     find_tree([src_mon, src_work]: MonitorWorkspaceID): Tree | null {
         for (const tree of this.trees) {
-            const { monitor, workspace } = tree;
-            if (monitor == src_mon && workspace == src_work) {
-                return tree;
-            }
+            if (tree.monitor == src_mon && tree.is_on(src_work)) return tree;
         }
 
         return null;
