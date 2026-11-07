@@ -66,7 +66,6 @@ const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: b
 
 type ExtJson = {
     ids: Ecs.StorageStore<number>;
-    monitors: Ecs.StorageStore<MonitorWorkspaceID>;
     names: Ecs.StorageStore<string>;
     snapped: Ecs.StorageStore<boolean>;
     entities: Entity[];
@@ -150,9 +149,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Store for stable sequences of each registered window */
     ids: Ecs.Storage<number> = this.register_storage();
 
-    /** Store for keeping track of which monitor + workspace a window is on */
-    monitors: Ecs.Storage<MonitorWorkspaceID> = this.register_storage();
-
     /** Stores movements that have been queued */
     movements: Ecs.Storage<Mtk.Rectangle> = this.register_storage();
 
@@ -196,7 +192,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     toJson(): ExtJson {
         return {
             ids: this.ids.toJson(),
-            monitors: this.monitors.toJson(),
             names: this.names.toJson(),
             snapped: this.snapped.toJson(),
             windows: this.windows.toJson(win => win.toJson()),
@@ -229,8 +224,6 @@ export class Ext extends Ecs.System<ExtEvent> {
         try {
             ext.unregister_storage(ext.ids);
             ext.ids = ext.register_storage(Ecs.Storage.fromJson(json.ids));
-            ext.unregister_storage(ext.monitors);
-            ext.monitors = ext.register_storage(Ecs.Storage.fromJson(json.monitors));
             ext.unregister_storage(ext.names);
             ext.names = ext.register_storage(Ecs.Storage.fromJson(json.names));
             ext.unregister_storage(ext.snapped);
@@ -367,8 +360,6 @@ export class Ext extends Ecs.System<ExtEvent> {
                 }
 
                 window.meta.move_resize_frame(false, movement.x, movement.y, movement.width, movement.height);
-
-                this.monitors.insert(window.entity, [window.monitor_id(), window.workspace_id()]);
 
                 if (window.activate_after_move) {
                     window.activate_after_move = false;
@@ -905,9 +896,8 @@ export class Ext extends Ecs.System<ExtEvent> {
             const actor = win.meta.get_compositor_private<Meta.WindowActor | null>();
             if (actor) global.window_group.set_child_above_sibling(actor, null);
 
-            this.on_monitor_changed(win, (_cfrom, cto, workspace) => {
+            this.on_monitor_changed(win, () => {
                 win.ignore_detach = true;
-                this.monitors.insert(win.entity, [cto, workspace]);
                 this.gnome_forest?.detach_window(win);
             });
         } else {
@@ -990,15 +980,10 @@ export class Ext extends Ecs.System<ExtEvent> {
     ) {
         const actual_monitor = win.monitor_id();
         const actual_workspace = win.workspace_id();
-        const monitor = this.monitors.get(win.entity);
+        const [expected_monitor, expected_workspace] = this.placement(win);
 
-        if (monitor) {
-            const [expected_monitor, expected_workspace] = monitor;
-            if (expected_monitor != actual_monitor || actual_workspace != expected_workspace) {
-                func(expected_monitor, actual_monitor, actual_workspace);
-            }
-        } else {
-            func(null, actual_monitor, actual_workspace);
+        if (expected_monitor != actual_monitor || actual_workspace != expected_workspace) {
+            func(expected_monitor, actual_monitor, actual_workspace);
         }
     }
 
@@ -1047,10 +1032,10 @@ export class Ext extends Ecs.System<ExtEvent> {
     on_workspace_changed(win: Window.GShatterWindow) {
         if (this.gnome_forest && !this.contains_tag(win.entity, Tags.Floating)) {
             const id = this.workspace_id(win);
-            const prev_id = this.monitors.get(win.entity);
-            if (!prev_id || id[0] != prev_id[0] || id[1] != prev_id[1]) {
+            const [monitor, workspace] = this.placement(win);
+            const tiled = win.leaf !== null;
+            if (!tiled || id[0] != monitor || id[1] != workspace) {
                 win.ignore_detach = true;
-                this.monitors.insert(win.entity, id);
                 if (win.is_tilable()) {
                     this.gnome_forest.detach_window(win);
                     this.gnome_forest.attach_to_workspace(win, id);
@@ -1583,7 +1568,6 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         const win = new Window.GShatterWindow(entity, meta, window_app, this);
         this.windows.insert(entity, win);
-        this.monitors.insert(entity, [win.monitor_id(), win.workspace_id()]);
 
         const grab_focus = () => {
             this.when_movements_empty(() => {
@@ -1608,12 +1592,10 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     /** Returns the tilable window(s) that the mouse pointer is currently hovering above. */
     *windows_at_pointer(cursor: Mtk.Rectangle, monitor: MonitorID, workspace: WorkspaceID) {
-        for (const entity of this.monitors.find(m => m[0] == monitor && m[1] == workspace)) {
-            const window = this.windows.with(entity, window => {
-                return window.is_tilable() && window.frame().contains_rect(cursor) ? window : null;
-            });
-
-            if (window) yield window;
+        for (const window of this.windows.values()) {
+            if (!window.actor_exists() || window.monitor_id() != monitor || window.workspace_id() != workspace)
+                continue;
+            if (window.is_tilable() && window.frame().contains_rect(cursor)) yield window;
         }
     }
 
@@ -1626,6 +1608,11 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Fetch a workspace by its index */
     workspace_by_id(id: WorkspaceID): Meta.Workspace | null {
         return wom.get_workspace_by_index(id);
+    }
+
+    placement(win: Window.GShatterWindow): MonitorWorkspaceID {
+        const fork = win.leaf?.parent;
+        return fork ? [fork.monitor, fork.workspace] : this.workspace_id(win);
     }
 
     workspace_id(window: Window.GShatterWindow | null = null): MonitorWorkspaceID {
