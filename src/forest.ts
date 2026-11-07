@@ -153,10 +153,8 @@ export class Forest extends Ecs.World {
             const saved = saved_fork(entity);
             if (!saved) continue;
 
-            const place =
-                global.workspace_manager.get_workspace_by_index(workspace)
-                ?? global.workspace_manager.get_active_workspace();
-            const tree = new Tree(monitor, place);
+            const place = workspace === null ? null : global.workspace_manager.get_workspace_by_index(workspace);
+            const tree = new Tree(monitor, place ?? global.workspace_manager.get_active_workspace());
             const root = revive_fork(saved, tree, true);
             if (root?.inner.kind !== Node.NodeKind.FORK) continue;
 
@@ -401,8 +399,8 @@ export class Forest extends Ecs.World {
 
     /** The trees that hold a single window, with their monitors */
     *lone_trees(): Generator<[Fork.Fork, MonitorID], void> {
-        for (const { root: fork } of this.trees) {
-            if (fork.right === null) yield [fork, fork.monitor];
+        for (const { root: fork, monitor } of this.trees) {
+            if (fork.right === null) yield [fork, monitor];
         }
     }
 
