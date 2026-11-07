@@ -1089,23 +1089,21 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
 
         if (this.gnome_forest) {
-            for (const [entity, monitor] of this.gnome_forest.forest.trees.values()) {
-                if (condition(monitor[1])) {
-                    const value = modify(monitor[1]);
-                    monitor[1] = value;
-                    let fork = this.gnome_forest.forest.forks.get(entity);
-                    if (fork) {
-                        fork.workspace = value;
-                        for (const child of this.gnome_forest.forest.iter(entity)) {
-                            if (child.inner.kind === node.NodeKind.FORK) {
-                                child.inner.fork.workspace = value;
-                            } else if (child.is_leaf()) {
-                                for (const window of child.inner.windows) {
-                                    window_move(this, window.entity, value);
-                                }
+            // A snapshot, as moving windows may change the forest
+            const trees = Array.from(this.gnome_forest.forest.trees);
+            for (const fork of trees) {
+                if (condition(fork.workspace)) {
+                    // This moves the whole tree, as all of its forks share the tree
+                    const value = modify(fork.workspace);
+                    fork.workspace = value;
 
-                                this.gnome_forest.forest.view_of(child.inner)?.restack();
+                    for (const child of this.gnome_forest.forest.iter(fork.entity)) {
+                        if (child.is_leaf()) {
+                            for (const window of child.inner.windows) {
+                                window_move(this, window.entity, value);
                             }
+
+                            this.gnome_forest.forest.view_of(child.inner)?.restack();
                         }
                     }
                 }
@@ -1534,9 +1532,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         const update_tiling = () => {
             if (!this.gnome_forest) return;
 
-            for (const f of this.gnome_forest.forest.forks.values()) {
-                if (!f.is_root) continue;
-
+            for (const f of this.gnome_forest.forest.trees) {
                 const monitor = this.displays[1].has(f.monitor) ? f.monitor : this.displays[0];
                 const area = this.monitor_work_area(monitor);
 
