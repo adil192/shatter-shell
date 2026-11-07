@@ -16,6 +16,7 @@ import { ShatterWindow } from '../core/shatter_window.js';
 import * as Events from '../events.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
+import { NodeKind } from '../node.js';
 import { DEFAULT_HINT_COLOR } from '../settings.js';
 import { Tags } from '../tags.js';
 import * as utils from '../utils.js';
@@ -66,7 +67,6 @@ export class GShatterWindow implements ShatterWindow {
     entity: Entity;
     meta: Meta.Window;
     ext: Ext;
-    stack: number | null = null;
     leaf: NodeLeaf | null = null;
     grab: boolean = false;
     activate_after_move: boolean = false;
@@ -86,6 +86,10 @@ export class GShatterWindow implements ShatterWindow {
     window_app: Shell.App;
 
     private border_size = 0;
+
+    get stack(): number | null {
+        return this.leaf?.kind === NodeKind.STACK ? this.leaf.idx : null;
+    }
 
     constructor(entity: Entity, window: Meta.Window, window_app: Shell.App, ext: Ext) {
         this.entity = entity;
