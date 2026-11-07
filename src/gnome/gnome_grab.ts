@@ -148,10 +148,7 @@ export class GnomeGrab {
     }
 
     private overview_drag(win: GShatterWindow, at: GnomeForest) {
-        const mon = this.ext.monitors.get(win.entity);
-        if (!mon) return;
-
-        const rect = win.meta.get_work_area_for_monitor(mon[0]);
+        const rect = win.meta.get_work_area_for_monitor(this.ext.placement(win)[0]);
         if (rect.contains_rect(lib.cursor_rect())) {
             at.reflow(win);
         } else {
@@ -162,10 +159,7 @@ export class GnomeGrab {
     private move(win: GShatterWindow, at: GnomeForest) {
         const { ext } = this;
 
-        const prev_mon = ext.monitors.get(win.entity);
-        const mon_drop = prev_mon ? prev_mon[0] !== win.monitor_id() : false;
-
-        ext.monitors.insert(win.entity, [win.monitor_id(), win.workspace_id()]);
+        const mon_drop = ext.placement(win)[0] !== win.monitor_id();
 
         const cursor = lib.cursor_rect();
         switch (this.grab.dropped(win, [cursor.x, cursor.y], win.leaf !== null)) {
