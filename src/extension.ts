@@ -2,7 +2,7 @@ import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensi
 
 import type { Entity } from './ecs.js';
 import type { ExtEvent } from './events.js';
-import type { Tree } from './tree.js';
+import type { Fork } from './fork.js';
 
 import * as Config from './config.js';
 import * as Ecs from './ecs.js';
@@ -61,7 +61,7 @@ import { get_current_path } from './paths.js';
 import { Tags } from './tags.js';
 import { WindowAnimationController } from './window_animation_controller.js';
 
-type Migration = _Migration<Tree>;
+type Migration = _Migration<Fork>;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
 
 type ExtJson = {
@@ -1065,78 +1065,22 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
     }
 
-    on_workspace_index_changed(prev: WorkspaceID, next: WorkspaceID) {
-        this.on_workspace_modify(
-            current => current == prev,
-            () => next,
-        );
-    }
+    on_workspace_removed(_number: number) {
+        this.restack();
 
-    on_workspace_modify(
-        condition: (current: WorkspaceID) => boolean,
-        modify: (current: WorkspaceID) => WorkspaceID,
-        change_workspace: boolean = false,
-    ) {
-        function window_move(ext: Ext, entity: Entity, ws: WorkspaceID) {
-            if (change_workspace) {
-                const window = ext.windows.get(entity);
-                if (!window || !window.actor_exists() || window.meta.is_on_all_workspaces()) return;
+        // Fix phantom apps in dash
+        const to_delete = [];
+        for (const [entity, window] of this.windows.iter()) {
+            if (window.actor_exists()) continue;
 
-                ext.size_signals_block(window);
-                window.meta.change_workspace_by_index(ws, false);
-                ext.size_signals_unblock(window);
+            if (this.gnome_forest) {
+                this.gnome_forest.detach_window(window);
+            } else {
+                to_delete.push(entity);
             }
         }
 
-        if (this.gnome_forest) {
-            // A snapshot, as moving windows may change the forest
-            const trees = Array.from(this.gnome_forest.forest.trees);
-            for (const { root: fork } of trees) {
-                if (condition(fork.workspace)) {
-                    // This moves the whole tree, as all of its forks share the tree
-                    const value = modify(fork.workspace);
-                    fork.workspace = value;
-
-                    for (const child of this.gnome_forest.forest.iter(fork.entity)) {
-                        if (child.is_leaf()) {
-                            for (const window of child.inner.windows) {
-                                window_move(this, window.entity, value);
-                            }
-
-                            this.gnome_forest.forest.view_of(child.inner)?.restack();
-                        }
-                    }
-                }
-            }
-
-            // Fix phantom apps in dash
-            for (const window of this.windows.values()) {
-                if (!window.actor_exists()) this.gnome_forest.detach_window(window);
-            }
-        } else {
-            const to_delete = [];
-
-            for (const [entity, window] of this.windows.iter()) {
-                if (!window.actor_exists()) {
-                    to_delete.push(entity);
-                    continue;
-                }
-
-                const ws = window.workspace_id();
-                if (condition(ws)) {
-                    window_move(this, entity, modify(ws));
-                }
-            }
-
-            for (const e of to_delete) this.delete_entity(e);
-        }
-    }
-
-    on_workspace_removed(number: number) {
-        this.on_workspace_modify(
-            current => current > number,
-            prev => workspaceID(prev - 1),
-        );
+        for (const entity of to_delete) this.delete_entity(entity);
     }
 
     restack() {
@@ -1177,20 +1121,6 @@ export class Ext extends Ecs.System<ExtEvent> {
         });
 
         const workspace_manager = wom;
-
-        for (const [, ws] of iter_workspaces(workspace_manager)) {
-            let index = workspaceID(ws.index());
-
-            this.signals.connect_with(ws, () =>
-                ws.connect('notify::workspace-index', () => {
-                    if (ws !== null) {
-                        const new_index = workspaceID(ws.index());
-                        this.on_workspace_index_changed(index, new_index);
-                        index = new_index;
-                    }
-                }),
-            );
-        }
 
         this.signals.connect_with(display, () =>
             display.connect('workareas-changed', () => {
@@ -1555,12 +1485,12 @@ export class Ext extends Ecs.System<ExtEvent> {
             const runner = (this.migration_exec = new exec.OnceExecutor(migrations));
             runner.start(
                 500,
-                ({ tree, monitor, workspace, work_area }) => {
+                ({ tree: fork, monitor, workspace, work_area }) => {
                     while (workspace >= wom.get_n_workspaces()) {
                         wom.append_new_workspace(false, global.get_current_time());
                     }
 
-                    tree.root.migrate(this, forest, work_area, monitor, workspace);
+                    fork.migrate(this, forest, work_area, monitor, workspace);
 
                     return GLib.SOURCE_CONTINUE;
                 },
@@ -1588,7 +1518,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
 
         const changes = match_monitors(old_displays, new_monitors, old_primary, primary_display);
-        const trees = Array.from(this.gnome_forest.forest.trees);
+        const trees = Array.from(this.gnome_forest.forest.trees, tree => tree.root);
         const { occupied, movers } = snapshot_monitors(trees, changes, new_monitors, primary_display, monitor =>
             this.should_ignore_workspace(monitor),
         );
@@ -1783,15 +1713,5 @@ export default class ShatterShellExtension extends Extension {
         this.indicator = undefined;
 
         Log.settings = null;
-    }
-}
-
-function* iter_workspaces(manager: Meta.WorkspaceManager) {
-    let idx = 0;
-    let ws = manager.get_workspace_by_index(idx);
-    while (ws !== null) {
-        yield [idx, ws] as const;
-        idx += 1;
-        ws = manager.get_workspace_by_index(idx);
     }
 }
