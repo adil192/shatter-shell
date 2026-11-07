@@ -143,8 +143,6 @@ const TabButton = GObject.registerClass(
 export type StackJson = {
     active: Entity;
     tabs: Entity[];
-    monitor: MonitorID;
-    workspace: WorkspaceID;
     rect: MtkRectangleJson;
 };
 
@@ -163,10 +161,6 @@ export class Stack {
 
     tabs: Array<Tab> = [];
 
-    monitor: MonitorID;
-
-    workspace: WorkspaceID;
-
     buttons: a.Arena<typeof TabButton.prototype> = new Arena();
 
     tab_height: number;
@@ -184,11 +178,9 @@ export class Stack {
 
     private tabs_destroy: SignalID;
 
-    constructor(ext: Ext, active: Entity, workspace: WorkspaceID, monitor: MonitorID) {
+    constructor(ext: Ext, active: Entity) {
         this.ext = ext;
         this.active = active;
-        this.monitor = monitor;
-        this.workspace = workspace;
         this.tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
         this.tab_separation = TAB_SEPARATION_UNSCALED * this.ext.sizes.scale;
 
@@ -204,15 +196,13 @@ export class Stack {
     toJson(): StackJson {
         return {
             active: this.active,
-            monitor: this.monitor,
-            workspace: this.workspace,
             rect: rectToJson(this.rect),
             tabs: this.tabs.map(tab => tab.entity),
         };
     }
 
     static fromJson(ext: Ext, json: StackJson): Stack {
-        const stack = new Stack(ext, json.active, json.workspace, json.monitor);
+        const stack = new Stack(ext, json.active);
         stack.update_positions(rectFromJson(json.rect));
 
         for (const entity of json.tabs) {
@@ -394,7 +384,7 @@ export class Stack {
         const window = this.ext.windows.get(c.entity);
         if (window) {
             for (const s of c.signals) window.meta.disconnect(s);
-            if (this.workspace === this.ext.active_workspace()) window.visibility.fade_in();
+            if (this.on_active_workspace()) window.visibility.fade_in();
         }
 
         c.signals = [];
@@ -429,7 +419,7 @@ export class Stack {
         // Disconnect stack signals from each window, and unhide them.
         for (const c of this.tabs) {
             this.tab_disconnect(c);
-            if (this.workspace === this.ext.active_workspace()) this.ext.windows.get(c.entity)?.visibility.fade_in();
+            if (this.on_active_workspace()) this.ext.windows.get(c.entity)?.visibility.fade_in();
         }
 
         for (const b of this.buttons.values()) {
@@ -607,10 +597,15 @@ export class Stack {
         }
     }
 
+    private on_active_workspace(): boolean {
+        return this.active_meta()?.get_workspace() === global.workspace_manager.get_active_workspace();
+    }
+
     /** Whether the stack is permitted to show on the active workspace. */
     permitted_to_show(): boolean {
-        const active_workspace = global.workspace_manager.get_active_workspace_index();
-        return this.workspace == active_workspace || this.ext.should_ignore_workspace(this.monitor);
+        const active = global.workspace_manager.get_active_workspace();
+        const window = this.active_meta();
+        return window?.located_on_workspace(active) ?? false;
     }
 
     reset_visibility(permitted: boolean) {
