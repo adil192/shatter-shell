@@ -139,25 +139,20 @@ export class GnomeForest {
         if (attached) {
             this.ext.remember_place(attacher.entity);
             const [, fork] = attached;
-            const monitor = this.ext.monitors.get(attachee.entity);
-            if (monitor) {
-                if (fork.is_root && fork.smart_gapped && fork.right) {
-                    fork.smart_gapped = false;
-                    const rect = this.ext.monitor_work_area(fork.monitor);
+            if (fork.is_root && fork.smart_gapped && fork.right) {
+                fork.smart_gapped = false;
+                const rect = this.ext.monitor_work_area(fork.tree.monitor);
 
-                    rect.x += this.ext.sizes.gap_outer;
-                    rect.y += this.ext.sizes.gap_outer;
-                    rect.width -= this.ext.sizes.gap_outer * 2;
-                    rect.height -= this.ext.sizes.gap_outer * 2;
+                rect.x += this.ext.sizes.gap_outer;
+                rect.y += this.ext.sizes.gap_outer;
+                rect.width -= this.ext.sizes.gap_outer * 2;
+                rect.height -= this.ext.sizes.gap_outer * 2;
 
-                    fork.set_area(rect);
-                }
-
-                this.tile(fork, fork.area.copy());
-                return true;
-            } else {
-                Log.error(`missing monitor association for Window(${attachee.entity})`);
+                fork.set_area(rect);
             }
+
+            this.tile(fork, fork.area.copy());
+            return true;
         }
 
         return false;
@@ -233,7 +228,7 @@ export class GnomeForest {
             if (reflow_fork) {
                 const fork = reflow_fork[1];
                 if (fork.is_root && this.ext.settings.get_smart_gaps() && fork.right === null) {
-                    const rect = this.ext.monitor_work_area(fork.monitor);
+                    const rect = this.ext.monitor_work_area(fork.tree.monitor);
                     fork.set_area(rect);
                     fork.smart_gapped = true;
                 }

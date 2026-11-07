@@ -248,7 +248,7 @@ export class GnomeTilingMode {
 
         if (fork.is_root && fork.smart_gapped) {
             fork.smart_gapped = false;
-            const rect = this.ext.monitor_work_area(fork.monitor);
+            const rect = this.ext.monitor_work_area(fork.tree.monitor);
 
             rect.x += this.ext.sizes.gap_outer;
             rect.y += this.ext.sizes.gap_outer;
@@ -331,7 +331,7 @@ export class GnomeTilingMode {
 
         if (fork.is_root && fork.smart_gapped) {
             fork.smart_gapped = false;
-            const rect = this.ext.monitor_work_area(fork.monitor);
+            const rect = this.ext.monitor_work_area(fork.tree.monitor);
 
             rect.x += this.ext.sizes.gap_outer;
             rect.y += this.ext.sizes.gap_outer;
@@ -462,9 +462,10 @@ export class GnomeTilingMode {
 
     rect_by_active_area(callback: (monitor: Mtk.Rectangle, area: Mtk.Rectangle) => void) {
         if (this.window) {
-            const monitor_id = this.ext.monitors.get(this.window);
-            if (monitor_id) {
-                const monitor = this.ext.monitor_work_area(monitor_id[0]);
+            const window = this.ext.windows.get(this.window);
+            if (window) {
+                const placement = this.ext.placement(window);
+                const monitor = this.ext.monitor_work_area(placement[0]);
                 const rect = this.rect(monitor);
 
                 if (rect) {
