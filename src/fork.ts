@@ -459,11 +459,6 @@ export class Fork {
                         break;
                     case NodeKind.STACK:
                         for (const window of child.inner.windows) {
-                            const stack = ext.gnome_forest.forest.stacks.get(child.inner.idx);
-                            if (stack) {
-                                stack.workspace = workspace;
-                            }
-
                             ext.size_signals_block(window);
                             window.meta.change_workspace_by_index(workspace, true);
                             ext.monitors.insert(window.entity, [monitor, workspace]);
