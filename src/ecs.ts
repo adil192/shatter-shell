@@ -298,11 +298,11 @@ function swap_remove<T>(array: Array<T>, index: number): T | undefined {
  * A system registers events, and handles their execution.
  */
 export abstract class System<Event> extends World {
-    readonly #executor = new GLibExecutor<Event>();
+    readonly #executor = new GLibExecutor<Event>(event => this.run(event));
 
     /** Registers an event to be executed in the event loop */
     register(event: Event): void {
-        this.#executor.wake(this, event);
+        this.#executor.wake(event);
     }
 
     clear_events() {
