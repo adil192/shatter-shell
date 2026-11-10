@@ -302,7 +302,7 @@ export abstract class System<Event> extends World {
 
     /** Registers an event to be executed in the event loop */
     register(event: Event): void {
-        this.#executor.wake(this, event);
+        this.#executor.wake(event => this.run(event), event);
     }
 
     clear_events() {
