@@ -1391,8 +1391,9 @@ export class Ext {
                     }
 
                     if (this.gnome_forest && fork.is_root) {
+                        const primary = global.display.get_primary_monitor() === monitor;
                         const area = this.sizes.outer_area(work_area);
-                        fork.tree.migrate(this.gnome_layout.layout(), monitor, workspace, area);
+                        fork.tree.migrate(this.gnome_layout.layout(), monitor, workspace, primary, area);
                     }
 
                     return GLib.SOURCE_CONTINUE;

@@ -13,6 +13,7 @@ import * as node from '../node.js';
 import { Result, Ok, Err } from '../result.js';
 import { StackTabBar } from '../stack_tab_bar.js';
 import * as tiling from './gnome_tiling_mode.js';
+import { MutterWorkspaces } from './mutter_workspaces.js';
 
 const { NodeKind } = node;
 import { Log } from '../log.js';
@@ -39,7 +40,7 @@ export class GnomeForest {
     }
 
     static fromJson(ext: Ext, json: GnomeForestJson, revived: Map<number, Fork>): GnomeForest {
-        return new GnomeForest(ext, Forest.fromJson(ext, json.forest, revived));
+        return new GnomeForest(ext, Forest.fromJson(ext, json.forest, new MutterWorkspaces(), revived));
     }
 
     attach_swap(a_win: GShatterWindow, b_win: GShatterWindow) {

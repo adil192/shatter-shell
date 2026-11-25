@@ -5,6 +5,7 @@ import type { ExtensionSettings } from '../settings.js';
 
 import { Forest } from '../forest.js';
 import { GnomeForest } from './gnome_forest.js';
+import { MutterWorkspaces } from './mutter_workspaces.js';
 
 /** Switches auto-tiling on and off, keeping the setting and GNOME's edge tiling in step */
 export class GnomeAutoTiling {
@@ -16,7 +17,7 @@ export class GnomeAutoTiling {
     /** An auto-tiler over a new, empty forest */
     private create(): GnomeForest {
         const { ext } = this;
-        return new GnomeForest(ext, new Forest());
+        return new GnomeForest(ext, new Forest(new MutterWorkspaces()));
     }
 
     /** Re-initializes auto-tiling after restoring from a saved state. */
