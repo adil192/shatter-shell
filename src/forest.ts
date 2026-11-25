@@ -12,7 +12,7 @@ import * as Fork from './fork.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 import { Log } from './log.js';
 import * as Node from './node.js';
-import { Stack, StackJson } from './stack.js';
+import { Stack, type StackJson, TAB_HEIGHT_UNSCALED } from './stack.js';
 import { Tree } from './tree.js';
 import { rectFromJson, rectToJson, type MtkRectangleJson } from './utils.js';
 
@@ -160,7 +160,7 @@ export class Forest {
     }
 
     measure(ext: Ext, fork: Fork.Fork, area: Mtk.Rectangle) {
-        fork.measure(this, ext, area, this.on_record());
+        fork.measure(this.layout(ext), area);
     }
 
     /** Measures and arranges windows in the tree from the given fork to the specified area. */
@@ -205,7 +205,7 @@ export class Forest {
         if (is_left) {
             if (fork.right) {
                 fork.right = Node.Node.fork(
-                    this.create_fork(fork.left, fork.right, fork.area_of_right(ext), fork.tree),
+                    this.create_fork(fork.left, fork.right, fork.area_of_right(ext.sizes), fork.tree),
                 );
             } else {
                 fork.right = fork.left;
@@ -214,7 +214,9 @@ export class Forest {
             fork.left = node;
         } else {
             if (fork.right) {
-                fork.left = Node.Node.fork(this.create_fork(fork.left, fork.right, fork.area_of_left(ext), fork.tree));
+                fork.left = Node.Node.fork(
+                    this.create_fork(fork.left, fork.right, fork.area_of_left(ext.sizes), fork.tree),
+                );
             }
 
             fork.right = node;
@@ -300,7 +302,7 @@ export class Forest {
 
         /** Create a fork and place this new fork on the left branch */
         const fork_and_place_on_left = (fork: Fork.Fork): Fork.Fork | null => {
-            const area = fork.area_of_left(ext);
+            const area = fork.area_of_left(ext.sizes);
 
             const new_fork = this.create_fork(fork.left, right_node, area, fork.tree);
 
@@ -314,7 +316,7 @@ export class Forest {
 
         /** Create a new fork and place this new fork on the right branch */
         const fork_and_place_on_right = (fork: Fork.Fork, right_branch: Node.Node): Fork.Fork | null => {
-            const area = fork.area_of_right(ext);
+            const area = fork.area_of_right(ext.sizes);
             const new_fork = this.create_fork(right_branch, right_node, area, fork.tree);
 
             fork.right = Node.Node.fork(new_fork);
@@ -575,9 +577,54 @@ export class Forest {
         }
     }
 
-    /** Higher order function which forwards record events to our record method. */
-    on_record(): (window_id: WindowId, parent: Fork.Fork, rect: Mtk.Rectangle) => void {
-        return (e, p, a) => this.record(e, p, a);
+    layout(ext: Ext): Node.Layout {
+        return {
+            gap_inner: ext.sizes.gap_inner,
+            gap_inner_half: ext.sizes.gap_inner_half,
+            tab_height: () => ext.sizes.scale * TAB_HEIGHT_UNSCALED,
+            manually_moved: () => ext.grab.window !== null || ext.gnome_tiling_mode.resizing_window,
+            place: (window, parent, rect) => this.record(window, parent, rect),
+            restack: (leaf, parent) => this.stack_updates.push([leaf, parent]),
+        };
+    }
+
+    migrate(ext: Ext, fork: Fork.Fork, area: Mtk.Rectangle, monitor: MonitorID, workspace: WorkspaceID) {
+        if (ext.gnome_forest && fork.is_root) {
+            const primary = global.display.get_primary_monitor() === monitor;
+
+            fork.monitor = monitor;
+            fork.workspace = workspace;
+            fork.on_primary_display = primary;
+
+            const blocked = [];
+
+            for (const child of this.iter(fork)) {
+                switch (child.inner.kind) {
+                    case Node.NodeKind.FORK:
+                        // Its monitor and workspace are the tree's, which have already changed
+                        break;
+                    case Node.NodeKind.LEAF:
+                        for (const window of child.inner.windows) {
+                            ext.size_signals_block(window);
+                            window.meta.change_workspace_by_index(workspace, true);
+                            blocked.push(window);
+                        }
+                }
+            }
+
+            area.x += ext.sizes.gap_outer;
+            area.y += ext.sizes.gap_outer;
+            area.width -= ext.sizes.gap_outer * 2;
+            area.height -= ext.sizes.gap_outer * 2;
+
+            fork.set_area(area.copy());
+            fork.measure(this.layout(ext), area);
+            this.arrange(ext);
+
+            for (const window of blocked) {
+                ext.size_signals_unblock(window);
+            }
+        }
     }
 
     /** Records window movements which have been queued. */
@@ -632,7 +679,7 @@ export class Forest {
 
     /** Readjusts the division of space between the left and right siblings of a fork */
     private readjust_fork_ratio_by_left(ext: Ext, left_length: number, fork: Fork.Fork) {
-        fork.set_ratio(left_length).measure(this, ext, fork.area, this.on_record());
+        fork.set_ratio(left_length).measure(this.layout(ext), fork.area);
     }
 
     /** Readjusts the division of space between the left and right siblings of a fork
@@ -655,7 +702,7 @@ export class Forest {
         let parent = child.parent;
 
         if (!parent) {
-            child.measure(this, ext, child.area, this.on_record());
+            child.measure(this.layout(ext), child.area);
             return;
         }
 
@@ -717,7 +764,7 @@ export class Forest {
 
         child.set_ratio(length);
 
-        child.measure(this, ext, child.area, this.on_record());
+        child.measure(this.layout(ext), child.area);
     }
 
     /** Shrinks the sibling of a fork, possibly shrinking the fork itself */

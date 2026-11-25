@@ -1,11 +1,8 @@
 import Mtk from 'gi://Mtk';
 
-import type { Ext } from './extension.js';
-import type { Forest } from './forest.js';
 import type { Fork, ForkJson } from './fork.js';
 
 import { GShatterWindow } from './gnome/g_shatter_window.js';
-import { TAB_HEIGHT_UNSCALED } from './stack.js';
 import { MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
 
 export enum NodeKind {
@@ -20,6 +17,20 @@ export interface NodeFork {
 
 export interface TabBars {
     update_stack(stack: NodeLeaf): void;
+}
+
+export interface Layout {
+    readonly gap_inner: number;
+
+    readonly gap_inner_half: number;
+
+    tab_height(): number;
+
+    manually_moved(): boolean;
+
+    place(window: WindowId, parent: Fork, rect: Mtk.Rectangle): void;
+
+    restack(leaf: NodeLeaf, parent: Fork): void;
 }
 
 export class NodeLeaf {
@@ -238,36 +249,28 @@ export class Node<T extends NodeADT = NodeADT> {
     }
 
     /** Calculates the future arrangement of windows in this node */
-    measure(
-        tiler: Forest,
-        ext: Ext,
-        parent: Fork,
-        area: Mtk.Rectangle,
-        record: (win: WindowId, parent: Fork, area: Mtk.Rectangle) => void,
-    ) {
+    measure(layout: Layout, parent: Fork, area: Mtk.Rectangle) {
         switch (this.inner.kind) {
             case NodeKind.FORK:
                 const fork = this.inner.fork;
                 if (!fork.detached) {
-                    fork.measure(tiler, ext, area, record);
+                    fork.measure(layout, area);
                 }
 
                 break;
             case NodeKind.LEAF:
                 this.inner.rect = area.copy();
                 if (this.inner.tabbed) {
-                    const tab_height = ext.sizes.scale * TAB_HEIGHT_UNSCALED;
+                    const tab_height = layout.tab_height();
                     this.inner.rect.y += tab_height;
                     this.inner.rect.height -= tab_height;
                 }
 
                 for (const window of this.inner.windows) {
-                    record(window.id, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
+                    layout.place(window.id, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
                 }
 
-                if (this.inner.tabbed && ext.gnome_forest) {
-                    ext.gnome_forest.forest.stack_updates.push([this.inner, parent]);
-                }
+                if (this.inner.tabbed) layout.restack(this.inner, parent);
         }
     }
 }

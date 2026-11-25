@@ -1422,7 +1422,7 @@ export class Ext {
                         wom.append_new_workspace(false, global.get_current_time());
                     }
 
-                    fork.migrate(this, forest, work_area, monitor, workspace);
+                    forest.migrate(this, fork, work_area, monitor, workspace);
 
                     return GLib.SOURCE_CONTINUE;
                 },
