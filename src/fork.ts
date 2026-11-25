@@ -234,7 +234,7 @@ export class Fork {
         return this.is_horizontal() ? this.area.height : this.area.width;
     }
 
-    find_branch(entity: Entity): Node | null {
+    find_branch(entity: WindowId): Node | null {
         const locate = (branch: Node): Node | null => (branch.has(entity) ? branch : null);
 
         const node = locate(this.left);
@@ -284,7 +284,7 @@ export class Fork {
         tiler: Forest,
         ext: Ext,
         area: Mtk.Rectangle,
-        record: (win: Entity, parent: Entity, area: Mtk.Rectangle) => void,
+        record: (win: WindowId, parent: Entity, area: Mtk.Rectangle) => void,
     ) {
         let ratio = null;
 

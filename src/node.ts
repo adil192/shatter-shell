@@ -70,12 +70,12 @@ export class NodeLeaf {
         this._bar = null;
     }
 
-    find(entity: Entity): number | null {
-        const idx = this._windows.findIndex(other => Ecs.entity_eq(entity, other.entity));
+    find(entity: WindowId): number | null {
+        const idx = this._windows.findIndex(other => entity === other.entity);
         return idx === -1 ? null : idx;
     }
 
-    activate(entity: Entity) {
+    activate(entity: WindowId) {
         const idx = this.find(entity);
         const window = idx === null ? undefined : this._windows[idx];
         if (!window) return;
@@ -99,7 +99,7 @@ export class NodeLeaf {
         this._bar?.update();
     }
 
-    remove(entity: Entity): number | null {
+    remove(entity: WindowId): number | null {
         const idx = this.find(entity);
         if (idx === null) return null;
 
@@ -119,7 +119,7 @@ export class NodeLeaf {
         return idx;
     }
 
-    replace(old: Entity, window: GShatterWindow) {
+    replace(old: WindowId, window: GShatterWindow) {
         const idx = this.find(old);
         const previous = idx === null ? undefined : this._windows[idx];
         if (idx === null || !previous) return;
@@ -135,7 +135,7 @@ export class NodeLeaf {
     }
 
     /** Moves a window left in the stack, or out of it at the left end */
-    move_left(entity: Entity): boolean {
+    move_left(entity: WindowId): boolean {
         const idx = this.find(entity);
         if (idx === null) return false;
 
@@ -149,7 +149,7 @@ export class NodeLeaf {
     }
 
     /** Moves a window right in the stack, or out of it at the right end */
-    move_right(entity: Entity): boolean {
+    move_right(entity: WindowId): boolean {
         const idx = this.find(entity);
         if (idx === null) return false;
 
@@ -178,8 +178,8 @@ export type NodeADT = NodeFork | NodeLeaf;
 export type LeafJson = {
     kind: NodeKind.LEAF;
     idx: number | null;
-    entities: Array<Entity>;
-    active: Entity;
+    entities: Array<WindowId>;
+    active: WindowId;
     rect?: MtkRectangleJson;
 };
 
@@ -208,7 +208,7 @@ export class Node<T extends NodeADT = NodeADT> {
     }
 
     /** Without its tabs; null once none of its windows are open any more */
-    static fromJson(json: LeafJson, window_of: (entity: Entity) => GShatterWindow | null): Node<NodeLeaf> | null {
+    static fromJson(json: LeafJson, window_of: (id: WindowId) => GShatterWindow | null): Node<NodeLeaf> | null {
         const windows = json.entities.map(window_of).filter(window => window !== null);
         const active = window_of(json.active) ?? windows[0];
         if (!active) return null;
@@ -236,11 +236,11 @@ export class Node<T extends NodeADT = NodeADT> {
         return this.inner.kind === NodeKind.LEAF;
     }
 
-    has(entity: Entity): this is Node<NodeLeaf> {
-        return this.is_leaf() && this.inner.windows.some(other => Ecs.entity_eq(entity, other.entity));
+    has(entity: WindowId): this is Node<NodeLeaf> {
+        return this.is_leaf() && this.inner.windows.some(other => entity === other.entity);
     }
 
-    is_in_stack(entity: Entity): this is Node<NodeLeaf> {
+    is_in_stack(entity: WindowId): this is Node<NodeLeaf> {
         return this.has(entity) && this.inner.tabbed;
     }
 
@@ -249,7 +249,7 @@ export class Node<T extends NodeADT = NodeADT> {
         return this.inner.kind === NodeKind.FORK && Ecs.entity_eq(this.inner.fork.entity, entity);
     }
 
-    is_window(entity: Entity): this is Node<NodeLeaf> {
+    is_window(entity: WindowId): this is Node<NodeLeaf> {
         return this.has(entity) && !this.inner.tabbed;
     }
 
@@ -263,7 +263,7 @@ export class Node<T extends NodeADT = NodeADT> {
         ext: Ext,
         parent: Entity,
         area: Mtk.Rectangle,
-        record: (win: Entity, parent: Entity, area: Mtk.Rectangle) => void,
+        record: (win: WindowId, parent: Entity, area: Mtk.Rectangle) => void,
     ) {
         switch (this.inner.kind) {
             case NodeKind.FORK:

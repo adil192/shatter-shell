@@ -1,12 +1,10 @@
 import type { TabBar } from './core/tab_bar.js';
-import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
 import type { NodeLeaf } from './node.js';
 import type * as Settings from './settings.js';
 
 import * as a from './arena.js';
-import * as Ecs from './ecs.js';
 
 const Arena = a.Arena;
 import Atk from 'gi://Atk';
@@ -30,7 +28,7 @@ export const TAB_HEIGHT_UNSCALED = 43 as const;
 const TAB_SEPARATION_UNSCALED = 3 as const;
 
 interface Tab {
-    entity: Entity;
+    entity: WindowId;
     button: number;
     button_signal: SignalID | null;
     signals: Array<SignalID>;
@@ -196,16 +194,16 @@ export class Stack implements TabBar {
         return stack;
     }
 
-    get active(): Entity {
+    get active(): WindowId {
         return this.node.active.entity;
     }
 
-    get prev_active(): Entity | null {
+    get prev_active(): WindowId | null {
         return this.node.prev_active?.entity ?? null;
     }
 
     get active_id(): number {
-        return this.tabs.findIndex(tab => Ecs.entity_eq(tab.entity, this.active));
+        return this.tabs.findIndex(tab => tab.entity === this.active);
     }
 
     update() {
@@ -221,7 +219,7 @@ export class Stack implements TabBar {
             this.tabs.length === windows.length
             && this.tabs.every((tab, idx) => {
                 const window = windows[idx];
-                return window !== undefined && Ecs.entity_eq(tab.entity, window.entity);
+                return window !== undefined && tab.entity === window.entity;
             });
 
         if (!same) {
@@ -237,7 +235,7 @@ export class Stack implements TabBar {
         if (!this.widgets) return;
 
         const entity = window.entity;
-        const active = Ecs.entity_eq(entity, this.active);
+        const active = entity === this.active;
 
         const button = new TabButton(window, this.ext.settings);
         button.natural_height = this.tab_height - this.tab_separation;
@@ -259,12 +257,10 @@ export class Stack implements TabBar {
     }
 
     activate_prev() {
-        if (this.prev_active) {
-            this.activate(this.prev_active);
-        }
+        if (this.prev_active !== null) this.activate(this.prev_active);
     }
 
-    activate(entity: Entity) {
+    activate(entity: WindowId) {
         this.node.activate(entity);
     }
 
@@ -281,7 +277,7 @@ export class Stack implements TabBar {
             let tab_active: TabActive;
 
             this.window_exec(tab, tab.entity, window => {
-                if (Ecs.entity_eq(this.active, tab.entity)) {
+                if (this.active === tab.entity) {
                     tab_active = TabActive.active;
                     window.visibility.fade_in();
                 } else {
@@ -347,7 +343,7 @@ export class Stack implements TabBar {
         if (button) {
             const change_id = settings.ext.connect('changed', (_, key) => {
                 if (key === 'hint-color-rgba') {
-                    const active = Ecs.entity_eq(tab.entity, this.active);
+                    const active = tab.entity === this.active;
                     button.set_active(active ? TabActive.active : TabActive.inactive);
                 }
                 return false;
@@ -355,7 +351,7 @@ export class Stack implements TabBar {
             button.connect('destroy', () => {
                 settings.ext.disconnect(change_id);
             });
-            const active = Ecs.entity_eq(tab.entity, this.active);
+            const active = tab.entity === this.active;
             button.set_active(active ? TabActive.active : TabActive.inactive);
         }
     }
@@ -628,7 +624,7 @@ export class Stack implements TabBar {
         this.ext.show_border_on_focused();
     }
 
-    private window_exec(tab: Tab, entity: Entity, func: (window: GShatterWindow) => void) {
+    private window_exec(tab: Tab, entity: WindowId, func: (window: GShatterWindow) => void) {
         const window = this.ext.windows.get(entity);
         if (window && window.actor_exists()) {
             func(window);
