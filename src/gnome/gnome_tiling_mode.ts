@@ -1,4 +1,3 @@
-import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import St from 'gi://St';
@@ -10,6 +9,7 @@ import type { Leaf } from '../leaf.js';
 import * as geom from '../core/geom.js';
 import { monitorID } from '../core/ids.js';
 import * as movement from '../core/movement.js';
+import { Orientation } from '../core/orientation.js';
 import * as exec from '../executor.js';
 import { Fork } from '../fork.js';
 import * as Lib from '../lib.js';
@@ -246,9 +246,9 @@ export class GnomeTilingMode {
             fork.set_area(this.ext.sizes.outer_area(this.ext.monitor_work_area(fork.monitor)));
         }
 
-        let orientation: Clutter.Orientation, reverse: boolean;
+        let orientation: Orientation, reverse: boolean;
 
-        const { HORIZONTAL, VERTICAL } = Clutter.Orientation;
+        const { HORIZONTAL, VERTICAL } = Orientation;
 
         switch (direction) {
             case Direction.Left:
@@ -322,7 +322,7 @@ export class GnomeTilingMode {
             fork.set_area(this.ext.sizes.outer_area(this.ext.monitor_work_area(fork.monitor)));
         }
 
-        const detach = (orientation: Clutter.Orientation, reverse: boolean) => {
+        const detach = (orientation: Orientation, reverse: boolean) => {
             if (!this.ext.gnome_forest) return;
 
             if (fork.right) {
@@ -353,29 +353,29 @@ export class GnomeTilingMode {
             case Direction.Left:
                 if (force_detach) {
                     inner.remove(focused);
-                    detach(Clutter.Orientation.HORIZONTAL, false);
+                    detach(Orientation.HORIZONTAL, false);
                 } else if (!inner.move_left(focused)) {
-                    detach(Clutter.Orientation.HORIZONTAL, false);
+                    detach(Orientation.HORIZONTAL, false);
                 }
                 break;
 
             case Direction.Right:
                 if (force_detach) {
                     inner.remove(focused);
-                    detach(Clutter.Orientation.HORIZONTAL, true);
+                    detach(Orientation.HORIZONTAL, true);
                 } else if (!inner.move_right(focused)) {
-                    detach(Clutter.Orientation.HORIZONTAL, true);
+                    detach(Orientation.HORIZONTAL, true);
                 }
                 break;
 
             case Direction.Up:
                 inner.remove(focused);
-                detach(Clutter.Orientation.VERTICAL, false);
+                detach(Orientation.VERTICAL, false);
                 break;
 
             case Direction.Down:
                 inner.remove(focused);
-                detach(Clutter.Orientation.VERTICAL, true);
+                detach(Orientation.VERTICAL, true);
                 break;
         }
 
