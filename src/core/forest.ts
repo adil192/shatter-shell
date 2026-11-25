@@ -1,19 +1,19 @@
 import Mtk from 'gi://Mtk';
 
-import type { Layout } from './core/layout.js';
-import type { LayoutSizes } from './core/layout_sizes.js';
-import type { Logger } from './core/logger.js';
-import type { ShatterWindow } from './core/shatter_window.js';
-import type { WorkspaceList } from './core/workspace_list.js';
+import type { Layout } from './layout.js';
+import type { LayoutSizes } from './layout_sizes.js';
+import type { Logger } from './logger.js';
+import type { ShatterWindow } from './shatter_window.js';
+import type { TabBar } from './tab_bar.js';
+import type { WorkspaceList } from './workspace_list.js';
 
 import * as arena from './arena.js';
-import * as Fork from './core/fork.js';
-import * as geom from './core/geom.js';
-import * as movement from './core/movement.js';
-import * as Node from './core/node.js';
-import { Orientation } from './core/orientation.js';
-import { Tree } from './core/tree.js';
-import { Stack, type StackJson } from './stack.js';
+import * as Fork from './fork.js';
+import * as geom from './geom.js';
+import * as movement from './movement.js';
+import * as Node from './node.js';
+import { Orientation } from './orientation.js';
+import { Tree } from './tree.js';
 
 const { Arena } = arena;
 const { Movement } = movement;
@@ -50,7 +50,7 @@ export type ForestJson = {
  * forks will be dynamically removed and created to accomodate the new
  * arrangement.
  */
-export class Forest {
+export class Forest<B extends TabBar = TabBar> {
     constructor(
         private readonly workspaces: WorkspaceList,
         private readonly sizes: LayoutSizes,
@@ -59,7 +59,7 @@ export class Forest {
 
     private readonly _trees = new Set<Tree>();
 
-    stacks: arena.Arena<Stack> = new Arena();
+    stacks: arena.Arena<B> = new Arena();
 
     toJson(): ForestJson {
         return {
@@ -71,10 +71,10 @@ export class Forest {
      * Revives saved trees into this new forest, and the stacks saved by slot in
      * `stacks`. Fills `revived` with each revived fork by the id it was saved with.
      */
-    revive(
+    revive<S>(
         json: ForestJson,
-        stacks: Array<StackJson | null>,
-        revive_stack: (saved: StackJson, leaf: Node.NodeLeaf) => Stack,
+        stacks: Array<S | null>,
+        revive_stack: (saved: S, leaf: Node.NodeLeaf) => B,
         window_of: (id: WindowID) => ShatterWindow | null,
         on_primary: (monitor: MonitorID) => boolean,
         revived: Map<number, Fork.Fork>,
@@ -140,7 +140,7 @@ export class Forest {
         this.stacks = Arena.fromJson(slots, ({ saved, leaf }) => revive_stack(saved, leaf));
     }
 
-    view_of(leaf: Node.NodeLeaf): Stack | null {
+    view_of(leaf: Node.NodeLeaf): B | null {
         return leaf.idx === null ? null : this.stacks.get(leaf.idx);
     }
 

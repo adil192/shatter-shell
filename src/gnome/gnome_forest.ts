@@ -1,8 +1,8 @@
 import Mtk from 'gi://Mtk';
 
+import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../core/forest.js';
 import type { Fork } from '../core/fork.js';
 import type { Ext } from '../extension.js';
-import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../forest.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
 import * as geom from '../core/geom.js';
@@ -23,11 +23,11 @@ export type GnomeForestJson = {
 
 /** The GNOME side of the Forest: tiles windows into its trees and lays them out, while auto-tiling is on */
 export class GnomeForest {
-    forest: Forest;
+    forest: Forest<Stack>;
 
     constructor(
         private readonly ext: Ext,
-        forest: Forest,
+        forest: Forest<Stack>,
     ) {
         this.forest = forest;
     }
