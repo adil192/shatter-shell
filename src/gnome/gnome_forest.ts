@@ -1,17 +1,15 @@
 import Mtk from 'gi://Mtk';
 
-import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../core/forest.js';
+import type { Forest, ForestJson, MoveBy } from '../core/forest.js';
 import type { Fork } from '../core/fork.js';
 import type { Ext } from '../extension.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
-import * as geom from '../core/geom.js';
+import { Drop } from '../core/drop.js';
 import * as node from '../core/node.js';
-import { Orientation } from '../core/orientation.js';
 import * as lib from '../lib.js';
 import { Result, Ok, Err } from '../result.js';
 import { Stack, type StackJson } from '../stack.js';
-import * as tiling from './gnome_tiling_mode.js';
 
 const { NodeKind } = node;
 import { Log } from '../log.js';
@@ -24,6 +22,28 @@ export type GnomeForestJson = {
 /** The GNOME side of the Forest: tiles windows into its trees and lays them out, while auto-tiling is on */
 export class GnomeForest {
     forest: Forest<Stack>;
+
+    private readonly drop = new Drop({
+        move: (window, target, placement) => {
+            const win = this.ext.windows.get(window);
+            const onto = this.ext.windows.get(target);
+            if (!win || !onto) return;
+            this.detach_window(win);
+            this.attach_to_window(onto, win, placement);
+        },
+        create_stack: target => {
+            const onto = this.ext.windows.get(target);
+            if (onto) this.create_stack(onto);
+        },
+        leave_stack: (window, stack, direction) => {
+            const win = this.ext.windows.get(window);
+            if (win) this.ext.gnome_tiling_mode.move_from_stack(stack, win, direction, true);
+        },
+        beside_stack: (window, stack, direction) => {
+            const win = this.ext.windows.get(window);
+            if (win) this.ext.gnome_tiling_mode.move_alongside_stack(stack, win, direction);
+        },
+    });
 
     constructor(
         private readonly ext: Ext,
@@ -386,89 +406,17 @@ export class GnomeForest {
             this.detach_window(win);
             this.attach_to_monitor(win, [monitor, workspace], this.ext.settings.get_smart_gaps());
         } else if (attach_to) {
-            this.place_or_stack(win, attach_to, cursor);
+            this.drop.onto(
+                this.ext.gnome_layout.layout(),
+                win,
+                attach_to,
+                [cursor.x, cursor.y],
+                this.ext.settings.get_stacking_with_mouse(),
+            );
         } else {
             this.detach_window(win);
             attach_mon();
         }
-    }
-
-    place_or_stack(win: GShatterWindow, attach_to: GShatterWindow, cursor: Mtk.Rectangle): boolean {
-        const fork = this.get_parent_fork(attach_to);
-        if (!fork) return true;
-
-        const is_sibling = this.windows_are_siblings(win, attach_to);
-
-        const attach_area: Mtk.Rectangle =
-            (win.stack === null && attach_to.stack === null && is_sibling) || (win.stack === null && is_sibling)
-                ? fork.area
-                : attach_to.meta.get_frame_rect();
-
-        let placement: MoveBy | null = cursor_placement(this.ext, attach_area, cursor);
-        const stack = this.find_stack(attach_to);
-
-        const matching_stack = win.stack !== null && win.stack === attach_to.stack;
-        const { Left, Up, Right, Down } = tiling.Direction;
-
-        const swap = (o: Orientation, d: tiling.Direction) => {
-            fork.set_orientation(o);
-            const is_left = fork.left.is_window(win.id);
-            const swap = (is_left && (d == Right || d == Down)) || (!is_left && (d == Left || d == Up));
-
-            if (swap) {
-                fork.swap_branches();
-            }
-
-            this.tile(fork, fork.area);
-        };
-
-        if (placement) {
-            const direction =
-                placement.orientation === Orientation.HORIZONTAL
-                    ? placement.swap
-                        ? Left
-                        : Right
-                    : placement.swap
-                      ? Up
-                      : Down;
-
-            if (stack) {
-                if (matching_stack) {
-                    this.ext.gnome_tiling_mode.move_from_stack(stack, win, direction, true);
-                    return true;
-                } else if (attach_to.stack !== null) {
-                    const onto_stack = this.find_stack(attach_to);
-                    if (onto_stack) {
-                        if (is_sibling && win.stack === null) {
-                            swap(placement.orientation, direction);
-                            return true;
-                        } else {
-                            this.ext.gnome_tiling_mode.move_alongside_stack(onto_stack, win, direction);
-                        }
-
-                        return true;
-                    }
-                }
-            } else if (is_sibling && win.stack === null) {
-                swap(placement.orientation, direction);
-                return true;
-            } else if (fork.is_root && fork.right === null) {
-                this.detach_window(win);
-                this.attach_to_window(attach_to, win, placement);
-                swap(placement.orientation, direction);
-                return true;
-            }
-        } else if (matching_stack) {
-            this.tile(fork, fork.area);
-            return true;
-        } else {
-            if (attach_to.stack === null) this.create_stack(attach_to);
-
-            placement = { auto: 0 };
-        }
-
-        this.detach_window(win);
-        return this.attach_to_window(attach_to, win, placement);
     }
 
     /** Schedules a fork to be reflowed */
@@ -649,28 +597,4 @@ export class GnomeForest {
 
         return Ok(void 0);
     }
-}
-
-/** Enables deriving the orientation that a window will be attached by the mouse position.
- *
- * A null indicates that the window should be stacked
- */
-export function cursor_placement(ext: Ext, area: Mtk.Rectangle, cursor: Mtk.Rectangle): MoveByCursor | null {
-    const { LEFT, RIGHT, TOP, BOTTOM } = geom.Side;
-    const { HORIZONTAL, VERTICAL } = Orientation;
-
-    const { side } = geom.nearest_side([cursor.x, cursor.y], area, ext.settings.get_stacking_with_mouse());
-
-    const res: [Orientation, boolean] | null =
-        side === LEFT
-            ? [HORIZONTAL, true]
-            : side === RIGHT
-              ? [HORIZONTAL, false]
-              : side === TOP
-                ? [VERTICAL, true]
-                : side === BOTTOM
-                  ? [VERTICAL, false]
-                  : null;
-
-    return res ? { orientation: res[0], swap: res[1] } : null;
 }
