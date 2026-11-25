@@ -37,8 +37,9 @@ export class GnomeForest {
         };
     }
 
-    static fromJson(ext: Ext, json: GnomeForestJson): GnomeForest {
-        return new GnomeForest(ext, Forest.fromJson(ext, json.forest));
+    /** Fills `revived` with each revived fork by the id it was saved with */
+    static fromJson(ext: Ext, json: GnomeForestJson, revived: Map<number, Fork>): GnomeForest {
+        return new GnomeForest(ext, Forest.fromJson(ext, json.forest, revived));
     }
 
     /** Swap window associations in the auto-tiler
@@ -136,7 +137,7 @@ export class GnomeForest {
 
         if (attached) {
             this.ext.remember_place(attacher.entity);
-            const [, fork] = attached;
+            const fork = attached;
             if (fork.is_root && fork.smart_gapped && fork.right) {
                 fork.smart_gapped = false;
                 const rect = this.ext.monitor_work_area(fork.monitor);
@@ -165,7 +166,7 @@ export class GnomeForest {
         const tree = this.forest.find_tree(id);
 
         if (tree) {
-            const onto = this.forest.largest_window_on(this.ext, tree.root.entity);
+            const onto = this.forest.largest_window_on(this.ext, tree.root);
             if (onto) {
                 if (this.attach_to_window(onto, win, { auto: 0 })) {
                     return;
@@ -198,7 +199,7 @@ export class GnomeForest {
     /** Destroy all widgets owned by this object. Call before dropping. */
     destroy() {
         for (const { root: fork } of this.forest.trees) {
-            for (const node of this.forest.iter(fork.entity)) {
+            for (const node of this.forest.iter(fork)) {
                 if (node.is_leaf()) {
                     for (const window of node.inner.windows) {
                         this.ext.restore_place(window.entity);
@@ -220,11 +221,11 @@ export class GnomeForest {
 
         const prev_fork = win.leaf?.parent ?? null;
         if (prev_fork) {
-            const reflow_fork = this.forest.detach(this, prev_fork.entity, win.entity);
+            const reflow_fork = this.forest.detach(this, prev_fork, win.entity);
             this.ext.restore_place(win.entity);
 
             if (reflow_fork) {
-                const fork = reflow_fork[1];
+                const fork = reflow_fork;
                 if (fork.is_root && this.ext.settings.get_smart_gaps() && fork.right === null) {
                     const rect = this.ext.monitor_work_area(fork.monitor);
                     fork.set_area(rect);
@@ -256,7 +257,6 @@ export class GnomeForest {
 
         if (fork) {
             const cursor = lib.cursor_rect();
-
             const left = fork.left.lone_window();
             const right = fork.right?.lone_window() ?? null;
 
@@ -303,7 +303,7 @@ export class GnomeForest {
         const workspace_id: MonitorWorkspaceID = [monitor, workspace];
         const tree = this.forest.find_tree(workspace_id);
         if (tree) {
-            return this.forest.largest_window_on(this.ext, tree.root.entity);
+            return this.forest.largest_window_on(this.ext, tree.root);
         }
 
         return null;
@@ -504,9 +504,7 @@ export class GnomeForest {
         }
 
         const fork = focused.leaf?.parent ?? null;
-        if (fork) {
-            this.unstack(fork, focused, true);
-        }
+        if (fork) this.unstack(fork, focused, true);
     }
 
     unstack(fork: Fork, win: GShatterWindow, toggled: boolean = false) {
@@ -633,7 +631,7 @@ export class GnomeForest {
         fork.toggle_orientation();
         this.forest.measure(this.ext, fork, fork.area);
 
-        for (const child of this.forest.iter(fork.entity)) {
+        for (const child of this.forest.iter(fork)) {
             if (child.inner.kind != NodeKind.FORK) continue;
 
             const child_fork = child.inner.fork;
@@ -641,9 +639,7 @@ export class GnomeForest {
                 child_fork.rebalance_orientation();
                 this.forest.measure(this.ext, child_fork, child_fork.area);
             } else {
-                Log.error(
-                    `toggle_orientation: Fork(${child_fork.entity}) does not exist to have its orientation toggled`,
-                );
+                Log.error(`toggle_orientation: Fork(${child_fork.id}) does not exist to have its orientation toggled`);
             }
         }
 
