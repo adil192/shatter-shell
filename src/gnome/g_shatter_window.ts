@@ -44,7 +44,7 @@ enum RESTACK_SPEED {
 }
 
 export type GShatterWindowJson = {
-    entity: Entity;
+    entity: WindowId;
     grab: boolean;
     activate_after_move: boolean;
     ignore_detach: boolean;
@@ -54,11 +54,6 @@ export type GShatterWindowJson = {
     force_tile: boolean;
     blocked: boolean;
     prev_rect?: utils.MtkRectangleJson;
-
-    /** This is not serialized, but is provided from Ext.fromJson when deserializing. */
-    meta?: Meta.Window;
-    /** This is serialized in place of the real Meta.Window object. */
-    meta_id: number;
 };
 
 /**
@@ -66,7 +61,14 @@ export type GShatterWindowJson = {
  * This is a wrapper around {@link Meta.Window}.
  */
 export class GShatterWindow implements ShatterWindow {
-    entity: Entity;
+    entity: WindowId;
+
+    private readonly name_: string;
+
+    signals: Array<SignalID> = [];
+
+    /** Also in {@link signals} */
+    tilable_signals: Array<SignalID> = [];
     meta: Meta.Window;
     ext: Ext;
     leaf: NodeLeaf | null = null;
@@ -99,10 +101,11 @@ export class GShatterWindow implements ShatterWindow {
         return this.leaf?.kind === NodeKind.LEAF ? this.leaf.idx : null;
     }
 
-    constructor(entity: Entity, window: Meta.Window, window_app: Shell.App, ext: Ext) {
+    constructor(entity: WindowId, window: Meta.Window, window_app: Shell.App, ext: Ext) {
         this.entity = entity;
         this.meta = window;
         this.window_app = window_app;
+        this.name_ = window_app.get_name().replace(/&/g, '&amp;');
         this.ext = ext;
         this.visibility = new GVisibility(window);
 
@@ -143,12 +146,10 @@ export class GShatterWindow implements ShatterWindow {
             force_tile: this.force_tile,
             blocked: this.blocked,
             prev_rect: this.prev_rect ? utils.rectToJson(this.prev_rect) : undefined,
-            meta_id: this.meta.get_id(),
         };
     }
 
-    static fromJson(ext: Ext, json: GShatterWindowJson): GShatterWindow {
-        const meta = json.meta!;
+    static fromJson(ext: Ext, json: GShatterWindowJson, meta: Meta.Window): GShatterWindow {
         const win = new GShatterWindow(json.entity, meta, Shell.WindowTracker.get_default().get_window_app(meta), ext);
         win.grab = json.grab;
         win.activate_after_move = json.activate_after_move;
@@ -193,18 +194,16 @@ export class GShatterWindow implements ShatterWindow {
     }
 
     bind_window_events() {
-        this.ext.window_signals
-            .get_or(this.entity, () => [])
-            .push(
-                this.meta.connect('size-changed', () => this.window_resized()),
-                this.meta.connect('workspace-changed', () => this.workspace_changed()),
-                this.meta.connect('raised', () => this.window_raised()),
+        this.signals.push(
+            this.meta.connect('size-changed', () => this.window_resized()),
+            this.meta.connect('workspace-changed', () => this.workspace_changed()),
+            this.meta.connect('raised', () => this.window_raised()),
 
-                this.meta.connect('notify::resizeable', () => this.reconsider_tiling()),
-                this.meta.connect('notify::skip-taskbar', () => this.reconsider_tiling()),
-                this.meta.connect('notify::window-type', () => this.reconsider_tiling()),
-                this.meta.connect('notify::wm-class', () => this.reconsider_tiling()),
-            );
+            this.meta.connect('notify::resizeable', () => this.reconsider_tiling()),
+            this.meta.connect('notify::skip-taskbar', () => this.reconsider_tiling()),
+            this.meta.connect('notify::window-type', () => this.reconsider_tiling()),
+            this.meta.connect('notify::wm-class', () => this.reconsider_tiling()),
+        );
     }
 
     private bind_hint_events() {
@@ -388,7 +387,7 @@ export class GShatterWindow implements ShatterWindow {
     }
 
     name(): string {
-        return this.ext.names.get_or(this.entity, () => 'unknown');
+        return this.name_;
     }
 
     private on_style_changed() {
