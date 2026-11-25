@@ -6,8 +6,8 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
+import type { Fork } from '../fork.js';
 import type { NodeLeaf } from '../node.js';
 
 import { FocusPosition } from '../core/focus_position.js';
@@ -48,7 +48,8 @@ export type GShatterWindowJson = {
     grab: boolean;
     activate_after_move: boolean;
     ignore_detach: boolean;
-    was_attached_to: [Entity, number | boolean] | undefined;
+    /** The saved id of the fork it was minimized from */
+    was_attached_to: [number, number | boolean] | undefined;
     smart_gapped: boolean;
     floating: boolean;
     force_tile: boolean;
@@ -81,7 +82,7 @@ export class GShatterWindow implements ShatterWindow {
     blocked: boolean = false;
     activate_after_move: boolean = false;
     ignore_detach: boolean = false;
-    was_attached_to?: [Entity, boolean | number];
+    was_attached_to?: [Fork, boolean | number];
     destroying: boolean = false;
 
     // True if this window is currently smart-gapped
@@ -140,7 +141,7 @@ export class GShatterWindow implements ShatterWindow {
             grab: this.grab,
             activate_after_move: this.activate_after_move,
             ignore_detach: this.ignore_detach,
-            was_attached_to: this.was_attached_to,
+            was_attached_to: this.was_attached_to && [this.was_attached_to[0].id, this.was_attached_to[1]],
             smart_gapped: this.smart_gapped,
             floating: this.floating,
             force_tile: this.force_tile,
@@ -154,7 +155,6 @@ export class GShatterWindow implements ShatterWindow {
         win.grab = json.grab;
         win.activate_after_move = json.activate_after_move;
         win.ignore_detach = json.ignore_detach;
-        win.was_attached_to = json.was_attached_to;
         win.smart_gapped = json.smart_gapped;
         win.floating = json.floating;
         win.force_tile = json.force_tile;
