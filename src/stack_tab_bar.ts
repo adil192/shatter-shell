@@ -1,10 +1,11 @@
+import type { Leaf } from './core/leaf.js';
+import type { ShatterWindow } from './core/shatter_window.js';
 import type { TabBar } from './core/tab_bar.js';
 import type { Ext } from './extension.js';
-import type { GShatterWindow } from './gnome/g_shatter_window.js';
-import type { Leaf } from './leaf.js';
 import type * as Settings from './settings.js';
 
 import * as a from './arena.js';
+import { GShatterWindow } from './gnome/g_shatter_window.js';
 
 const Arena = a.Arena;
 import Atk from 'gi://Atk';
@@ -177,7 +178,7 @@ export class StackTabBar implements TabBar {
     }
 
     get active(): GShatterWindow {
-        return this.node.active;
+        return GShatterWindow.of(this.node.active);
     }
 
     get active_idx(): number {
@@ -197,7 +198,7 @@ export class StackTabBar implements TabBar {
 
         if (!same) {
             this.clear();
-            for (const window of windows) this.add(window);
+            for (const window of windows) this.add(GShatterWindow.of(window));
         }
 
         this.show_active();
@@ -236,7 +237,7 @@ export class StackTabBar implements TabBar {
         }
     }
 
-    activate(window: GShatterWindow) {
+    activate(window: ShatterWindow) {
         this.node.activate(window);
     }
 

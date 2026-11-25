@@ -4,16 +4,16 @@ import type { WorkspaceList } from './core/workspace_list.js';
 import type { Ext } from './extension.js';
 
 import * as arena from './arena.js';
+import { Fork, type ForkJson } from './core/fork.js';
 import * as geom from './core/geom.js';
+import { Leaf } from './core/leaf.js';
 import * as movement from './core/movement.js';
+import * as Node from './core/node.js';
 import { Orientation } from './core/orientation.js';
-import { Fork, type ForkJson } from './fork.js';
+import { Tree, type TreeJson } from './core/tree.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
-import { Leaf } from './leaf.js';
 import { Log } from './log.js';
-import * as Node from './node.js';
 import { StackTabBar } from './stack_tab_bar.js';
-import { Tree, type TreeJson } from './tree.js';
 
 const { Arena } = arena;
 const { Movement } = movement;
@@ -479,7 +479,7 @@ export class Forest {
         };
 
         for (const node of this.iter(fork)) {
-            if (node.is_leaf()) window_compare(node.inner.windows[0]!);
+            if (node.is_leaf()) window_compare(GShatterWindow.of(node.inner.windows[0]!));
         }
 
         return largest_window;

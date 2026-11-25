@@ -1,17 +1,17 @@
 import Mtk from 'gi://Mtk';
 
+import type { Fork } from '../core/fork.js';
+import type { Leaf } from '../core/leaf.js';
 import type { Ext } from '../extension.js';
-import type { Fork } from '../fork.js';
-import type { Leaf } from '../leaf.js';
-import type { GShatterWindow } from './g_shatter_window.js';
 
 import * as geom from '../core/geom.js';
+import * as node from '../core/node.js';
 import { Orientation } from '../core/orientation.js';
 import { Forest, type ForestJson, type MoveBy, type MoveByCursor } from '../forest.js';
 import * as lib from '../lib.js';
-import * as node from '../node.js';
 import { Result, Ok, Err } from '../result.js';
 import { StackTabBar } from '../stack_tab_bar.js';
+import { GShatterWindow } from './g_shatter_window.js';
 import * as tiling from './gnome_tiling_mode.js';
 import { MutterWorkspaces } from './mutter_workspaces.js';
 
@@ -84,7 +84,8 @@ export class GnomeForest {
 
         const rect = fork.smart_gapped ? work_area : this.ext.sizes.outer_area(work_area);
 
-        if (fork.left.is_leaf() && !fork.left.inner.tabbed) fork.left.inner.active.smart_gapped = fork.smart_gapped;
+        const left = fork.left.is_leaf() && !fork.left.inner.tabbed ? fork.left.inner.active : null;
+        if (left) GShatterWindow.of(left).smart_gapped = fork.smart_gapped;
 
         fork.area = fork.set_area(rect.copy());
         fork.length_left = Math.round(fork.prev_ratio * fork.length());
@@ -173,7 +174,7 @@ export class GnomeForest {
             for (const node of this.forest.iter(fork)) {
                 if (node.is_leaf()) {
                     for (const window of node.inner.windows) {
-                        this.ext.restore_place(window);
+                        this.ext.restore_place(GShatterWindow.of(window));
                     }
                 }
             }
@@ -216,7 +217,7 @@ export class GnomeForest {
         if (!this.ext.settings.get_dissolve_single_window_stacks()) return;
         if (stack.windows.length !== 1) return;
 
-        const window = stack.windows[0]!;
+        const window = GShatterWindow.of(stack.windows[0]!);
         const fork = this.get_parent_fork(window);
         if (fork) this.unstack(fork, window);
     }
@@ -316,7 +317,8 @@ export class GnomeForest {
 
         // If it appears to not be attaching to anything, assume we are attaching to its sibling
         if (attach_to === null) {
-            attach_to = fork.sibling_of(win);
+            const sibling = fork.sibling_of(win);
+            attach_to = sibling && GShatterWindow.of(sibling);
             if (!attach_to && !windowless) {
                 this.tile(fork, fork.area);
             }

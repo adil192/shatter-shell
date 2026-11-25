@@ -1,11 +1,11 @@
 import Mtk from 'gi://Mtk';
 
-import type { TabBar } from './core/tab_bar.js';
 import type { Fork } from './fork.js';
-import type { GShatterWindow } from './gnome/g_shatter_window.js';
+import type { ShatterWindow } from './shatter_window.js';
+import type { TabBar } from './tab_bar.js';
 
+import { type MtkRectangleJson, rectFromJson, rectToJson } from './geom.js';
 import { NodeKind } from './node.js';
-import { type MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
 
 export type LeafJson = {
     kind: NodeKind.LEAF;
@@ -22,12 +22,12 @@ export class Leaf {
     rect: Mtk.Rectangle | null = null;
     parent: Fork | null = null;
 
-    private readonly _windows: Array<GShatterWindow>;
-    private _active: GShatterWindow;
-    private _prev_active: GShatterWindow | null = null;
+    private readonly _windows: Array<ShatterWindow>;
+    private _active: ShatterWindow;
+    private _prev_active: ShatterWindow | null = null;
     private _tab_bar: TabBar | null = null;
 
-    constructor(window: GShatterWindow) {
+    constructor(window: ShatterWindow) {
         this._windows = [window];
         this._active = window;
     }
@@ -43,7 +43,7 @@ export class Leaf {
     }
 
     /** Without its tab bar; null once none of its windows are open any more */
-    static fromJson(json: LeafJson, window_of: (id: WindowID) => GShatterWindow | null): Leaf | null {
+    static fromJson(json: LeafJson, window_of: (id: WindowID) => ShatterWindow | null): Leaf | null {
         const windows = json.ids.map(window_of).filter(window => window !== null);
         const active = window_of(json.active) ?? windows[0];
         if (!active) return null;
@@ -58,15 +58,15 @@ export class Leaf {
         return leaf;
     }
 
-    get windows(): ReadonlyArray<GShatterWindow> {
+    get windows(): ReadonlyArray<ShatterWindow> {
         return this._windows;
     }
 
-    get active(): GShatterWindow {
+    get active(): ShatterWindow {
         return this._active;
     }
 
-    get prev_active(): GShatterWindow | null {
+    get prev_active(): ShatterWindow | null {
         return this._prev_active;
     }
 
@@ -90,12 +90,12 @@ export class Leaf {
         this._tab_bar = null;
     }
 
-    find(window: GShatterWindow): number | null {
+    find(window: ShatterWindow): number | null {
         const idx = this._windows.indexOf(window);
         return idx === -1 ? null : idx;
     }
 
-    activate(window: GShatterWindow) {
+    activate(window: ShatterWindow) {
         if (this.find(window) === null) return;
 
         if (this._active !== window) {
@@ -106,7 +106,7 @@ export class Leaf {
         this._tab_bar?.redraw();
     }
 
-    insert(window: GShatterWindow, at_end: boolean) {
+    insert(window: ShatterWindow, at_end: boolean) {
         if (at_end) {
             this._windows.push(window);
         } else {
@@ -117,7 +117,7 @@ export class Leaf {
         this._tab_bar?.redraw();
     }
 
-    remove(window: GShatterWindow): number | null {
+    remove(window: ShatterWindow): number | null {
         const idx = this.find(window);
         if (idx === null) return null;
 
@@ -136,7 +136,7 @@ export class Leaf {
         return idx;
     }
 
-    replace(old: GShatterWindow, window: GShatterWindow) {
+    replace(old: ShatterWindow, window: ShatterWindow) {
         const idx = this.find(old);
         if (idx === null) return;
 
@@ -151,7 +151,7 @@ export class Leaf {
     }
 
     /** Moves a window left in the stack, or out of it at the left end */
-    move_left(window: GShatterWindow): boolean {
+    move_left(window: ShatterWindow): boolean {
         const idx = this.find(window);
         if (idx === null) return false;
 
@@ -165,7 +165,7 @@ export class Leaf {
     }
 
     /** Moves a window right in the stack, or out of it at the right end */
-    move_right(window: GShatterWindow): boolean {
+    move_right(window: ShatterWindow): boolean {
         const idx = this.find(window);
         if (idx === null) return false;
 
