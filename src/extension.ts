@@ -140,9 +140,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Initially set to true when the extension is initializing */
     init: boolean = true;
 
-    /** Set when a window is being moved by the mouse */
-    moved_by_mouse: boolean = false;
-
     private workareas_update: SignalID | null = null;
 
     /** The signals connected to global objects, which are disconnected when the extension is disabled. */
@@ -946,7 +943,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     on_grab_end_(win: Window.GShatterWindow, op?: number) {
-        this.moved_by_mouse = true;
         this.size_signals_unblock(win);
 
         if (win.meta.minimized) {
@@ -1774,8 +1770,6 @@ export class Ext extends Ecs.System<ExtEvent> {
             }
             this.grab_op = null;
         }
-
-        this.moved_by_mouse = false;
     }
 
     update_display_configuration() {
