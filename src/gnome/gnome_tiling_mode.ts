@@ -12,7 +12,6 @@ import { monitorID } from '../core/ids.js';
 import * as movement from '../core/movement.js';
 import * as exec from '../executor.js';
 import { Fork } from '../fork.js';
-// import * as Ecs from './ecs.js';
 import * as Lib from '../lib.js';
 import { Log } from '../log.js';
 import * as Node from '../node.js';
