@@ -6,7 +6,6 @@ import type { Leaf } from './leaf.js';
 import type { StackTabBar } from './stack_tab_bar.js';
 
 import * as Config from './config.js';
-import * as Ecs from './ecs.js';
 import * as Events from './events.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
@@ -74,7 +73,9 @@ type MonitorInfoJson = {
     ws: utils.MtkRectangleJson;
 };
 
-export class Ext extends Ecs.System<ExtEvent> {
+export class Ext {
+    private readonly executor = new exec.GLibExecutor<ExtEvent>();
+
     /** Mechanism for managing keybindings */
     keybindings: Keybindings.Keybindings = new Keybindings.Keybindings(this);
 
@@ -164,7 +165,6 @@ export class Ext extends Ecs.System<ExtEvent> {
         readonly extension: ShatterShellExtension,
         readonly conf: Config.Config,
     ) {
-        super();
         this.load_sizes();
         this.gnome_exceptions = new GnomeExceptions(conf, this);
     }
@@ -283,13 +283,23 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     // System interface
 
+    /** Registers an event to be executed in the event loop */
+    register(event: ExtEvent) {
+        this.executor.wake(event => this.run(event), event);
+    }
+
+    /** Drops the events still waiting in the event loop */
+    clear_events() {
+        this.executor.clear();
+    }
+
     /** Registers a generic callback to be executed in the event loop. */
     register_fn(callback: () => void, name?: string) {
         this.register({ tag: 'callback', callback, name });
     }
 
     /** Executes an event on the system */
-    override run(event: ExtEvent) {
+    run(event: ExtEvent) {
         switch (event.tag) {
             case 'callback':
                 event.callback();
