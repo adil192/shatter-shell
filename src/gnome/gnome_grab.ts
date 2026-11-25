@@ -200,9 +200,9 @@ export class GnomeGrab {
 
         const neighbour_rect = (side: EdgeSide) => ext.focus_selector.toward(ext, side, win)?.frame() ?? null;
         if (movement_is_valid(movement, win.frame(), neighbour_rect)) {
-            forest.resize(ext, fork, win.id, movement, crect);
+            forest.resize(ext.gnome_layout.layout(), fork, win.id, movement, crect);
         } else {
-            forest.tile(ext, fork, fork.area);
+            at.tile(fork, fork.area);
         }
     }
 
