@@ -1,14 +1,14 @@
 import Mtk from 'gi://Mtk';
 
-import type { LayoutSizes } from './core/layout_sizes.js';
+import type { LayoutSizes } from './layout_sizes.js';
 import type { Layout, Node, NodeLeaf, TabBars } from './node.js';
+import type { ShatterWindow } from './shatter_window.js';
 import type { Tree } from './tree.js';
 
-import { workspaceID } from './core/ids.js';
-import { Orientation } from './core/orientation.js';
-import { GShatterWindow } from './gnome/g_shatter_window.js';
+import { rectToJson, rectFromJson, type MtkRectangleJson } from './geom.js';
+import { workspaceID } from './ids.js';
 import * as node from './node.js';
-import { rectToJson, rectFromJson, type MtkRectangleJson } from './utils.js';
+import { Orientation } from './orientation.js';
 const { NodeKind } = node;
 
 const XPOS = 'x' as const;
@@ -158,11 +158,11 @@ export class Fork {
         if (this._right) this.let_go(this._right);
     }
 
-    hold_window(leaf: NodeLeaf, window: GShatterWindow) {
+    hold_window(leaf: NodeLeaf, window: ShatterWindow) {
         window.leaf = leaf;
     }
 
-    let_go_window(leaf: NodeLeaf, window: GShatterWindow) {
+    let_go_window(leaf: NodeLeaf, window: ShatterWindow) {
         if (window.leaf === leaf) window.leaf = null;
     }
 
@@ -242,7 +242,7 @@ export class Fork {
     }
 
     /** Replaces the association of a window in a fork with another */
-    replace_window(tabs: TabBars, a: GShatterWindow, b: GShatterWindow): (() => void) | null {
+    replace_window(tabs: TabBars, a: ShatterWindow, b: ShatterWindow): (() => void) | null {
         const branch = this.left.has(a.id) ? this.left : this.right?.has(a.id) ? this.right : null;
         if (!branch?.is_leaf()) return null;
 
@@ -326,12 +326,12 @@ export class Fork {
                 }
             }
 
-            region[l] = length - layout.gap_inner_half;
+            region[l] = Math.trunc(length - layout.gap_inner_half);
 
             this.left.measure(layout, this, region);
 
-            region[p] = region[p] + length + layout.gap_inner_half;
-            region[l] = this.area[l] - length - layout.gap_inner_half;
+            region[p] = Math.trunc(region[p] + length + layout.gap_inner_half);
+            region[l] = Math.trunc(this.area[l] - length - layout.gap_inner_half);
 
             this.right.measure(layout, this, region);
         } else {
@@ -388,7 +388,7 @@ function minimum_size(layout: Layout, branch: Node): [number, number] {
 }
 
 /** Gets the stack's minimum size based on its windows and the tab bar. */
-function stack_minimum_size(layout: Layout, windows: ReadonlyArray<GShatterWindow>): [number, number] {
+function stack_minimum_size(layout: Layout, windows: ReadonlyArray<ShatterWindow>): [number, number] {
     let width = 0;
     let height = 0;
     for (const window of windows) {

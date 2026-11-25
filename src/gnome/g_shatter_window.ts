@@ -6,17 +6,18 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import type { Fork } from '../core/fork.js';
+import type { NodeLeaf } from '../core/node.js';
 import type { Ext } from '../extension.js';
-import type { Fork } from '../fork.js';
-import type { NodeLeaf } from '../node.js';
 
 import { FocusPosition } from '../core/focus_position.js';
+import * as geom from '../core/geom.js';
 import { monitorID, workspaceID } from '../core/ids.js';
+import { NodeKind } from '../core/node.js';
 import { ShatterWindow } from '../core/shatter_window.js';
 import * as Events from '../events.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
-import { NodeKind } from '../node.js';
 import { DEFAULT_HINT_COLOR } from '../settings.js';
 import * as utils from '../utils.js';
 import { GVisibility } from './g_visibility.js';
@@ -54,7 +55,7 @@ export type GShatterWindowJson = {
     floating: boolean;
     force_tile: boolean;
     blocked: boolean;
-    prev_rect?: utils.MtkRectangleJson;
+    prev_rect?: geom.MtkRectangleJson;
 };
 
 /**
@@ -146,7 +147,7 @@ export class GShatterWindow implements ShatterWindow {
             floating: this.floating,
             force_tile: this.force_tile,
             blocked: this.blocked,
-            prev_rect: this.prev_rect ? utils.rectToJson(this.prev_rect) : undefined,
+            prev_rect: this.prev_rect ? geom.rectToJson(this.prev_rect) : undefined,
         };
     }
 
@@ -159,7 +160,7 @@ export class GShatterWindow implements ShatterWindow {
         win.floating = json.floating;
         win.force_tile = json.force_tile;
         win.blocked = json.blocked;
-        if (json.prev_rect) win.prev_rect = utils.rectFromJson(json.prev_rect);
+        if (json.prev_rect) win.prev_rect = geom.rectFromJson(json.prev_rect);
         return win;
     }
 

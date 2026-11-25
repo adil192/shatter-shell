@@ -1,6 +1,6 @@
+import type { NodeLeaf } from './core/node.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
-import type { NodeLeaf } from './node.js';
 import type * as Settings from './settings.js';
 
 import * as a from './arena.js';
@@ -13,7 +13,7 @@ import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 
-import { MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
+import { type MtkRectangleJson, rectFromJson, rectToJson } from './core/geom.js';
 
 enum TabActive {
     active,
@@ -219,7 +219,10 @@ export class Stack {
 
         if (!same) {
             this.clear();
-            for (const window of windows) this.add(window);
+            for (const { id } of windows) {
+                const window = this.ext.windows.get(id);
+                if (window) this.add(window);
+            }
         }
 
         this.show_active();

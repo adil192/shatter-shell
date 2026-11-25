@@ -2,19 +2,18 @@ import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 
 import type { Ext } from './extension.js';
+import type { GShatterWindow } from './gnome/g_shatter_window.js';
 
 import * as arena from './arena.js';
+import * as Fork from './core/fork.js';
 import * as geom from './core/geom.js';
 import { workspaceID } from './core/ids.js';
 import * as movement from './core/movement.js';
+import * as Node from './core/node.js';
 import { Orientation } from './core/orientation.js';
-import * as Fork from './fork.js';
-import { GShatterWindow } from './gnome/g_shatter_window.js';
+import { Tree, type WorkspaceList } from './core/tree.js';
 import { Log } from './log.js';
-import * as Node from './node.js';
 import { Stack, type StackJson, TAB_HEIGHT_UNSCALED } from './stack.js';
-import { Tree, type WorkspaceList } from './tree.js';
-import { rectFromJson, rectToJson, type MtkRectangleJson } from './utils.js';
 
 const { Arena } = arena;
 const { Movement } = movement;
@@ -44,7 +43,7 @@ interface Request {
 
 export type ForestJson = {
     trees: Array<[Fork.ForkJson, MonitorWorkspaceID]>;
-    requested: Array<[WindowId, { parent: number; rect: MtkRectangleJson }]>;
+    requested: Array<[WindowId, { parent: number; rect: geom.MtkRectangleJson }]>;
     stacks: Array<StackJson | null>;
 };
 
@@ -79,7 +78,7 @@ export class Forest {
             trees: [...this.trees].map(tree => [tree.root.toJson(), [tree.monitor, workspaceID(tree.index())]]),
             requested: Array.from(this.requested).map(([window, { parent, rect }]) => [
                 window,
-                { parent: parent.id, rect: rectToJson(rect) },
+                { parent: parent.id, rect: geom.rectToJson(rect) },
             ]),
             stacks: this.stacks.toJson(stack => stack.toJson()),
         };
@@ -150,7 +149,7 @@ export class Forest {
         forest.requested = new Map();
         for (const [window, { parent, rect }] of json.requested) {
             const fork = revived.get(parent);
-            if (fork) forest.requested.set(window, { parent: fork, rect: rectFromJson(rect) });
+            if (fork) forest.requested.set(window, { parent: fork, rect: geom.rectFromJson(rect) });
         }
 
         // Each stack keeps its slot, which minimized windows remember it by
@@ -572,7 +571,9 @@ export class Forest {
         };
 
         for (const node of this.iter(fork)) {
-            if (node.is_leaf()) window_compare(node.inner.windows[0]!);
+            if (!node.is_leaf()) continue;
+            const window = ext.windows.get(node.inner.windows[0]!.id);
+            if (window) window_compare(window);
         }
 
         return largest_window;
@@ -615,7 +616,9 @@ export class Forest {
                         // Its monitor and workspace are the tree's, which have already changed
                         break;
                     case Node.NodeKind.LEAF:
-                        for (const window of child.inner.windows) {
+                        for (const { id } of child.inner.windows) {
+                            const window = ext.windows.get(id);
+                            if (!window) continue;
                             ext.size_signals_block(window);
                             window.meta.change_workspace_by_index(workspace, true);
                             blocked.push(window);

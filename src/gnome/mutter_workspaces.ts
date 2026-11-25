@@ -1,4 +1,4 @@
-import type { WorkspaceList } from '../tree.js';
+import type { WorkspaceList } from '../core/tree.js';
 
 export class MutterWorkspaces implements WorkspaceList {
     index_of(workspace: object): number {
