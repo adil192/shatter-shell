@@ -2,23 +2,23 @@ import Mtk from 'gi://Mtk';
 
 import type { Fork } from '../core/fork.js';
 import type { Ext } from '../extension.js';
+import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../forest.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
 import * as geom from '../core/geom.js';
 import * as node from '../core/node.js';
 import { Orientation } from '../core/orientation.js';
-import { Forest, type ForestJson, type MoveBy, type MoveByCursor } from '../forest.js';
 import * as lib from '../lib.js';
 import { Result, Ok, Err } from '../result.js';
-import { Stack } from '../stack.js';
+import { Stack, type StackJson } from '../stack.js';
 import * as tiling from './gnome_tiling_mode.js';
-import { MutterWorkspaces } from './mutter_workspaces.js';
 
 const { NodeKind } = node;
 import { Log } from '../log.js';
 
 export type GnomeForestJson = {
     forest: ForestJson;
+    stacks: Array<StackJson | null>;
 };
 
 /** The GNOME side of the Forest: tiles windows into its trees and lays them out, while auto-tiling is on */
@@ -35,12 +35,21 @@ export class GnomeForest {
     toJson(): GnomeForestJson {
         return {
             forest: this.forest.toJson(),
+            stacks: this.forest.stacks.toJson(stack => stack.toJson()),
         };
     }
 
-    /** Fills `revived` with each revived fork by the id it was saved with */
-    static fromJson(ext: Ext, json: GnomeForestJson, revived: Map<number, Fork>): GnomeForest {
-        return new GnomeForest(ext, Forest.fromJson(ext, json.forest, new MutterWorkspaces(), revived));
+    /** Puts back saved trees and stacks; fills `revived` with each revived fork by the id it was saved with */
+    revive(json: GnomeForestJson, revived: Map<number, Fork>) {
+        const { ext } = this;
+        this.forest.revive(
+            json.forest,
+            json.stacks,
+            (saved, leaf) => Stack.fromJson(ext, saved, leaf),
+            id => ext.windows.get(id) ?? null,
+            monitor => global.display.get_primary_monitor() === monitor,
+            revived,
+        );
     }
 
     /** Swap window associations in the auto-tiler

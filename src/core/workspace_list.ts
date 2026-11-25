@@ -8,4 +8,6 @@ export interface WorkspaceList {
     index_of(workspace: Workspace): WorkspaceID;
 
     at(index: number): Workspace | null;
+
+    active(): Workspace;
 }

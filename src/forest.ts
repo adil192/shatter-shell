@@ -1,5 +1,6 @@
 import Mtk from 'gi://Mtk';
 
+import type { ShatterWindow } from './core/shatter_window.js';
 import type { WorkspaceList } from './core/workspace_list.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
@@ -36,7 +37,6 @@ export type MoveBy = MoveByCursor | MoveByKeyboard | MoveByAuto;
 
 export type ForestJson = {
     trees: Array<[Fork.ForkJson, MonitorWorkspaceID]>;
-    stacks: Array<StackJson | null>;
 };
 
 /** A collection of forks separated into trees
@@ -60,27 +60,29 @@ export class Forest {
     toJson(): ForestJson {
         return {
             trees: [...this.trees].map(tree => [tree.root.toJson(), [tree.monitor, tree.index()]]),
-            stacks: this.stacks.toJson(stack => stack.toJson()),
         };
     }
 
-    /** Fills `revived` with each revived fork by the id it was saved with */
-    static fromJson(
-        ext: Ext,
+    /**
+     * Revives saved trees into this new forest, and the stacks saved by slot in
+     * `stacks`. Fills `revived` with each revived fork by the id it was saved with.
+     */
+    revive(
         json: ForestJson,
-        workspaces: WorkspaceList,
-        revived: Map<number, Fork.Fork> = new Map(),
+        stacks: Array<StackJson | null>,
+        revive_stack: (saved: StackJson, leaf: Node.NodeLeaf) => Stack,
+        window_of: (id: WindowID) => ShatterWindow | null,
+        on_primary: (monitor: MonitorID) => boolean,
+        revived: Map<number, Fork.Fork>,
     ) {
-        let forest = new Forest(workspaces);
-        const window_of = (id: WindowID) => ext.windows.get(id) ?? null;
-        const stacks = new Map<number, Node.NodeLeaf>();
+        const tabbed = new Map<number, Node.NodeLeaf>();
 
         // Windows closed while the extension was off are left out, and a fork that
         // loses a branch to them gives way to its other branch
         const revive_node = (json: Node.NodeJson, tree: Tree): Node.Node | null => {
             if (json.kind === Node.NodeKind.FORK) return revive_fork(json.fork, tree, false);
             const leaf = Node.Node.fromJson(json, window_of);
-            if (leaf && leaf.inner.idx !== null) stacks.set(leaf.inner.idx, leaf.inner);
+            if (leaf && leaf.inner.idx !== null) tabbed.set(leaf.inner.idx, leaf.inner);
             return leaf;
         };
 
@@ -116,26 +118,22 @@ export class Forest {
 
         for (const [saved, [monitor, workspace]] of json.trees) {
             if (!open({ kind: Node.NodeKind.FORK, fork: saved })) continue;
-            const manager = global.workspace_manager;
-            const place = manager.get_workspace_by_index(workspace) ?? manager.get_active_workspace();
-            const on_primary = global.display.get_primary_monitor() === monitor;
-            const tree = new Tree(monitor, place, on_primary, workspaces, tree => {
+            const place = this.workspaces.at(workspace) ?? this.workspaces.active();
+            const tree = new Tree(monitor, place, on_primary(monitor), this.workspaces, tree => {
                 const root = revive_fork(saved, tree, true);
                 if (root?.inner.kind !== Node.NodeKind.FORK)
                     throw new Error('a saved tree with open windows lost its root');
                 return root.inner.fork;
             });
-            forest._trees.add(tree);
+            this._trees.add(tree);
         }
 
         // Each stack keeps its slot, which minimized windows remember it by
-        const slots = json.stacks.map((saved, idx) => {
-            const node = stacks.get(idx);
-            return saved && node ? { saved, node } : null;
+        const slots = stacks.map((saved, idx) => {
+            const leaf = tabbed.get(idx);
+            return saved && leaf ? { saved, leaf } : null;
         });
-        forest.stacks = Arena.fromJson(slots, ({ saved, node }) => Stack.fromJson(ext, saved, node));
-
-        return forest;
+        this.stacks = Arena.fromJson(slots, ({ saved, leaf }) => revive_stack(saved, leaf));
     }
 
     view_of(leaf: Node.NodeLeaf): Stack | null {

@@ -206,7 +206,7 @@ export class Ext {
             ext.snapped = new Set(json.snapped.filter(id => ext.windows.has(id)));
 
             const forks = new Map<number, Fork>();
-            if (json.gnome_forest) ext.gnome_forest = GnomeForest.fromJson(ext, json.gnome_forest, forks);
+            if (json.gnome_forest) ext.gnome_forest = ext.gnome_auto_tiling.revive(json.gnome_forest, forks);
 
             // A minimized window goes back to its fork if that fork was revived
             for (const { id, was_attached_to } of json.windows) {

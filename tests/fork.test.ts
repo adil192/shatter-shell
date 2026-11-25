@@ -30,6 +30,9 @@ class FakeWorkspaces implements WorkspaceList {
     at(index: number) {
         return this.all[index] ?? null;
     }
+    active() {
+        return this.all[0]!;
+    }
 }
 
 const moved = new Map<number, Mtk.Rectangle>();
