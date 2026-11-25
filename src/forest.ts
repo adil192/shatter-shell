@@ -5,7 +5,6 @@ import Mtk from 'gi://Mtk';
 import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { Leaf } from './leaf.js';
-import type { Tags } from './tags.js';
 
 import * as arena from './arena.js';
 import * as geom from './core/geom.js';
@@ -50,7 +49,6 @@ export type ForestJson = {
     requested: [Entity, { parent: Entity; rect: MtkRectangleJson }][];
     forks: Ecs.StorageStore<Fork.ForkJson>;
     entities: Entity[];
-    tags: Tags[][];
     free_slots: number[];
 };
 
@@ -88,7 +86,6 @@ export class Forest extends Ecs.World {
             ]),
             forks: this.forks.toJson(fork => fork.toJson()),
             entities: this.entities_,
-            tags: this.tags_.map(tags => Array.from(tags)),
             free_slots: this.free_slots,
         };
     }
@@ -102,7 +99,6 @@ export class Forest extends Ecs.World {
             ]),
         );
         forest.entities_ = json.entities;
-        forest.tags_ = json.tags.map(tags => new Set(tags));
         forest.free_slots = json.free_slots;
 
         const saved_fork = (entity: Entity) => json.forks[entity[0]]?.[1] ?? null;
