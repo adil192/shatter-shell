@@ -2,17 +2,17 @@ import Mtk from 'gi://Mtk';
 
 import type { WorkspaceList } from './core/workspace_list.js';
 import type { Ext } from './extension.js';
+import type { GShatterWindow } from './gnome/g_shatter_window.js';
 
 import * as arena from './arena.js';
+import * as Fork from './core/fork.js';
 import * as geom from './core/geom.js';
 import * as movement from './core/movement.js';
+import * as Node from './core/node.js';
 import { Orientation } from './core/orientation.js';
-import * as Fork from './fork.js';
-import { GShatterWindow } from './gnome/g_shatter_window.js';
+import { Tree } from './core/tree.js';
 import { Log } from './log.js';
-import * as Node from './node.js';
 import { Stack, type StackJson } from './stack.js';
-import { Tree } from './tree.js';
 
 const { Arena } = arena;
 const { Movement } = movement;
@@ -514,7 +514,9 @@ export class Forest {
         };
 
         for (const node of this.iter(fork)) {
-            if (node.is_leaf()) window_compare(node.inner.windows[0]!);
+            if (!node.is_leaf()) continue;
+            const window = ext.windows.get(node.inner.windows[0]!.id);
+            if (window) window_compare(window);
         }
 
         return largest_window;

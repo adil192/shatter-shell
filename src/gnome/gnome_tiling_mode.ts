@@ -3,18 +3,18 @@ import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import type { NodeLeaf } from '../core/node.js';
 import type { Ext } from '../extension.js';
-import type { NodeLeaf } from '../node.js';
 
+import { Fork } from '../core/fork.js';
 import * as geom from '../core/geom.js';
 import { monitorID } from '../core/ids.js';
 import * as movement from '../core/movement.js';
+import * as Node from '../core/node.js';
 import { Orientation } from '../core/orientation.js';
 import * as exec from '../executor.js';
-import { Fork } from '../fork.js';
 import * as Lib from '../lib.js';
 import { Log } from '../log.js';
-import * as Node from '../node.js';
 import * as window from './g_shatter_window.js';
 const { GShatterWindow } = window;
 

@@ -256,7 +256,7 @@ export class GnomeGrab {
             const left = fork.left.lone_window();
             const right = fork.right?.lone_window() ?? null;
             if (left && right) {
-                attach_to = left.id === win.id ? right : left;
+                attach_to = ext.windows.get((left.id === win.id ? right : left).id) ?? null;
             }
         }
 

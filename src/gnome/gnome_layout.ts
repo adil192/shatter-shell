@@ -1,5 +1,5 @@
+import type { Layout } from '../core/layout.js';
 import type { Ext } from '../extension.js';
-import type { Layout } from '../layout.js';
 
 import { TAB_HEIGHT_UNSCALED } from '../stack.js';
 
