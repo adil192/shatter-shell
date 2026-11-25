@@ -16,7 +16,6 @@ import * as tiling from './gnome_tiling_mode.js';
 
 const { NodeKind } = node;
 import { Log } from '../log.js';
-import { Tags } from '../tags.js';
 
 export type GnomeForestJson = {
     forest: ForestJson;
@@ -473,14 +472,14 @@ export class GnomeForest {
         if (!focused) return;
 
         if (focused.was_tilable) {
-            this.ext.delete_tag(focused.entity, Tags.ForceTile);
+            focused.force_tile = false;
             if (focused.leaf?.parent) {
                 this.detach_window(focused);
             }
-            this.ext.add_tag(focused.entity, Tags.Floating);
+            focused.floating = true;
         } else {
-            this.ext.delete_tag(focused.entity, Tags.Floating);
-            this.ext.add_tag(focused.entity, Tags.ForceTile);
+            focused.floating = false;
+            focused.force_tile = true;
             this.auto_tile(focused, false);
         }
         focused.reconsider_tiling();
@@ -500,8 +499,8 @@ export class GnomeForest {
         if (!focused) return;
 
         // Disable floating if floating is enabled
-        if (this.ext.contains_tag(focused.entity, Tags.Floating)) {
-            this.ext.delete_tag(focused.entity, Tags.Floating);
+        if (focused.floating) {
+            focused.floating = false;
             this.auto_tile(focused, false);
         }
 
