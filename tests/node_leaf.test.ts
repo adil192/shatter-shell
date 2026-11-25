@@ -15,6 +15,7 @@ function window(id: number): ShatterWindow {
         frame: () => Mtk.Rectangle.new(0, 0, 0, 0),
         move: () => {},
         change_workspace: () => {},
+        has_focus: () => false,
     };
 }
 

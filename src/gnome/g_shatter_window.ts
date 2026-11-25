@@ -411,6 +411,10 @@ export class GShatterWindow implements ShatterWindow {
         this.border_size = this.border.get_theme_node().get_border_width(St.Side.TOP);
     }
 
+    has_focus(): boolean {
+        return this.meta.has_focus();
+    }
+
     frame(): Mtk.Rectangle {
         return this.meta.get_frame_rect();
     }

@@ -903,7 +903,7 @@ export class Ext {
                     // The fork may have left the tree while the window was minimized
                     if (!fork.detached) {
                         if (typeof attachment === 'boolean') {
-                            gnome_forest.forest.attach_fork(this, fork, win, attachment);
+                            gnome_forest.forest.attach_fork(fork, win, attachment);
                             this.remember_place(win.id);
                             gnome_forest.tile(fork, fork.area);
                             return;

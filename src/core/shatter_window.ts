@@ -17,4 +17,6 @@ export interface ShatterWindow {
     move(rect: Mtk.Rectangle): void;
 
     change_workspace(workspace: WorkspaceID): void;
+
+    has_focus(): boolean;
 }

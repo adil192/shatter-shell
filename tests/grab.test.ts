@@ -20,6 +20,9 @@ class FakeWindow implements ShatterWindow {
     }
     move() {}
     change_workspace() {}
+    has_focus() {
+        return false;
+    }
 }
 
 const at = (x: number, y: number, width = 100, height = 100) => Mtk.Rectangle.new(x, y, width, height);

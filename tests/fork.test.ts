@@ -46,6 +46,7 @@ function window(id: number, minimum: [number, number] = [0, 0]): ShatterWindow {
         frame: () => Mtk.Rectangle.new(0, 0, 0, 0),
         move: rect => moved.set(id, rect.copy()),
         change_workspace: workspace => moved_to.set(id, workspace),
+        has_focus: () => false,
     };
 }
 
