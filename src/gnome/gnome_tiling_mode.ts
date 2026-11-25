@@ -12,18 +12,14 @@ import { monitorID } from '../core/ids.js';
 import * as movement from '../core/movement.js';
 import * as Node from '../core/node.js';
 import { Orientation } from '../core/orientation.js';
+import { Direction } from '../core/placement.js';
 import * as exec from '../executor.js';
 import * as Lib from '../lib.js';
 import { Log } from '../log.js';
 import * as window from './g_shatter_window.js';
 const { GShatterWindow } = window;
 
-export enum Direction {
-    Left,
-    Up,
-    Right,
-    Down,
-}
+export { Direction };
 
 /** The keyboard's tiling mode: the user moves, resizes and swaps the focused window, and accepts or rejects it */
 export class GnomeTilingMode {
