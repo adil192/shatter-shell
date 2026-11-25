@@ -1,6 +1,6 @@
-import type Meta from 'gi://Meta';
 import type Mtk from 'gi://Mtk';
 
+import type { Workspace, WorkspaceList } from './core/workspace_list.js';
 import type { Fork } from './fork.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
 import type { Layout } from './layout.js';
@@ -13,26 +13,38 @@ export class Tree {
 
     monitor: MonitorID;
 
-    workspace: Meta.Workspace;
+    workspace: Workspace;
 
     on_primary_display: boolean;
 
-    constructor(monitor: MonitorID, workspace: Meta.Workspace, make_root: (tree: Tree) => Fork) {
+    constructor(
+        monitor: MonitorID,
+        workspace: Workspace,
+        on_primary_display: boolean,
+        private readonly workspaces: WorkspaceList,
+        make_root: (tree: Tree) => Fork,
+    ) {
         this.monitor = monitor;
         this.workspace = workspace;
-        this.on_primary_display = global.display.get_primary_monitor() === monitor;
+        this.on_primary_display = on_primary_display;
         this.root = make_root(this);
     }
 
-    move_to(workspace: Meta.Workspace) {
-        this.workspace = workspace;
+    move_to(workspace: WorkspaceID) {
+        const found = this.workspaces.at(workspace);
+        if (found) this.workspace = found;
     }
 
-    migrate(layout: Layout, monitor: MonitorID, workspace: WorkspaceID, area: Mtk.Rectangle) {
+    migrate(
+        layout: Layout,
+        monitor: MonitorID,
+        workspace: WorkspaceID,
+        on_primary_display: boolean,
+        area: Mtk.Rectangle,
+    ) {
         this.monitor = monitor;
-        const found = global.workspace_manager.get_workspace_by_index(workspace);
-        if (found) this.move_to(found);
-        this.on_primary_display = global.display.get_primary_monitor() === monitor;
+        this.move_to(workspace);
+        this.on_primary_display = on_primary_display;
 
         for (const window of windows_of(this.root)) window.change_workspace(workspace);
 
@@ -40,17 +52,13 @@ export class Tree {
         this.root.lay_out(layout, area);
     }
 
-    /** -1 once mutter has removed the workspace */
+    /** -1 once the workspace has been removed */
     index(): WorkspaceID {
-        const manager = global.workspace_manager;
-        for (let index = 0; index < manager.get_n_workspaces(); index += 1) {
-            if (manager.get_workspace_by_index(index) === this.workspace) return workspaceID(index);
-        }
-        return workspaceID(-1);
+        return workspaceID(this.workspaces.index_of(this.workspace));
     }
 
     is_on(workspace: WorkspaceID): boolean {
-        return global.workspace_manager.get_workspace_by_index(workspace) === this.workspace;
+        return this.workspaces.at(workspace) === this.workspace;
     }
 }
 
