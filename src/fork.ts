@@ -85,8 +85,7 @@ export class Fork {
     }
 
     set workspace(workspace: WorkspaceID) {
-        const found = global.workspace_manager.get_workspace_by_index(workspace);
-        if (found) this.tree.move_to(found);
+        this.tree.move_to(workspace);
     }
 
     get monitor(): MonitorID {

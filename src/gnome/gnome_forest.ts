@@ -12,6 +12,7 @@ import * as node from '../node.js';
 import { Result, Ok, Err } from '../result.js';
 import { Stack } from '../stack.js';
 import * as tiling from './gnome_tiling_mode.js';
+import { MutterWorkspaces } from './mutter_workspaces.js';
 
 const { NodeKind } = node;
 import { Log } from '../log.js';
@@ -39,7 +40,7 @@ export class GnomeForest {
 
     /** Fills `revived` with each revived fork by the id it was saved with */
     static fromJson(ext: Ext, json: GnomeForestJson, revived: Map<number, Fork>): GnomeForest {
-        return new GnomeForest(ext, Forest.fromJson(ext, json.forest, revived));
+        return new GnomeForest(ext, Forest.fromJson(ext, json.forest, new MutterWorkspaces(), revived));
     }
 
     /** Swap window associations in the auto-tiler
