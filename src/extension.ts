@@ -1425,13 +1425,9 @@ export class Ext {
                     }
 
                     if (this.gnome_forest && fork.is_root) {
-                        work_area.x += this.sizes.gap_outer;
-                        work_area.y += this.sizes.gap_outer;
-                        work_area.width -= this.sizes.gap_outer * 2;
-                        work_area.height -= this.sizes.gap_outer * 2;
-
                         const primary = global.display.get_primary_monitor() === monitor;
-                        fork.tree.migrate(this.gnome_layout.layout(), monitor, workspace, primary, work_area);
+                        const area = this.sizes.outer_area(work_area);
+                        fork.tree.migrate(this.gnome_layout.layout(), monitor, workspace, primary, area);
                     }
 
                     return GLib.SOURCE_CONTINUE;
