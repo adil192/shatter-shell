@@ -411,7 +411,12 @@ export class GnomeTilingMode {
                 ) => {
                     if (func(toparea, crect, mov) || crect.equal(last)) return;
 
-                    this.ext.gnome_forest!.forest.resize(this.ext, window, movement.calculate(last, crect), crect);
+                    this.ext.gnome_forest!.forest.resize(
+                        this.ext.gnome_layout.layout(),
+                        window,
+                        movement.calculate(last, crect),
+                        crect,
+                    );
                     last = crect.copy();
                 };
 

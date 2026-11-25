@@ -880,7 +880,7 @@ export class Ext {
                 if (Array.isArray(place)) {
                     const [fork, is_left] = place;
                     if (!fork.detached) {
-                        this.gnome_forest.forest.attach_fork(this, fork, win, is_left);
+                        this.gnome_forest.forest.attach_fork(fork, win, is_left);
                         this.remember_place(win);
                         this.gnome_forest.tile(fork, fork.area);
                         return;
