@@ -1,5 +1,6 @@
 import Mtk from 'gi://Mtk';
 
+import type { WorkspaceList } from './core/workspace_list.js';
 import type { Ext } from './extension.js';
 
 import * as arena from './arena.js';
@@ -50,6 +51,8 @@ export type ForestJson = {
  * arrangement.
  */
 export class Forest {
+    constructor(private readonly workspaces: WorkspaceList) {}
+
     private readonly _trees = new Set<Tree>();
 
     stacks: arena.Arena<Stack> = new Arena();
@@ -62,8 +65,13 @@ export class Forest {
     }
 
     /** Fills `revived` with each revived fork by the id it was saved with */
-    static fromJson(ext: Ext, json: ForestJson, revived: Map<number, Fork.Fork> = new Map()) {
-        let forest = new Forest();
+    static fromJson(
+        ext: Ext,
+        json: ForestJson,
+        workspaces: WorkspaceList,
+        revived: Map<number, Fork.Fork> = new Map(),
+    ) {
+        let forest = new Forest(workspaces);
         const window_of = (id: WindowID) => ext.windows.get(id) ?? null;
         const stacks = new Map<number, Node.NodeLeaf>();
 
@@ -110,7 +118,8 @@ export class Forest {
             if (!open({ kind: Node.NodeKind.FORK, fork: saved })) continue;
             const manager = global.workspace_manager;
             const place = manager.get_workspace_by_index(workspace) ?? manager.get_active_workspace();
-            const tree = new Tree(monitor, place, tree => {
+            const on_primary = global.display.get_primary_monitor() === monitor;
+            const tree = new Tree(monitor, place, on_primary, workspaces, tree => {
                 const root = revive_fork(saved, tree, true);
                 if (root?.inner.kind !== Node.NodeKind.FORK)
                     throw new Error('a saved tree with open windows lost its root');
@@ -326,7 +335,10 @@ export class Forest {
     add_tree(window: GShatterWindow, area: Mtk.Rectangle, id: MonitorWorkspaceID): Tree {
         const manager = global.workspace_manager;
         const workspace = manager.get_workspace_by_index(id[1]) ?? manager.get_active_workspace();
-        const tree = new Tree(id[0], workspace, tree => this.create_fork(Node.Node.window(window), null, area, tree));
+        const on_primary = global.display.get_primary_monitor() === id[0];
+        const tree = new Tree(id[0], workspace, on_primary, this.workspaces, tree =>
+            this.create_fork(Node.Node.window(window), null, area, tree),
+        );
         this._trees.add(tree);
 
         return tree;

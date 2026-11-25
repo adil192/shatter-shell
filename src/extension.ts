@@ -1431,7 +1431,8 @@ export class Ext {
                         work_area.width -= this.sizes.gap_outer * 2;
                         work_area.height -= this.sizes.gap_outer * 2;
 
-                        fork.tree.migrate(this.gnome_layout.layout(), monitor, workspace, work_area);
+                        const primary = global.display.get_primary_monitor() === monitor;
+                        fork.tree.migrate(this.gnome_layout.layout(), monitor, workspace, primary, work_area);
                     }
 
                     return GLib.SOURCE_CONTINUE;
