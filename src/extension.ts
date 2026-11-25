@@ -6,7 +6,6 @@ import type { Leaf } from './leaf.js';
 import type { StackTabBar } from './stack_tab_bar.js';
 
 import * as Config from './config.js';
-import * as Ecs from './ecs.js';
 import * as Events from './events.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
@@ -75,7 +74,9 @@ type MonitorInfoJson = {
     ws: utils.MtkRectangleJson;
 };
 
-export class Ext extends Ecs.System<ExtEvent> {
+export class Ext {
+    private readonly executor = new exec.GLibExecutor<ExtEvent>(event => this.run(event));
+
     /** Mechanism for managing keybindings */
     keybindings: Keybindings.Keybindings = new Keybindings.Keybindings(this);
 
@@ -147,8 +148,6 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     windows: Map<WindowID, Window.GShatterWindow> = new Map();
 
-    // Systems
-
     /** Manages automatic tiling behaviors in the shell */
     gnome_forest: GnomeForest | null = null;
 
@@ -165,7 +164,6 @@ export class Ext extends Ecs.System<ExtEvent> {
         readonly extension: ShatterShellExtension,
         readonly conf: Config.Config,
     ) {
-        super();
         this.load_sizes();
         this.gnome_exceptions = new GnomeExceptions(conf, this);
     }
@@ -292,15 +290,20 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.clear_events();
     }
 
-    // System interface
+    register(event: ExtEvent) {
+        this.executor.wake(event);
+    }
+
+    clear_events() {
+        this.executor.clear();
+    }
 
     /** Registers a generic callback to be executed in the event loop. */
     register_fn(callback: () => void, name?: string) {
         this.register({ tag: 'callback', callback, name });
     }
 
-    /** Executes an event on the system */
-    override run(event: ExtEvent) {
+    run(event: ExtEvent) {
         switch (event.tag) {
             case 'callback':
                 event.callback();
@@ -413,8 +416,6 @@ export class Ext extends Ecs.System<ExtEvent> {
                 break;
         }
     }
-
-    // Extension methods
 
     active_monitor(): MonitorID {
         return monitorID(display.get_current_monitor());
