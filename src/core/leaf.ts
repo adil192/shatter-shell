@@ -1,8 +1,8 @@
 import Mtk from 'gi://Mtk';
 
-import type { TabBar } from './core/tab_bar.js';
 import type { Fork } from './fork.js';
-import type { GShatterWindow } from './gnome/g_shatter_window.js';
+import type { ShatterWindow } from './shatter_window.js';
+import type { TabBar } from './tab_bar.js';
 
 import { NodeKind } from './node.js';
 
@@ -13,25 +13,25 @@ export class Leaf {
     rect: Mtk.Rectangle | null = null;
     parent: Fork | null = null;
 
-    private readonly _windows: Array<GShatterWindow>;
-    private _active: GShatterWindow;
-    private _prev_active: GShatterWindow | null = null;
+    private readonly _windows: Array<ShatterWindow>;
+    private _active: ShatterWindow;
+    private _prev_active: ShatterWindow | null = null;
     private _tab_bar: TabBar | null = null;
 
-    constructor(window: GShatterWindow) {
+    constructor(window: ShatterWindow) {
         this._windows = [window];
         this._active = window;
     }
 
-    get windows(): ReadonlyArray<GShatterWindow> {
+    get windows(): ReadonlyArray<ShatterWindow> {
         return this._windows;
     }
 
-    get active(): GShatterWindow {
+    get active(): ShatterWindow {
         return this._active;
     }
 
-    get prev_active(): GShatterWindow | null {
+    get prev_active(): ShatterWindow | null {
         return this._prev_active;
     }
 
@@ -73,7 +73,7 @@ export class Leaf {
         this._tab_bar?.redraw();
     }
 
-    insert(window: GShatterWindow, at_end: boolean) {
+    insert(window: ShatterWindow, at_end: boolean) {
         if (at_end) {
             this._windows.push(window);
         } else {
@@ -104,7 +104,7 @@ export class Leaf {
         return idx;
     }
 
-    replace(old: WindowID, window: GShatterWindow) {
+    replace(old: WindowID, window: ShatterWindow) {
         const idx = this.find(old);
         const previous = idx === null ? undefined : this._windows[idx];
         if (idx === null || !previous) return;

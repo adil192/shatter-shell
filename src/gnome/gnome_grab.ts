@@ -252,7 +252,10 @@ export class GnomeGrab {
         const fork = at.get_parent_fork(win);
         if (!fork) return GLib.SOURCE_CONTINUE;
 
-        attach_to ??= fork.sibling_of(win);
+        if (attach_to === null) {
+            const sibling = fork.sibling_of(win);
+            if (sibling) attach_to = ext.windows.get(sibling.id) ?? null;
+        }
 
         let empty_area: Mtk.Rectangle | null = null;
         if (at.largest_on_workspace(monitor, workspace) === null) {

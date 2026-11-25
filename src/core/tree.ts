@@ -1,11 +1,10 @@
 import type Mtk from 'gi://Mtk';
 
-import type { Workspace, WorkspaceList } from './core/workspace_list.js';
 import type { Fork } from './fork.js';
-import type { GShatterWindow } from './gnome/g_shatter_window.js';
 import type { Layout } from './layout.js';
+import type { ShatterWindow } from './shatter_window.js';
+import type { Workspace, WorkspaceList } from './workspace_list.js';
 
-import { workspaceID } from './core/ids.js';
 import { NodeKind } from './node.js';
 
 export class Tree {
@@ -54,7 +53,7 @@ export class Tree {
 
     /** -1 once the workspace has been removed */
     index(): WorkspaceID {
-        return workspaceID(this.workspaces.index_of(this.workspace));
+        return this.workspaces.index_of(this.workspace);
     }
 
     is_on(workspace: WorkspaceID): boolean {
@@ -62,7 +61,7 @@ export class Tree {
     }
 }
 
-function* windows_of(fork: Fork): Generator<GShatterWindow> {
+function* windows_of(fork: Fork): Generator<ShatterWindow> {
     for (const node of [fork.left, fork.right]) {
         if (node?.inner.kind === NodeKind.FORK) yield* windows_of(node.inner.fork);
         else if (node) yield* node.inner.windows;

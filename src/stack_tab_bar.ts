@@ -1,7 +1,7 @@
+import type { Leaf } from './core/leaf.js';
 import type { TabBar } from './core/tab_bar.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
-import type { Leaf } from './leaf.js';
 import type * as Settings from './settings.js';
 
 import * as a from './arena.js';
@@ -201,7 +201,8 @@ export class StackTabBar implements TabBar {
 
         if (!same) {
             this.clear();
-            for (const window of windows) this.add(window);
+            // The extension's leaves only hold GShatterWindows
+            for (const window of windows) this.add(window as GShatterWindow);
         }
 
         this.show_active();

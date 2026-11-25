@@ -1,15 +1,15 @@
 import Mtk from 'gi://Mtk';
 
+import type { Fork } from '../core/fork.js';
+import type { Leaf } from '../core/leaf.js';
 import type { Ext } from '../extension.js';
-import type { Fork } from '../fork.js';
-import type { Leaf } from '../leaf.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
 import * as geom from '../core/geom.js';
+import * as node from '../core/node.js';
 import { Orientation } from '../core/orientation.js';
 import { Forest, type ForestJson, type MoveBy, type MoveByCursor } from '../forest.js';
 import * as lib from '../lib.js';
-import * as node from '../node.js';
 import { Result, Ok, Err } from '../result.js';
 import { StackTabBar } from '../stack_tab_bar.js';
 import * as tiling from './gnome_tiling_mode.js';
@@ -101,7 +101,9 @@ export class GnomeForest {
             rect.height -= this.ext.sizes.gap_outer * 2;
         }
 
-        if (fork.left.is_leaf() && !fork.left.inner.tabbed) fork.left.inner.active.smart_gapped = fork.smart_gapped;
+        const left = fork.left.is_leaf() && !fork.left.inner.tabbed ? fork.left.inner.active : null;
+        const window = left && this.ext.windows.get(left.id);
+        if (window) window.smart_gapped = fork.smart_gapped;
 
         fork.area = fork.set_area(rect.copy());
         fork.length_left = Math.round(fork.prev_ratio * fork.length());
@@ -247,9 +249,9 @@ export class GnomeForest {
         if (!this.ext.settings.get_dissolve_single_window_stacks()) return;
         if (stack.windows.length !== 1) return;
 
-        const window = stack.windows[0]!;
-        const fork = this.get_parent_fork(window);
-        if (fork) this.unstack(fork, window);
+        const window = this.ext.windows.get(stack.windows[0]!.id);
+        const fork = window ? this.get_parent_fork(window) : null;
+        if (window && fork) this.unstack(fork, window);
     }
 
     /** Swaps the location of two windows if the dropped window was dropped onto its sibling */
@@ -347,7 +349,8 @@ export class GnomeForest {
 
         // If it appears to not be attaching to anything, assume we are attaching to its sibling
         if (attach_to === null) {
-            attach_to = fork.sibling_of(win);
+            const sibling = fork.sibling_of(win);
+            attach_to = sibling ? (this.ext.windows.get(sibling.id) ?? null) : null;
             if (!attach_to && !windowless) {
                 this.tile(fork, fork.area);
             }

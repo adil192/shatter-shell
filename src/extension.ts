@@ -1,11 +1,12 @@
 import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import type { Fork } from './core/fork.js';
+import type { Leaf } from './core/leaf.js';
 import type { ExtEvent } from './events.js';
-import type { Fork } from './fork.js';
-import type { Leaf } from './leaf.js';
 import type { StackTabBar } from './stack_tab_bar.js';
 
 import * as Config from './config.js';
+import * as node from './core/node.js';
 import * as Events from './events.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
@@ -17,10 +18,8 @@ import { GnomeSizes } from './gnome/gnome_sizes.js';
 import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
 import * as Keybindings from './keybindings.js';
 import * as Lib from './lib.js';
-import * as node from './node.js';
 import * as PanelSettings from './panel_settings.js';
 import * as Settings from './settings.js';
-import * as utils from './utils.js';
 
 const display = global.display;
 const wim = global.window_manager;
@@ -70,8 +69,8 @@ type ExtJson = {
     displays: [primaryMonitor: MonitorID, monitors: Array<[monitorID: MonitorID, monitorInfo: MonitorInfoJson]>];
 };
 type MonitorInfoJson = {
-    area: utils.MtkRectangleJson;
-    ws: utils.MtkRectangleJson;
+    area: geom.MtkRectangleJson;
+    ws: geom.MtkRectangleJson;
 };
 
 export class Ext {
@@ -182,8 +181,8 @@ export class Ext {
                 Array.from(this.displays[1].entries()).map(([monitorID, monitorInfo]) => [
                     monitorID,
                     {
-                        area: utils.rectToJson(monitorInfo.area),
-                        ws: utils.rectToJson(monitorInfo.ws),
+                        area: geom.rectToJson(monitorInfo.area),
+                        ws: geom.rectToJson(monitorInfo.ws),
                     },
                 ]),
             ],
@@ -223,8 +222,8 @@ export class Ext {
                     json.displays[1].map(([monitorID, { area, ws }]) => [
                         monitorID,
                         {
-                            area: utils.rectFromJson(area),
-                            ws: utils.rectFromJson(ws),
+                            area: geom.rectFromJson(area),
+                            ws: geom.rectFromJson(ws),
                         },
                     ]),
                 ),
@@ -689,7 +688,7 @@ export class Ext {
                 const remaining = stack_node.windows[0];
                 if (remaining !== undefined && remaining.id !== win && remaining.id !== prev) {
                     this.focus_history.restart_from(remaining.id);
-                    remaining.request_activate();
+                    this.windows.get(remaining.id)?.request_activate();
                 }
             }
         }

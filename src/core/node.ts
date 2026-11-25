@@ -2,10 +2,10 @@ import Mtk from 'gi://Mtk';
 
 import type { Fork, ForkJson } from './fork.js';
 import type { Layout } from './layout.js';
+import type { ShatterWindow } from './shatter_window.js';
 
-import { GShatterWindow } from './gnome/g_shatter_window.js';
+import { type MtkRectangleJson, rectFromJson, rectToJson } from './geom.js';
 import { Leaf } from './leaf.js';
-import { MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
 
 export enum NodeKind {
     FORK = 1,
@@ -51,7 +51,7 @@ export class Node<T extends NodeADT = NodeADT> {
     }
 
     /** Without its tabs; null once none of its windows are open any more */
-    static fromJson(json: LeafJson, window_of: (id: WindowID) => GShatterWindow | null): Node<Leaf> | null {
+    static fromJson(json: LeafJson, window_of: (id: WindowID) => ShatterWindow | null): Node<Leaf> | null {
         const windows = json.ids.map(window_of).filter(window => window !== null);
         const active = window_of(json.active) ?? windows[0];
         if (!active) return null;
@@ -71,7 +71,7 @@ export class Node<T extends NodeADT = NodeADT> {
         return new Node({ kind: NodeKind.FORK, fork });
     }
 
-    static window(window: GShatterWindow): Node<Leaf> {
+    static window(window: ShatterWindow): Node<Leaf> {
         return new Node(new Leaf(window));
     }
 
@@ -98,8 +98,8 @@ export class Node<T extends NodeADT = NodeADT> {
                 this.inner.rect = area.copy();
                 if (this.inner.tabbed) {
                     const tab_height = layout.tab_height();
-                    this.inner.rect.y += tab_height;
-                    this.inner.rect.height -= tab_height;
+                    this.inner.rect.y = Math.trunc(this.inner.rect.y + tab_height);
+                    this.inner.rect.height = Math.trunc(this.inner.rect.height - tab_height);
                 }
 
                 for (const window of this.inner.windows) {

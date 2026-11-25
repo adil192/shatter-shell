@@ -182,3 +182,12 @@ export function shortest_side(origin: [number, number], rect: Mtk.Rectangle): nu
     shortest = Math.min(shortest, distance(origin, east(rect)));
     return Math.min(shortest, distance(origin, south(rect)));
 }
+
+export type MtkRectangleJson = [x: number, y: number, width: number, height: number];
+export function rectToJson(rect: Mtk.Rectangle): MtkRectangleJson {
+    return [rect.x, rect.y, rect.width, rect.height];
+}
+export function rectFromJson(json: MtkRectangleJson): Mtk.Rectangle {
+    if (json.length !== 4) throw Error('Invalid Mtk.Rectangle json');
+    return Mtk.Rectangle.new(json[0], json[1], json[2], json[3]);
+}
