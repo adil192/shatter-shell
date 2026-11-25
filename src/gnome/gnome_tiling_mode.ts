@@ -17,7 +17,6 @@ import { Fork } from '../fork.js';
 import * as Lib from '../lib.js';
 import { Log } from '../log.js';
 import * as Node from '../node.js';
-import { Tags } from '../tags.js';
 import * as window from './g_shatter_window.js';
 const { GShatterWindow } = window;
 
@@ -32,7 +31,7 @@ export enum Direction {
 export class GnomeTilingMode {
     private keybindings;
 
-    window: Entity | null = null;
+    window: window.GShatterWindow | null = null;
 
     moving: boolean = false;
     resizing_window: boolean = false;
@@ -190,7 +189,7 @@ export class GnomeTilingMode {
     }
 
     move(
-        window: Entity | null,
+        win: window.GShatterWindow | null,
         x: number,
         y: number,
         w: number,
@@ -198,8 +197,6 @@ export class GnomeTilingMode {
         direction: Direction,
         focus: () => window.GShatterWindow | MonitorID | null,
     ) {
-        if (!window) return;
-        const win = this.ext.windows.get(window);
         if (!win) return;
 
         const place_pointer = () => {
@@ -408,10 +405,10 @@ export class GnomeTilingMode {
         mov2: Mtk.Rectangle,
         callback: (m: Mtk.Rectangle, a: Mtk.Rectangle, mov: Mtk.Rectangle) => boolean,
     ) {
-        if (this.ext.gnome_forest && this.window) {
-            const window = this.ext.windows.get(this.window);
-            const fork = window?.leaf?.parent ?? null;
-            if (window && fork) {
+        if (this.ext.gnome_forest && this.window !== null) {
+            const window = this.window;
+            const fork = window.leaf?.parent ?? null;
+            if (fork) {
                 const workspace_id = this.ext.workspace_id(window);
 
                 const tree = this.ext.gnome_forest.forest.find_tree(workspace_id);
@@ -436,7 +433,7 @@ export class GnomeTilingMode {
                         this.ext,
                         fork.entity,
                         fork,
-                        this.window!,
+                        window.entity,
                         movement.calculate(last, crect),
                         crect,
                     );
@@ -461,15 +458,12 @@ export class GnomeTilingMode {
     }
 
     rect_by_active_area(callback: (monitor: Mtk.Rectangle, area: Mtk.Rectangle) => void) {
-        if (this.window) {
-            const window = this.ext.windows.get(this.window);
-            if (window) {
-                const monitor = this.ext.monitor_work_area(this.ext.placement(window)[0]);
-                const rect = this.rect(monitor);
+        if (this.window !== null) {
+            const monitor = this.ext.monitor_work_area(this.ext.placement(this.window)[0]);
+            const rect = this.rect(monitor);
 
-                if (rect) {
-                    callback(monitor, rect);
-                }
+            if (rect) {
+                callback(monitor, rect);
             }
         }
     }
@@ -583,9 +577,9 @@ export class GnomeTilingMode {
         }
     }
 
-    move_left(window?: Entity) {
+    move_left(win?: window.GShatterWindow | null) {
         this.move(
-            window ?? this.window,
+            win ?? this.window,
             -1,
             0,
             0,
@@ -599,9 +593,9 @@ export class GnomeTilingMode {
         );
     }
 
-    move_down(window?: Entity) {
+    move_down(win?: window.GShatterWindow | null) {
         this.move(
-            window ?? this.window,
+            win ?? this.window,
             0,
             1,
             0,
@@ -615,9 +609,9 @@ export class GnomeTilingMode {
         );
     }
 
-    move_up(window?: Entity) {
+    move_up(win?: window.GShatterWindow | null) {
         this.move(
-            window ?? this.window,
+            win ?? this.window,
             0,
             -1,
             0,
@@ -631,9 +625,9 @@ export class GnomeTilingMode {
         );
     }
 
-    move_right(window?: Entity) {
+    move_right(win?: window.GShatterWindow | null) {
         this.move(
-            window ?? this.window,
+            win ?? this.window,
             1,
             0,
             0,
@@ -648,10 +642,10 @@ export class GnomeTilingMode {
     }
 
     resize(direction: Direction) {
-        if (!this.window) return;
+        if (this.window === null) return;
         this.resizing_window = true;
 
-        if (this.ext.gnome_forest && !this.ext.contains_tag(this.window, Tags.Floating)) {
+        if (this.ext.gnome_forest && !this.window.floating) {
             this.resize_auto(direction);
         } else {
             let array: [number, number, number, number];
@@ -729,11 +723,11 @@ export class GnomeTilingMode {
     }
 
     enter() {
-        if (!this.window) {
+        if (this.window === null) {
             const win = this.ext.get_focused_window();
             if (!win) return;
 
-            this.window = win.entity;
+            this.window = win;
 
             if (win.is_maximized()) {
                 win.meta.unmaximize();
@@ -743,7 +737,7 @@ export class GnomeTilingMode {
             this.ext.set_overlay(win.frame());
             this.ext.overlay.visible = true;
 
-            if (!this.ext.gnome_forest || this.ext.contains_tag(win.entity, Tags.Floating)) {
+            if (!this.ext.gnome_forest || win.floating) {
                 // Make sure overlay is valid
                 this.rect_by_active_area((_monitor, rect) => {
                     this.change(this.ext.overlay, rect, 0, 0, 0, 0);
@@ -755,43 +749,41 @@ export class GnomeTilingMode {
     }
 
     accept() {
-        if (this.window) {
-            const meta = this.ext.windows.get(this.window);
-            if (meta) {
-                let tree_swapped = false;
+        const win = this.window;
+        if (win === null) return;
 
-                if (this.swap_window) {
-                    const meta_swap = this.ext.windows.get(this.swap_window);
-                    if (meta_swap) {
-                        if (this.ext.gnome_forest) {
-                            tree_swapped = true;
-                            this.ext.gnome_forest.attach_swap(meta_swap, meta);
-                        } else {
-                            this.ext.size_signals_block(meta_swap);
+        let tree_swapped = false;
 
-                            meta_swap.move(meta.frame(), () => {
-                                this.ext.size_signals_unblock(meta_swap);
-                            });
-                        }
+        if (this.swap_window) {
+            const meta_swap = this.ext.windows.get(this.swap_window);
+            if (meta_swap) {
+                if (this.ext.gnome_forest) {
+                    tree_swapped = true;
+                    this.ext.gnome_forest.attach_swap(meta_swap, win);
+                } else {
+                    this.ext.size_signals_block(meta_swap);
 
-                        this.ext.register_fn(() => meta.request_activate(true));
-                    }
-                }
-
-                if (!tree_swapped) {
-                    this.ext.size_signals_block(meta);
-                    const overlay = this.ext.overlay;
-                    const movement = new Mtk.Rectangle({
-                        x: overlay.x,
-                        y: overlay.y,
-                        width: overlay.width,
-                        height: overlay.height,
-                    });
-                    meta.move(movement, () => {
-                        this.ext.size_signals_unblock(meta);
+                    meta_swap.move(win.frame(), () => {
+                        this.ext.size_signals_unblock(meta_swap);
                     });
                 }
+
+                this.ext.register_fn(() => win.request_activate(true));
             }
+        }
+
+        if (!tree_swapped) {
+            this.ext.size_signals_block(win);
+            const overlay = this.ext.overlay;
+            const movement = new Mtk.Rectangle({
+                x: overlay.x,
+                y: overlay.y,
+                width: overlay.width,
+                height: overlay.height,
+            });
+            win.move(movement, () => {
+                this.ext.size_signals_unblock(win);
+            });
         }
 
         this.swap_window = null;
@@ -802,7 +794,7 @@ export class GnomeTilingMode {
     exit() {
         this.queue.clear();
 
-        if (this.window) {
+        if (this.window !== null) {
             this.window = null;
 
             // Disable overlay
