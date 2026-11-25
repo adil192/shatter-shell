@@ -1,11 +1,11 @@
 import Mtk from 'gi://Mtk';
 
+import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../core/forest.js';
 import type { Fork } from '../core/fork.js';
 import type { Ext } from '../extension.js';
-import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../forest.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
-import { Arena } from '../arena.js';
+import { Arena } from '../core/arena.js';
 import * as geom from '../core/geom.js';
 import * as node from '../core/node.js';
 import { Orientation } from '../core/orientation.js';
@@ -24,11 +24,11 @@ export type GnomeForestJson = {
 
 /** The GNOME side of the Forest: tiles windows into its trees and lays them out, while auto-tiling is on */
 export class GnomeForest {
-    forest: Forest;
+    forest: Forest<Stack>;
 
     constructor(
         private readonly ext: Ext,
-        forest: Forest,
+        forest: Forest<Stack>,
     ) {
         this.forest = forest;
     }
@@ -41,7 +41,7 @@ export class GnomeForest {
     }
 
     /** Revives into `forest`, a new, empty one; fills `revived` with each revived fork by the id it was saved with */
-    static fromJson(ext: Ext, json: GnomeForestJson, forest: Forest, revived: Map<number, Fork>): GnomeForest {
+    static fromJson(ext: Ext, json: GnomeForestJson, forest: Forest<Stack>, revived: Map<number, Fork>): GnomeForest {
         const tabbed = forest.revive(json.forest, id => ext.windows.get(id) ?? null, revived);
 
         // Each stack keeps its slot, which minimized windows remember it by

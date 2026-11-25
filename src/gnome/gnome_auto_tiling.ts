@@ -2,8 +2,9 @@ import type Meta from 'gi://Meta';
 
 import type { Ext } from '../extension.js';
 import type { ExtensionSettings } from '../settings.js';
+import type { Stack } from '../stack.js';
 
-import { Forest } from '../forest.js';
+import { Forest } from '../core/forest.js';
 import { Log } from '../log.js';
 import { GnomeForest } from './gnome_forest.js';
 import { MutterWorkspaces } from './mutter_workspaces.js';
@@ -21,9 +22,9 @@ export class GnomeAutoTiling {
     }
 
     /** A new, empty forest */
-    forest(): Forest {
+    forest(): Forest<Stack> {
         const { ext } = this;
-        return new Forest(
+        return new Forest<Stack>(
             new MutterWorkspaces(),
             ext.sizes,
             { has_focus: window => ext.windows.get(window)?.meta.has_focus() ?? false },
