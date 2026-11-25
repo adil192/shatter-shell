@@ -5,6 +5,8 @@ export interface WorkspaceList {
     index_of(workspace: object): number;
 
     at(index: number): object | null;
+
+    active(): object;
 }
 
 export class Tree {

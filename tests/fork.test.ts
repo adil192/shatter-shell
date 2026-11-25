@@ -20,6 +20,9 @@ class FakeWorkspaces implements WorkspaceList {
     at(index: number) {
         return this.all[index] ?? null;
     }
+    active() {
+        return this.all[0]!;
+    }
 }
 
 function window(id: number, minimum: [number, number] = [0, 0]): ShatterWindow {
