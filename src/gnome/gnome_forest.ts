@@ -42,11 +42,6 @@ export class GnomeForest {
         return new GnomeForest(ext, Forest.fromJson(ext, json.forest, revived));
     }
 
-    /** Swap window associations in the auto-tiler
-     *
-     * Call this when a window has swapped positions with another, so that we
-     * may update the associations in the auto-tiler world.
-     */
     attach_swap(a_win: GShatterWindow, b_win: GShatterWindow) {
         const a_fork = a_win.leaf?.parent ?? null,
             b_fork = b_win.leaf?.parent ?? null;
