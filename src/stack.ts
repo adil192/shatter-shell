@@ -1,7 +1,7 @@
 import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
-import type { NodeStack } from './node.js';
+import type { NodeLeaf } from './node.js';
 import type * as Settings from './settings.js';
 
 import * as a from './arena.js';
@@ -150,7 +150,7 @@ export class Stack {
 
     widgets: StackWidgets | null = null;
 
-    readonly node: NodeStack;
+    readonly node: NodeLeaf;
 
     tabs: Array<Tab> = [];
 
@@ -171,7 +171,7 @@ export class Stack {
 
     private tabs_destroy: SignalID;
 
-    constructor(ext: Ext, node: NodeStack) {
+    constructor(ext: Ext, node: NodeLeaf) {
         this.ext = ext;
         this.node = node;
         this.tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
@@ -190,7 +190,7 @@ export class Stack {
         return { rect: rectToJson(this.rect) };
     }
 
-    static fromJson(ext: Ext, json: StackJson, node: NodeStack): Stack {
+    static fromJson(ext: Ext, json: StackJson, node: NodeLeaf): Stack {
         const stack = new Stack(ext, node);
         stack.sync();
         stack.update_positions(rectFromJson(json.rect));
