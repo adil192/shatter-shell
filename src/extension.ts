@@ -577,7 +577,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     stack_select(select: (id: number, stack: stack.Stack) => Entity | null | undefined, focus_shift: () => void) {
         const switched = this.stack_switch(stack => {
-            const stack_con = this.gnome_forest?.forest.stacks.get(stack.idx);
+            const stack_con = this.gnome_forest?.forest.view_of(stack);
             if (stack_con) {
                 const id = stack_con.active_id;
                 if (id !== -1) {
@@ -1099,17 +1099,12 @@ export class Ext extends Ecs.System<ExtEvent> {
                         for (const child of this.gnome_forest.forest.iter(entity)) {
                             if (child.inner.kind === node.NodeKind.FORK) {
                                 child.inner.fork.workspace = value;
-                            } else if (child.inner.kind === node.NodeKind.WINDOW) {
-                                window_move(this, child.inner.window.entity, value);
-                            } else if (child.inner.kind === node.NodeKind.STACK) {
-                                const stack = this.gnome_forest.forest.stacks.get(child.inner.idx);
-                                if (stack) {
-                                    for (const window of child.inner.windows) {
-                                        window_move(this, window.entity, value);
-                                    }
-
-                                    stack.restack();
+                            } else if (child.is_leaf()) {
+                                for (const window of child.inner.windows) {
+                                    window_move(this, window.entity, value);
                                 }
+
+                                this.gnome_forest.forest.view_of(child.inner)?.restack();
                             }
                         }
                     }
