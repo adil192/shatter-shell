@@ -236,8 +236,8 @@ export class Fork {
         return this.is_horizontal() ? this.area.height : this.area.width;
     }
 
-    find_branch(entity: WindowId): Node | null {
-        const locate = (branch: Node): Node | null => (branch.has(entity) ? branch : null);
+    find_branch(window_id: WindowID): Node | null {
+        const locate = (branch: Node): Node | null => (branch.has(window_id) ? branch : null);
 
         const node = locate(this.left);
         if (node) return node;
@@ -256,11 +256,11 @@ export class Fork {
 
     /** Replaces the association of a window in a fork with another */
     replace_window(a: GShatterWindow, b: GShatterWindow): (() => void) | null {
-        const branch = this.left.has(a.entity) ? this.left : this.right?.has(a.entity) ? this.right : null;
+        const branch = this.left.has(a.id) ? this.left : this.right?.has(a.id) ? this.right : null;
         if (!branch?.is_leaf()) return null;
 
         const leaf = branch.inner;
-        return () => leaf.replace(a.entity, b);
+        return () => leaf.replace(a.id, b);
     }
 
     /** Sets a new area for this fork */
@@ -286,7 +286,7 @@ export class Fork {
         tiler: Forest,
         ext: Ext,
         area: Mtk.Rectangle,
-        record: (win: WindowId, parent: Fork, area: Mtk.Rectangle) => void,
+        record: (win: WindowID, parent: Fork, area: Mtk.Rectangle) => void,
     ) {
         let ratio = null;
 

@@ -9,4 +9,4 @@ type MonitorWorkspaceID = [monitor: MonitorID, workspace: WorkspaceID];
 type SignalID = number;
 
 /** The ID of a window: mutter's stable sequence for it, which it never reuses */
-type WindowId = number;
+type WindowID = number;

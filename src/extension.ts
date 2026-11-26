@@ -62,7 +62,7 @@ type Migration = _Migration<Fork>;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
 
 type ExtJson = {
-    snapped: WindowId[];
+    snapped: WindowID[];
     windows: Window.GShatterWindowJson[];
     gnome_forest: GnomeForestJson | undefined;
     displays: [primaryMonitor: MonitorID, monitors: Array<[monitorID: MonitorID, monitorInfo: MonitorInfoJson]>];
@@ -124,7 +124,7 @@ export class Ext {
     readonly timeouts = new Set<number>();
 
     /** Which windows were focused most recently, overall and on each workspace */
-    readonly focus_history = new FocusHistory<WindowId, WorkspaceID>((a, b) => a === b);
+    readonly focus_history = new FocusHistory<WindowID, WorkspaceID>((a, b) => a === b);
 
     /** Initially set to true when the extension is initializing */
     init: boolean = true;
@@ -139,12 +139,12 @@ export class Ext {
     readonly window_animations = new WindowAnimationController(this.signals);
 
     /** Stores movements that have been queued */
-    movements: Map<WindowId, Mtk.Rectangle> = new Map();
+    movements: Map<WindowID, Mtk.Rectangle> = new Map();
 
     /** Set to true if a window is snapped to the grid */
-    snapped: Set<WindowId> = new Set();
+    snapped: Set<WindowID> = new Set();
 
-    windows: Map<WindowId, Window.GShatterWindow> = new Map();
+    windows: Map<WindowID, Window.GShatterWindow> = new Map();
 
     // Systems
 
@@ -198,8 +198,8 @@ export class Ext {
         try {
             // Windows closed while the extension was off are left out
             for (const saved of json.windows) {
-                const meta = by_id.get(saved.entity);
-                if (meta) ext.windows.set(saved.entity, Window.GShatterWindow.fromJson(ext, saved, meta));
+                const meta = by_id.get(saved.id);
+                if (meta) ext.windows.set(saved.id, Window.GShatterWindow.fromJson(ext, saved, meta));
             }
             ext.snapped = new Set(json.snapped.filter(id => ext.windows.has(id)));
 
@@ -207,8 +207,8 @@ export class Ext {
             if (json.gnome_forest) ext.gnome_forest = GnomeForest.fromJson(ext, json.gnome_forest, forks);
 
             // A minimized window goes back to its fork if that fork was revived
-            for (const { entity, was_attached_to } of json.windows) {
-                const win = ext.windows.get(entity);
+            for (const { id, was_attached_to } of json.windows) {
+                const win = ext.windows.get(id);
                 const fork = was_attached_to && forks.get(was_attached_to[0]);
                 if (win && fork) win.was_attached_to = [fork, was_attached_to[1]];
             }
@@ -310,8 +310,8 @@ export class Ext {
                 /** Validate that the window's actor still exists. */
                 if (!window.actor_exists()) return;
 
-                const movement = this.movements.get(window.entity);
-                this.movements.delete(window.entity);
+                const movement = this.movements.get(window.id);
+                this.movements.delete(window.id);
                 if (!movement) return;
 
                 const actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
@@ -503,14 +503,14 @@ export class Ext {
 
     focus_left() {
         this.stack_select(
-            (id, stack) => (id === 0 ? null : stack.tabs[id - 1]?.entity),
+            (id, stack) => (id === 0 ? null : stack.tabs[id - 1]?.id),
             () => this.focus_selector.left(this, null)?.request_activate(),
         );
     }
 
     focus_right() {
         this.stack_select(
-            (id, stack) => (stack.tabs.length > id + 1 ? stack.tabs[id + 1]?.entity : null),
+            (id, stack) => (stack.tabs.length > id + 1 ? stack.tabs[id + 1]?.id : null),
             () => this.focus_selector.right(this, null)?.request_activate(),
         );
     }
@@ -528,7 +528,7 @@ export class Ext {
         return meta ? this.get_window(meta) : null;
     }
 
-    stack_select(select: (id: number, stack: stack.Stack) => WindowId | null | undefined, focus_shift: () => void) {
+    stack_select(select: (id: number, stack: stack.Stack) => WindowID | null | undefined, focus_shift: () => void) {
         const switched = this.stack_switch(stack => {
             const stack_con = this.gnome_forest?.forest.view_of(stack);
             if (stack_con) {
@@ -564,10 +564,9 @@ export class Ext {
         return node ? apply(node[1].inner) : false;
     }
 
-    /** Fetches the window component from the entity associated with the metacity window metadata. */
     get_window(meta: Meta.Window): Window.GShatterWindow | null {
-        const entity = this.window_entity(meta);
-        return entity === null ? null : (this.windows.get(entity) ?? null);
+        const window_id = this.window_id(meta);
+        return window_id === null ? null : (this.windows.get(window_id) ?? null);
     }
 
     injections_add() {
@@ -613,7 +612,7 @@ export class Ext {
             const activate_window = (window: Window.GShatterWindow) => {
                 this.on_focused(window);
                 window.request_activate(true);
-                this.focus_history.restart_from(window.entity);
+                this.focus_history.restart_from(window.id);
             };
 
             const focused = this.get_focused_window();
@@ -647,7 +646,7 @@ export class Ext {
         });
     }
 
-    on_destroy(win: WindowId) {
+    on_destroy(win: WindowID) {
         // Exit tiling adjustment mode on window destroy.
         if (this.gnome_tiling_mode.window !== null && win == this.gnome_tiling_mode.window)
             this.gnome_tiling_mode.exit();
@@ -693,8 +692,8 @@ export class Ext {
             ) {
                 // The stack dissolved, leaving just this window
                 const remaining = stack_node.windows[0];
-                if (remaining !== undefined && remaining.entity !== win && remaining.entity !== prev) {
-                    this.focus_history.restart_from(remaining.entity);
+                if (remaining !== undefined && remaining.id !== win && remaining.id !== prev) {
+                    this.focus_history.restart_from(remaining.id);
                     remaining.request_activate();
                 }
             }
@@ -703,7 +702,7 @@ export class Ext {
         this.forget_window(win);
     }
 
-    private forget_window(win: WindowId) {
+    private forget_window(win: WindowID) {
         this.movements.delete(win);
         this.snapped.delete(win);
         this.windows.delete(win);
@@ -712,7 +711,7 @@ export class Ext {
     /** Triggered when a window has been focused */
     on_focused(win: Window.GShatterWindow) {
         // Track history of focused windows, but do not permit duplicates.
-        this.focus_history.focused(win.entity, this.active_workspace());
+        this.focus_history.focused(win.id, this.active_workspace());
 
         this.size_signals_unblock(win);
 
@@ -722,7 +721,7 @@ export class Ext {
 
         // Update the active tab in the stack.
         if (this.gnome_forest !== null && win.stack !== null) {
-            this.gnome_forest?.forest.stacks.get(win.stack)?.activate(win.entity);
+            this.gnome_forest?.forest.stacks.get(win.stack)?.activate(win.id);
         }
 
         this.unmaximize_workspace(win);
@@ -755,7 +754,7 @@ export class Ext {
 
         if (this.conf.log_on_focus) {
             let msg =
-                `focused Window(${win.entity}) {\n`
+                `focused Window(${win.id}) {\n`
                 + `  class: "${win.meta.get_wm_class()}",\n`
                 + `  monitor: ${win.monitor_id()},\n`
                 + `  name: ${win.name()},\n`
@@ -771,14 +770,14 @@ export class Ext {
         }
     }
 
-    remember_place(window: WindowId) {
+    remember_place(window: WindowID) {
         const w = this.windows.get(window);
         if (w && w.prev_rect === null) {
             w.prev_rect = w.meta.get_frame_rect();
         }
     }
 
-    restore_place(win: WindowId) {
+    restore_place(win: WindowID) {
         // Users can opt-out of restoring previous positions
         if (!this.settings.get_untile_reset_windows()) return;
         // Extension gets temporarily disabled on lock screen, don't reset windows here.
@@ -839,7 +838,7 @@ export class Ext {
             for (const compare of this.windows.values()) {
                 const is_same_space = compare.monitor_id() === mon && compare.workspace_id() === work;
 
-                if (is_same_space && !compare.floating && compare.is_maximized() && win.entity !== compare.entity) {
+                if (is_same_space && !compare.floating && compare.is_maximized() && win.id !== compare.id) {
                     compare.meta.unmaximize();
                 }
             }
@@ -887,7 +886,7 @@ export class Ext {
                 if (win.stack !== null) {
                     attachment = win.stack;
                 } else {
-                    attachment = fork.left.is_window(win.entity);
+                    attachment = fork.left.is_window(win.id);
                 }
 
                 win.was_attached_to = [fork, attachment];
@@ -903,7 +902,7 @@ export class Ext {
                     if (!fork.detached) {
                         if (typeof attachment === 'boolean') {
                             gnome_forest.forest.attach_fork(this, fork, win, attachment);
-                            this.remember_place(win.entity);
+                            this.remember_place(win.id);
                             gnome_forest.tile(fork, fork.area);
                             return;
                         } else {
@@ -914,9 +913,9 @@ export class Ext {
                                 if (stack_info) {
                                     const stack_node: node.NodeLeaf = stack_info[1].inner;
 
-                                    this.remember_place(win.entity);
+                                    this.remember_place(win.id);
                                     stack_node.insert(win, true);
-                                    stack.activate(win.entity);
+                                    stack.activate(win.id);
                                     gnome_forest.tile(fork, fork.area);
                                     return;
                                 }
@@ -956,13 +955,13 @@ export class Ext {
         if (is_new_window) {
             win.dont_animate_next_movement();
             actor.connect('first-frame', () => {
-                if (!this.movements.has(win.entity)) win.maybe_animate_next_movement();
+                if (!this.movements.has(win.id)) win.maybe_animate_next_movement();
             });
         }
 
         this.signals.connect_with(actor, () =>
             actor.connect('destroy', () => {
-                this.on_destroy(win.entity);
+                this.on_destroy(win.id);
                 this.signals.forget_source(actor);
             }),
         );
@@ -1009,17 +1008,17 @@ export class Ext {
 
         // Fix phantom apps in dash
         const to_delete = [];
-        for (const [entity, window] of this.windows) {
+        for (const [window_id, window] of this.windows) {
             if (window.actor_exists()) continue;
 
             if (this.gnome_forest) {
                 this.gnome_forest.detach_window(window);
             } else {
-                to_delete.push(entity);
+                to_delete.push(window_id);
             }
         }
 
-        for (const entity of to_delete) this.forget_window(entity);
+        for (const window_id of to_delete) this.forget_window(window_id);
     }
 
     restack() {
@@ -1144,8 +1143,8 @@ export class Ext {
                     const refocus_tiled_window = () => {
                         // Re-focus a window that was unfocused.
                         let window: Window.GShatterWindow | null = null;
-                        for (const entity of this.focus_history.recent()) {
-                            window = this.windows.get(entity) ?? null;
+                        for (const window_id of this.focus_history.recent()) {
+                            window = this.windows.get(window_id) ?? null;
                             if (window) break;
                         }
 
@@ -1166,10 +1165,7 @@ export class Ext {
 
                             if (shell_window) {
                                 // Avoid re-focusing a window that's already focused.
-                                if (
-                                    !this.focus_history.is_current(shell_window.entity)
-                                    && !shell_window.meta.minimized
-                                ) {
+                                if (!this.focus_history.is_current(shell_window.id) && !shell_window.meta.minimized) {
                                     this.on_focused(shell_window);
                                 }
                             } else if (!meta_window.is_override_redirect()) {
@@ -1487,12 +1483,11 @@ export class Ext {
         });
     }
 
-    /** Fetches the window entity which is associated with the metacity window metadata. */
-    private window_entity(meta: Meta.Window): WindowId | null {
-        const entity = meta.get_stable_sequence();
-        if (this.windows.has(entity)) return entity;
+    /** The id of a Meta.Window's managed window, which starts managing it if it should */
+    private window_id(meta: Meta.Window): WindowID | null {
+        const window_id = meta.get_stable_sequence();
+        if (this.windows.has(window_id)) return window_id;
 
-        // If not found, create a new entity with a GShatterWindow component.
         const actor = meta.get_compositor_private<Meta.WindowActor | null>();
         if (!actor) return null;
 
@@ -1509,12 +1504,12 @@ export class Ext {
         const window_app = Window.window_tracker.get_window_app(meta) as Shell.App | null;
         if (!window_app) return null;
 
-        const win = new Window.GShatterWindow(entity, meta, window_app, this);
-        this.windows.set(entity, win);
+        const win = new Window.GShatterWindow(window_id, meta, window_app, this);
+        this.windows.set(window_id, win);
 
         const grab_focus = () => {
             this.when_movements_empty(() => {
-                const window = this.windows.get(entity);
+                const window = this.windows.get(window_id);
                 if (window) this.register_fn(() => window.request_activate(false));
             });
         };
@@ -1529,7 +1524,7 @@ export class Ext {
             grab_focus();
         }
 
-        return entity;
+        return window_id;
     }
 
     /** Returns the tilable window(s) that the mouse pointer is currently hovering above. */
