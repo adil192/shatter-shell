@@ -1,7 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Mtk from 'gi://Mtk';
 
-import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
 import type { Fork } from '../fork.js';
 import type { GShatterWindow } from './g_shatter_window.js';
@@ -26,15 +25,12 @@ export type GnomeForestJson = {
 /** The GNOME side of the Forest: tiles windows into its trees and lays them out, while auto-tiling is on */
 export class GnomeForest {
     forest: Forest;
-    attached: ecs.Storage<Entity>;
 
     constructor(
         private readonly ext: Ext,
         forest: Forest,
-        attached: ecs.Storage<Entity>,
     ) {
         this.forest = forest;
-        this.attached = attached;
     }
 
     toJson(): GnomeForestJson {
@@ -44,17 +40,7 @@ export class GnomeForest {
     }
 
     static fromJson(ext: Ext, json: GnomeForestJson): GnomeForest {
-        const forest = Forest.fromJson(ext, json.forest);
-        const attached = ext.register_storage<Entity>();
-        for (const [entity, fork] of forest.forks.iter()) {
-            for (const branch of [fork.left, fork.right]) {
-                if (branch?.inner.kind === NodeKind.WINDOW) attached.insert(branch.inner.window.entity, entity);
-                else if (branch?.inner.kind === NodeKind.STACK) {
-                    for (const window of branch.inner.windows) attached.insert(window.entity, entity);
-                }
-            }
-        }
-        return new GnomeForest(ext, forest, attached);
+        return new GnomeForest(ext, Forest.fromJson(ext, json.forest));
     }
 
     /** Swap window associations in the auto-tiler
@@ -94,10 +80,8 @@ export class GnomeForest {
         }
 
         const a_fn = a_fork.replace_window(this.ext, a_win, b_win);
-        this.forest.on_attach(a_fork.entity, b_win.entity);
 
         const b_fn = b_fork.replace_window(this.ext, b_win, a_win);
-        this.forest.on_attach(b_fork.entity, a_win.entity);
 
         if (a_fn) a_fn();
         if (b_fn) b_fn();
@@ -144,8 +128,8 @@ export class GnomeForest {
             rect.height -= this.ext.sizes.gap_outer * 2;
         }
 
-        const [entity, fork] = this.forest.create_toplevel(win, rect.copy(), workspace_id);
-        this.forest.on_attach(entity, win.entity);
+        const [, fork] = this.forest.create_toplevel(win, rect.copy(), workspace_id);
+        this.forest.on_attach(win.entity);
         fork.smart_gapped = smart_gaps;
         win.smart_gapped = smart_gaps;
 
@@ -257,7 +241,6 @@ export class GnomeForest {
 
         const prev_fork = win.leaf?.parent ?? null;
         if (prev_fork) {
-            this.attached.remove(win.entity);
             const reflow_fork = this.forest.detach(this.ext, prev_fork.entity, win.entity);
 
             if (reflow_fork) {
