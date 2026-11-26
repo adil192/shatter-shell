@@ -16,9 +16,9 @@ import type { GnomeForest } from './gnome_forest.js';
 import * as geom from '../core/geom.js';
 import { DropAction, GrabKind } from '../core/grab.js';
 import { Movement, movement_is_valid } from '../core/movement.js';
+import * as Ecs from '../ecs.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
-import * as node from '../node.js';
 import * as stack from '../stack.js';
 
 const { overview } = Main;
@@ -261,8 +261,10 @@ export class GnomeGrab {
         if (!fork) return GLib.SOURCE_CONTINUE;
 
         if (attach_to === null) {
-            if (fork.left.inner.kind === node.NodeKind.WINDOW && fork.right?.inner.kind === node.NodeKind.WINDOW) {
-                attach_to = fork.left.is_window(win.entity) ? fork.right.inner.window : fork.left.inner.window;
+            const left = fork.left.lone_window();
+            const right = fork.right?.lone_window() ?? null;
+            if (left && right) {
+                attach_to = Ecs.entity_eq(left.entity, win.entity) ? right : left;
             }
         }
 
