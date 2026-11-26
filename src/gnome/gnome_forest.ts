@@ -517,74 +517,55 @@ export class GnomeForest {
     }
 
     unstack(fork: Fork, win: GShatterWindow, toggled: boolean = false) {
-        const stack_toggle = (fork: Fork, branch: node.Node<node.NodeStack>) => {
-            // If the stack contains 1 item, unstack it
-            const stack = branch.inner;
-            if (stack.windows.length === 1) {
-                if (stack.idx !== null) this.forest.stacks.remove(stack.idx);
-                stack.take_tabs();
-                fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
-                return node.Node.window(win);
-            }
-
-            return null;
-        };
-
         if (toggled && fork.left.is_window(win.entity)) {
-            // Assign left window as stack.
-            fork.left = this.new_stack(win);
+            this.add_tabs(fork.left);
             fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
         } else if (fork.left.is_in_stack(win.entity)) {
-            const node = stack_toggle(fork, fork.left);
-            if (node) {
-                fork.left = node;
-
-                if (!fork.right) {
-                    this.forest.reassign_to_parent(fork, node);
-                }
+            if (fork.left.inner.windows.length === 1) {
+                this.remove_tabs(fork.left);
+                fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+                if (!fork.right) this.forest.reassign_to_parent(fork, fork.left);
             }
         } else if (toggled && fork.right && fork.right.is_window(win.entity)) {
-            // Assign right window as stack
-            fork.right = this.new_stack(win);
+            this.add_tabs(fork.right);
             fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
         } else if (fork.right && fork.right.is_in_stack(win.entity)) {
-            const node = stack_toggle(fork, fork.right);
-            if (node) fork.right = node;
+            if (fork.right.inner.windows.length === 1) {
+                this.remove_tabs(fork.right);
+                fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+            }
         }
 
         this.tile(fork, fork.area);
     }
 
-    stack_left(fork: Fork, window: GShatterWindow) {
-        fork.left = this.new_stack(window);
-        fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
-    }
-
-    stack_right(fork: Fork, window: GShatterWindow) {
-        fork.right = this.new_stack(window);
-        fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
-    }
-
-    private new_stack(window: GShatterWindow): node.Node<node.NodeStack> {
-        const leaf = node.Node.window(window);
+    private add_tabs(leaf: node.Node<node.NodeStack>) {
         leaf.inner.give_tabs(stack => {
             const bar = new Stack(this.ext, stack);
             stack.idx = this.forest.stacks.insert(bar);
             return bar;
         });
-        return leaf;
     }
 
-    /** Convers a window into a stack if it was not already stacked */
+    private remove_tabs(leaf: node.Node<node.NodeStack>) {
+        if (leaf.inner.idx !== null) this.forest.stacks.remove(leaf.inner.idx);
+        leaf.inner.take_tabs();
+        leaf.inner.idx = null;
+    }
+
     create_stack(window: GShatterWindow) {
         const fork = window.leaf?.parent ?? null;
         if (!fork) return;
 
-        if (fork.left.is_window(window.entity)) {
-            this.stack_left(fork, window);
-        } else if (fork.right && fork.right.is_window(window.entity)) {
-            this.stack_right(fork, window);
-        }
+        const leaf = fork.left.is_window(window.entity)
+            ? fork.left
+            : fork.right?.is_window(window.entity)
+              ? fork.right
+              : null;
+        if (!leaf) return;
+
+        this.add_tabs(leaf);
+        fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
     }
 
     windows_are_siblings(a: GShatterWindow, b: GShatterWindow): Fork | null {
