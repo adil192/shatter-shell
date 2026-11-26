@@ -16,12 +16,7 @@ export class GnomeAutoTiling {
     /** An auto-tiler over a new, empty forest */
     private create(): GnomeForest {
         const { ext } = this;
-        return new GnomeForest(
-            ext,
-            new Forest()
-                .connect_on_attach(ext.on_tile_attach.bind(ext))
-                .connect_on_detach(ext.on_tile_detach.bind(ext)),
-        );
+        return new GnomeForest(ext, new Forest());
     }
 
     /** Re-initializes auto-tiling after restoring from a saved state. */
@@ -30,9 +25,6 @@ export class GnomeAutoTiling {
         if (settings.get_tile_by_default()) {
             if (ext.gnome_forest) {
                 settings.set_edge_tiling(false);
-                ext.gnome_forest.forest
-                    .connect_on_attach(ext.on_tile_attach.bind(ext))
-                    .connect_on_detach(ext.on_tile_detach.bind(ext));
             } else {
                 this.on();
             }
