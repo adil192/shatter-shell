@@ -106,11 +106,11 @@ export class Fork {
         };
     }
 
-    static fromJson(json: ForkJson, fork_of: (entity: Entity) => Fork) {
+    static fromJson(json: ForkJson, left: Node, right: Node | null) {
         let fork = new Fork(
             json.entity,
-            node.Node.fromJson(json.left, fork_of),
-            json.right ? node.Node.fromJson(json.right, fork_of) : null,
+            left,
+            right,
             rectFromJson(json.area),
             json.workspace,
             json.monitor,
@@ -160,14 +160,14 @@ export class Fork {
         const locate = (branch: Node): Node | null => {
             switch (branch.inner.kind) {
                 case NodeKind.WINDOW:
-                    if (Ecs.entity_eq(branch.inner.entity, entity)) {
+                    if (Ecs.entity_eq(branch.inner.window.entity, entity)) {
                         return branch;
                     }
 
                     break;
                 case NodeKind.STACK:
-                    for (const e of branch.inner.entities) {
-                        if (Ecs.entity_eq(e, entity)) {
+                    for (const e of branch.inner.windows) {
+                        if (Ecs.entity_eq(e.entity, entity)) {
                             return branch;
                         }
                     }
@@ -203,7 +203,7 @@ export class Fork {
                 const inner = this.right.inner;
                 if (inner.kind === NodeKind.WINDOW) {
                     closure = () => {
-                        inner.entity = b.entity;
+                        inner.window = b;
                     };
                 } else if (inner.kind === NodeKind.STACK) {
                     const idx = node.stack_find(inner, a.entity);
@@ -214,7 +214,7 @@ export class Fork {
 
                     closure = () => {
                         node.stack_replace(ext, inner, b);
-                        inner.entities[idx] = b.entity;
+                        inner.windows[idx] = b;
                     };
                 }
             }
@@ -226,9 +226,9 @@ export class Fork {
                 break;
             case NodeKind.WINDOW:
                 const inner = this.left.inner;
-                if (Ecs.entity_eq(inner.entity, a.entity)) {
+                if (Ecs.entity_eq(inner.window.entity, a.entity)) {
                     closure = () => {
-                        inner.entity = b.entity;
+                        inner.window = b;
                     };
                 } else {
                     check_right();
@@ -242,7 +242,7 @@ export class Fork {
                     const id = idx;
                     closure = () => {
                         node.stack_replace(ext, inner_s, b);
-                        inner_s.entities[id] = b.entity;
+                        inner_s.windows[id] = b;
                     };
                 } else {
                     check_right();
@@ -375,29 +375,23 @@ export class Fork {
                         cfork.on_primary_display = primary;
                         break;
                     case NodeKind.WINDOW:
-                        const window = ext.windows.get(child.inner.entity);
-                        if (window) {
-                            ext.size_signals_block(window);
-                            window.meta.change_workspace_by_index(workspace, true);
-                            ext.monitors.insert(window.entity, [monitor, workspace]);
-                            blocked.push(window);
-                        }
+                        const window = child.inner.window;
+                        ext.size_signals_block(window);
+                        window.meta.change_workspace_by_index(workspace, true);
+                        ext.monitors.insert(window.entity, [monitor, workspace]);
+                        blocked.push(window);
                         break;
                     case NodeKind.STACK:
-                        for (const entity of child.inner.entities) {
+                        for (const window of child.inner.windows) {
                             const stack = ext.gnome_forest.forest.stacks.get(child.inner.idx);
                             if (stack) {
                                 stack.workspace = workspace;
                             }
 
-                            const window = ext.windows.get(entity);
-
-                            if (window) {
-                                ext.size_signals_block(window);
-                                window.meta.change_workspace_by_index(workspace, true);
-                                ext.monitors.insert(window.entity, [monitor, workspace]);
-                                blocked.push(window);
-                            }
+                            ext.size_signals_block(window);
+                            window.meta.change_workspace_by_index(workspace, true);
+                            ext.monitors.insert(window.entity, [monitor, workspace]);
+                            blocked.push(window);
                         }
                 }
             }
@@ -463,25 +457,20 @@ export class Fork {
 function minimum_size(tiler: Forest, ext: Ext, branch: Node): [number, number] {
     switch (branch.inner.kind) {
         case NodeKind.WINDOW:
-            return window_minimum_size(ext, branch.inner.entity);
+            return branch.inner.window.minimum_size();
         case NodeKind.STACK:
-            return stack_minimum_size(ext, branch.inner.entities);
+            return stack_minimum_size(ext, branch.inner.windows);
         case NodeKind.FORK:
             return fork_minimum_size(ext, tiler, branch.inner.fork);
     }
 }
 
-function window_minimum_size(ext: Ext, entity: Entity): [number, number] {
-    const window = ext.windows.get(entity);
-    return window?.minimum_size() ?? [0, 0];
-}
-
 /** Gets the stack's minimum size based on its windows and the tab bar. */
-function stack_minimum_size(ext: Ext, entities: Entity[]): [number, number] {
+function stack_minimum_size(ext: Ext, windows: GShatterWindow[]): [number, number] {
     let width = 0;
     let height = 0;
-    for (const entity of entities) {
-        const [window_width, window_height] = window_minimum_size(ext, entity);
+    for (const window of windows) {
+        const [window_width, window_height] = window.minimum_size();
         width = Math.max(width, window_width);
         height = Math.max(height, window_height);
     }
