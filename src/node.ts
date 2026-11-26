@@ -26,6 +26,7 @@ export interface NodeFork {
 export interface NodeWindow {
     kind: NodeKind.WINDOW;
     window: GShatterWindow;
+    parent: Fork | null;
 }
 
 export interface NodeStack {
@@ -33,6 +34,7 @@ export interface NodeStack {
     idx: number;
     windows: Array<GShatterWindow>;
     rect: Mtk.Rectangle | null;
+    parent: Fork | null;
 }
 
 function stack_detach(node: NodeStack, stack: Stack, idx: number) {
@@ -179,6 +181,7 @@ export class Node<T extends NodeADT = NodeADT> {
             idx: json.idx,
             windows,
             rect: json.rect ? rectFromJson(json.rect) : null,
+            parent: null,
         });
     }
 
@@ -189,7 +192,7 @@ export class Node<T extends NodeADT = NodeADT> {
 
     /** Create the window variant of a `Node` */
     static window(window: GShatterWindow): Node<NodeWindow> {
-        return new Node({ kind: NodeKind.WINDOW, window });
+        return new Node({ kind: NodeKind.WINDOW, window, parent: null });
     }
 
     static stacked(window: GShatterWindow, idx: number): Node<NodeStack> {
@@ -198,6 +201,7 @@ export class Node<T extends NodeADT = NodeADT> {
             windows: [window],
             idx,
             rect: null,
+            parent: null,
         });
     }
 
