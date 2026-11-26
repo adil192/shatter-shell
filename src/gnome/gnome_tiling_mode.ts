@@ -223,7 +223,7 @@ export class GnomeTilingMode {
                     this.moving = true;
 
                     if (this.ext.gnome_forest) {
-                        const s = this.ext.gnome_forest.find_stack(focused.entity);
+                        const s = this.ext.gnome_forest.find_stack(focused);
                         if (s) {
                             this.move_from_stack(s, focused, direction);
                             this.moving = false;
@@ -291,7 +291,7 @@ export class GnomeTilingMode {
 
         const inner = branch.inner;
         Node.stack_remove(this.ext.gnome_forest.forest, inner, focused.entity);
-        this.ext.gnome_forest.detach_window(focused.entity);
+        focused.ignore_detach = false;
 
         focused.stack = null;
 
@@ -425,13 +425,9 @@ export class GnomeTilingMode {
         callback: (m: Mtk.Rectangle, a: Mtk.Rectangle, mov: Mtk.Rectangle) => boolean,
     ) {
         if (this.ext.gnome_forest && this.window) {
-            const entity = this.ext.gnome_forest.attached.get(this.window);
-            if (entity) {
-                const fork = this.ext.gnome_forest.forest.forks.get(entity);
-                const window = this.ext.windows.get(this.window);
-
-                if (!fork || !window) return;
-
+            const window = this.ext.windows.get(this.window);
+            const fork = window?.leaf?.parent ?? null;
+            if (window && fork) {
                 const workspace_id = this.ext.workspace_id(window);
 
                 const toplevel = this.ext.gnome_forest.forest.find_toplevel(workspace_id);
@@ -458,7 +454,7 @@ export class GnomeTilingMode {
 
                     this.ext.gnome_forest!.forest.resize(
                         this.ext,
-                        entity,
+                        fork.entity,
                         fork,
                         this.window!,
                         movement.calculate(last, crect),
@@ -548,7 +544,7 @@ export class GnomeTilingMode {
         if (gnome_forest) {
             if (move_to instanceof GShatterWindow) {
                 // Check if we are moving onto a stack, and if so, move into the stack.
-                const stack_info = gnome_forest.find_stack(move_to.entity);
+                const stack_info = gnome_forest.find_stack(move_to);
                 if (stack_info) {
                     const [stack_fork, branch] = stack_info;
                     const stack = branch.inner;
@@ -556,7 +552,7 @@ export class GnomeTilingMode {
                     const placement = { auto: 0 } as const;
 
                     focused.ignore_detach = true;
-                    gnome_forest.detach_window(focused.entity);
+                    gnome_forest.detach_window(focused);
 
                     gnome_forest.forest.on_attach(stack_fork.entity, focused.entity);
                     gnome_forest.update_stack(stack);
@@ -564,31 +560,28 @@ export class GnomeTilingMode {
                     gnome_forest.tile(stack_fork, stack_fork.area);
 
                     focused.ignore_detach = true;
-                    gnome_forest.detach_window(focused.entity);
+                    gnome_forest.detach_window(focused);
                     gnome_forest.attach_to_window(move_to, focused, placement, stack_from_left);
                     watching = focused;
                 } else {
-                    const parent = gnome_forest.windows_are_siblings(focused.entity, move_to.entity);
-                    if (parent) {
-                        const fork = gnome_forest.forest.forks.get(parent);
-                        if (fork) {
-                            if (!fork.right) {
-                                Log.error('move_auto: detected as sibling, but fork lacks right branch');
-                                return;
-                            }
+                    const fork = gnome_forest.windows_are_siblings(focused, move_to);
+                    if (fork) {
+                        if (!fork.right) {
+                            Log.error('move_auto: detected as sibling, but fork lacks right branch');
+                            return;
+                        }
 
-                            if (fork.left.inner.kind === Node.NodeKind.STACK) {
-                                Node.stack_remove(gnome_forest.forest, fork.left.inner, focused.entity);
-                                focused.stack = null;
-                            } else {
-                                const temp = fork.right;
+                        if (fork.left.inner.kind === Node.NodeKind.STACK) {
+                            Node.stack_remove(gnome_forest.forest, fork.left.inner, focused.entity);
+                            focused.stack = null;
+                        } else {
+                            const temp = fork.right;
 
-                                fork.right = fork.left;
-                                fork.left = temp;
+                            fork.right = fork.left;
+                            fork.left = temp;
 
-                                gnome_forest.tile(fork, fork.area);
-                                watching = focused;
-                            }
+                            gnome_forest.tile(fork, fork.area);
+                            watching = focused;
                         }
                     }
 
@@ -596,14 +589,14 @@ export class GnomeTilingMode {
                         const movement = { src: focused.meta.get_frame_rect() };
 
                         focused.ignore_detach = true;
-                        gnome_forest.detach_window(focused.entity);
+                        gnome_forest.detach_window(focused);
                         gnome_forest.attach_to_window(move_to, focused, movement, false);
                         watching = focused;
                     }
                 }
             } else {
                 focused.ignore_detach = true;
-                gnome_forest.detach_window(focused.entity);
+                gnome_forest.detach_window(focused);
                 gnome_forest.attach_to_workspace(focused, [move_to, this.ext.active_workspace()]);
                 watching = focused;
             }
@@ -798,7 +791,7 @@ export class GnomeTilingMode {
                     if (meta_swap) {
                         if (this.ext.gnome_forest) {
                             tree_swapped = true;
-                            this.ext.gnome_forest.attach_swap(this.swap_window, this.window);
+                            this.ext.gnome_forest.attach_swap(meta_swap, meta);
                         } else {
                             this.ext.size_signals_block(meta_swap);
 

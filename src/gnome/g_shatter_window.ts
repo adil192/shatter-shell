@@ -592,7 +592,7 @@ export class GShatterWindow implements ShatterWindow {
                 // Retain tiled position for when the window is unmaximized.
             } else {
                 // Untile window
-                if (update_auto_tiler) this.ext.gnome_forest?.detach_window(this.entity);
+                if (update_auto_tiler) this.ext.gnome_forest?.detach_window(this);
             }
         }
     }

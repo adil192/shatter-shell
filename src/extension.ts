@@ -353,7 +353,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
                 const actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
                 if (!actor) {
-                    this.gnome_forest?.detach_window(window.entity);
+                    this.gnome_forest?.detach_window(window);
                     return;
                 }
 
@@ -396,7 +396,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
                     case WindowEventType.Size:
                         if (this.gnome_forest && !win.is_maximized() && !win.meta.is_fullscreen()) {
-                            this.gnome_forest.reflow(win.entity);
+                            this.gnome_forest.reflow(win);
                         }
                         break;
 
@@ -406,12 +406,12 @@ export class Ext extends Ecs.System<ExtEvent> {
 
                     case WindowEventType.Fullscreen:
                         if (this.gnome_forest) {
-                            const attachment = this.gnome_forest.attached.get(win.entity);
+                            const attachment = win.leaf?.parent ?? null;
                             if (attachment) {
                                 if (!win.meta.is_fullscreen()) {
                                     const fork = this.gnome_forest.forest.forks.get(win.entity);
                                     if (fork) {
-                                        this.gnome_forest.reflow(win.entity);
+                                        this.gnome_forest.reflow(win);
                                     }
                                     if (win.stack !== null) {
                                         this.gnome_forest.forest.stacks.get(win.stack)?.set_visible(true);
@@ -607,7 +607,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         const window = this.get_focused_window();
         if (!window) return false;
 
-        const node = this.gnome_forest.find_stack(window.entity);
+        const node = this.gnome_forest.find_stack(window);
         return node ? apply(node[1].inner) : false;
     }
 
@@ -717,9 +717,9 @@ export class Ext extends Ecs.System<ExtEvent> {
             }
         });
 
-        const stack_node = this.gnome_forest?.find_stack(win)?.[1].inner;
+        const stack_node = this.gnome_forest?.find_stack(window)?.[1].inner;
 
-        if (this.gnome_forest) this.gnome_forest.detach_window(win);
+        if (this.gnome_forest) this.gnome_forest.detach_window(window);
 
         // If destroyed window belonged to a stack, ensure that the next window
         // to be focused is also a window in the same stack
@@ -778,7 +778,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         const previous = this.focus_history.previous;
         if (this.gnome_forest && win.is_tilable() && previous !== null) {
             const prev = this.windows.get(previous);
-            const is_attached = this.gnome_forest.attached.contains(previous);
+            const is_attached = (prev?.leaf ?? null) !== null;
 
             if (
                 prev
@@ -810,7 +810,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                 + `  stack: ${win.stack},\n`;
 
             if (this.gnome_forest) {
-                msg += `  fork: (${this.gnome_forest.attached.get(win.entity)}),\n`;
+                msg += `  fork: (${win.leaf?.parent?.entity}),\n`;
             }
 
             Log.debug(msg + '}');
@@ -915,17 +915,14 @@ export class Ext extends Ecs.System<ExtEvent> {
             this.on_monitor_changed(win, (_cfrom, cto, workspace) => {
                 win.ignore_detach = true;
                 this.monitors.insert(win.entity, [cto, workspace]);
-                this.gnome_forest?.detach_window(win.entity);
+                this.gnome_forest?.detach_window(win);
             });
         } else {
             // Retile on unmaximize after waiting for other events to complete, such as animations
             this.register_fn(() => {
                 if (this.gnome_forest) {
-                    const fork_ent = this.gnome_forest.attached.get(win.entity);
-                    if (fork_ent) {
-                        const fork = this.gnome_forest.forest.forks.get(fork_ent);
-                        if (fork) this.gnome_forest.tile(fork, fork.area);
-                    }
+                    const fork = win.leaf?.parent ?? null;
+                    if (fork) this.gnome_forest.tile(fork, fork.area);
                 }
             });
         }
@@ -943,10 +940,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         if (this.gnome_forest) {
             if (win.meta.minimized) {
-                const attached = this.gnome_forest.attached.get(win.entity);
-                if (!attached) return;
-
-                const fork = this.gnome_forest.forest.forks.get(attached);
+                const fork = win.leaf?.parent ?? null;
                 if (!fork) return;
 
                 let attachment: boolean | number;
@@ -956,8 +950,8 @@ export class Ext extends Ecs.System<ExtEvent> {
                     attachment = fork.left.is_window(win.entity);
                 }
 
-                win.was_attached_to = [attached, attachment];
-                this.gnome_forest.detach_window(win.entity);
+                win.was_attached_to = [fork.entity, attachment];
+                this.gnome_forest.detach_window(win);
             } else if (!this.contains_tag(win.entity, Tags.Floating)) {
                 if (win.was_attached_to) {
                     const [entity, attachment] = win.was_attached_to;
@@ -973,8 +967,9 @@ export class Ext extends Ecs.System<ExtEvent> {
                             return;
                         } else {
                             const stack = gnome_forest.forest.stacks.get(attachment);
-                            if (stack) {
-                                const stack_info = gnome_forest.find_stack(stack.active);
+                            const active = stack && this.windows.get(stack.active);
+                            if (stack && active) {
+                                const stack_info = gnome_forest.find_stack(active);
                                 if (stack_info) {
                                     const leaf: node.NodeStack = stack_info[1].inner;
 
@@ -1065,7 +1060,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                 win.ignore_detach = true;
                 this.monitors.insert(win.entity, id);
                 if (win.is_tilable()) {
-                    this.gnome_forest.detach_window(win.entity);
+                    this.gnome_forest.detach_window(win);
                     this.gnome_forest.attach_to_workspace(win, id);
                 }
             }
@@ -1133,7 +1128,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
             // Fix phantom apps in dash
             for (const window of this.windows.values()) {
-                if (!window.actor_exists()) this.gnome_forest.detach_window(window.entity);
+                if (!window.actor_exists()) this.gnome_forest.detach_window(window);
             }
         } else {
             const to_delete = [];

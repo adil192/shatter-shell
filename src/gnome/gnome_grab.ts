@@ -153,7 +153,7 @@ export class GnomeGrab {
 
         const rect = win.meta.get_work_area_for_monitor(mon[0]);
         if (rect.contains_rect(lib.cursor_rect())) {
-            at.reflow(win.entity);
+            at.reflow(win);
         } else {
             at.on_drop(win, true);
         }
@@ -168,11 +168,11 @@ export class GnomeGrab {
         ext.monitors.insert(win.entity, [win.monitor_id(), win.workspace_id()]);
 
         const cursor = lib.cursor_rect();
-        switch (this.grab.dropped(win, [cursor.x, cursor.y], at.attached.contains(win.entity))) {
+        switch (this.grab.dropped(win, [cursor.x, cursor.y], win.leaf !== null)) {
             case DropAction.None:
                 break;
             case DropAction.Reflow:
-                at.reflow(win.entity);
+                at.reflow(win);
                 break;
             case DropAction.Place:
                 at.on_drop(win, mon_drop);
@@ -185,18 +185,13 @@ export class GnomeGrab {
         const at = ext.gnome_forest;
         if (!at) return;
 
-        const fork_entity = at.attached.get(win.entity);
-        if (!fork_entity) {
-            Log.error(`no fork entity found`);
+        const fork = win.leaf?.parent ?? null;
+        if (!fork) {
+            Log.error(`no fork found`);
             return;
         }
 
         const forest = at.forest;
-        const fork = forest.forks.get(fork_entity);
-        if (!fork) {
-            Log.error(`no fork component found`);
-            return;
-        }
 
         const crect = win.frame();
         if (win.stack != null) {
@@ -212,7 +207,7 @@ export class GnomeGrab {
 
         const neighbour_rect = (side: EdgeSide) => ext.focus_selector.toward(ext, side, win)?.frame() ?? null;
         if (movement_is_valid(movement, win.frame(), neighbour_rect)) {
-            forest.resize(ext, fork_entity, fork, win.entity, movement, crect);
+            forest.resize(ext, fork.entity, fork, win.entity, movement, crect);
             forest.arrange(ext);
         } else {
             forest.tile(ext, fork, fork.area);
@@ -256,13 +251,13 @@ export class GnomeGrab {
 
         let attach_to: GShatterWindow | null = null;
         for (const found of ext.windows_at_pointer(cursor, monitor, workspace)) {
-            if (found !== win && at.attached.contains(found.entity)) {
+            if (found !== win && found.leaf !== null) {
                 attach_to = found;
                 break;
             }
         }
 
-        const fork = at.get_parent_fork(win.entity);
+        const fork = at.get_parent_fork(win);
         if (!fork) return GLib.SOURCE_CONTINUE;
 
         if (attach_to === null) {
@@ -282,7 +277,7 @@ export class GnomeGrab {
 
         const target: Target | null = attach_to && {
             frame: attach_to.meta.get_frame_rect(),
-            sibling: at.windows_are_siblings(win.entity, attach_to.entity) !== null,
+            sibling: at.windows_are_siblings(win, attach_to) !== null,
             fork_area: fork.area,
             dragged_from_stack: win.stack !== null,
         };
