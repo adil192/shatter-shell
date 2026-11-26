@@ -756,7 +756,7 @@ export class GnomeForest {
             }
         }
 
-        this.forest.arrange(this.ext, fork.workspace, true);
+        this.forest.arrange(this.ext);
 
         return Ok(void 0);
     }
