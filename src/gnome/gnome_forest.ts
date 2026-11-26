@@ -61,7 +61,6 @@ export class GnomeForest {
                 if (!active) return;
 
                 a_win = active;
-                stack.deactivate(a_win);
             }
         }
 
@@ -72,13 +71,12 @@ export class GnomeForest {
                 if (!active) return;
 
                 b_win = active;
-                stack.deactivate(b_win);
             }
         }
 
-        const a_fn = a_fork.replace_window(this.ext, a_win, b_win);
+        const a_fn = a_fork.replace_window(a_win, b_win);
 
-        const b_fn = b_fork.replace_window(this.ext, b_win, a_win);
+        const b_fn = b_fork.replace_window(b_win, a_win);
 
         if (a_fn) a_fn();
         if (b_fn) b_fn();
@@ -232,7 +230,7 @@ export class GnomeForest {
 
         const prev_fork = win.leaf?.parent ?? null;
         if (prev_fork) {
-            const reflow_fork = this.forest.detach(this.ext, prev_fork.entity, win.entity);
+            const reflow_fork = this.forest.detach(prev_fork.entity, win.entity);
             this.ext.restore_place(win.entity);
 
             if (reflow_fork) {
@@ -534,7 +532,8 @@ export class GnomeForest {
             // If the stack contains 1 item, unstack it
             const stack = branch.inner;
             if (stack.windows.length === 1) {
-                this.forest.stacks.remove(stack.idx)?.destroy();
+                this.forest.stacks.remove(stack.idx);
+                stack.take_tabs();
                 fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
                 return node.Node.window(win);
             }
@@ -579,9 +578,11 @@ export class GnomeForest {
 
     private new_stack(window: GShatterWindow): node.Node<node.NodeStack> {
         const leaf = node.Node.stacked(window, 0);
-        const stack = new Stack(this.ext, leaf.inner);
-        leaf.inner.idx = this.forest.stacks.insert(stack);
-        leaf.inner.bar = stack;
+        leaf.inner.give_tabs(stack => {
+            const bar = new Stack(this.ext, stack);
+            stack.idx = this.forest.stacks.insert(bar);
+            return bar;
+        });
         return leaf;
     }
 

@@ -257,16 +257,13 @@ export class Forest extends Ecs.World {
         new_entity: Entity,
         stack_from_left: boolean,
     ): [Entity, Fork.Fork] | null {
-        const container = this.stacks.get(stack.idx);
-        if (container) {
+        if (stack.bar) {
             const window = ext.windows.get(new_entity);
             if (window) {
-                Node.stack_add(stack, window, !stack_from_left);
-
-                stack.bar?.update();
+                stack.insert(window, stack_from_left);
 
                 if (window.meta.has_focus()) {
-                    container.activate(new_entity);
+                    stack.activate(new_entity);
                 }
 
                 return [fork.entity, fork];
@@ -463,7 +460,7 @@ export class Forest extends Ecs.World {
     }
 
     /** Detaches an entity from the a fork, re-arranging the fork's tree as necessary */
-    detach(ext: Ext, fork_entity: Entity, window: Entity): [Entity, Fork.Fork] | null {
+    detach(fork_entity: Entity, window: Entity): [Entity, Fork.Fork] | null {
         const fork = this.forks.get(fork_entity);
         if (!fork) return null;
 
@@ -497,7 +494,7 @@ export class Forest extends Ecs.World {
             reflow_fork = [fork_entity, fork];
             stack_detach = true;
 
-            this.remove_from_stack(ext, fork.left.inner, window, () => {
+            this.remove_from_stack(fork.left.inner, window, () => {
                 if (fork.right) {
                     fork.left = fork.right;
                     fork.right = null;
@@ -534,7 +531,7 @@ export class Forest extends Ecs.World {
                 reflow_fork = [fork_entity, fork];
                 stack_detach = true;
 
-                this.remove_from_stack(ext, fork.right.inner, window, () => {
+                this.remove_from_stack(fork.right.inner, window, () => {
                     fork.right = null;
                     this.reassign_to_parent(fork, fork.left);
                 });
@@ -749,15 +746,13 @@ export class Forest extends Ecs.World {
     }
 
     /** Removes window from stack, destroying the stack if it was the last window. */
-    private remove_from_stack(ext: Ext, stack: Node.NodeStack, window: Entity, on_last: () => void) {
+    private remove_from_stack(stack: Node.NodeStack, window: Entity, on_last: () => void) {
         if (stack.windows.length === 1) {
-            this.stacks.remove(stack.idx)?.destroy();
+            this.stacks.remove(stack.idx);
+            stack.take_tabs();
             on_last();
         } else {
-            const s = this.stacks.get(stack.idx);
-            if (s) {
-                Node.stack_remove(this, stack, window);
-            }
+            stack.remove(window);
         }
     }
 

@@ -8,7 +8,7 @@ import type { Fork } from './fork.js';
 
 import * as Ecs from './ecs.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
-import { TAB_HEIGHT_UNSCALED, type Stack } from './stack.js';
+import { TAB_HEIGHT_UNSCALED } from './stack.js';
 import { MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
 
 /** A node is either a fork, a window, or a stack. */
@@ -30,39 +30,6 @@ export interface NodeWindow {
     parent: Fork | null;
 }
 
-export interface NodeStack {
-    kind: NodeKind.STACK;
-    idx: number;
-    bar: TabBar | null;
-    windows: Array<GShatterWindow>;
-    active: GShatterWindow;
-    prev_active: GShatterWindow | null;
-    rect: Mtk.Rectangle | null;
-    parent: Fork | null;
-}
-
-export function stack_add(node: NodeStack, window: GShatterWindow, front = false) {
-    if (front) {
-        node.windows.unshift(window);
-    } else {
-        node.windows.push(window);
-    }
-    node.parent?.hold_window(node, window);
-}
-
-export function stack_set(node: NodeStack, idx: number, window: GShatterWindow) {
-    const previous = node.windows[idx];
-    node.windows[idx] = window;
-    node.parent?.hold_window(node, window);
-    // A window that replaced itself stays linked
-    if (previous && !node.windows.includes(previous)) node.parent?.let_go_window(node, previous);
-}
-
-function stack_take(node: NodeStack, idx: number) {
-    const [window] = node.windows.splice(idx, 1);
-    if (window) node.parent?.let_go_window(node, window);
-}
-
 export function window_set(node: NodeWindow, window: GShatterWindow) {
     const previous = node.window;
     node.window = window;
@@ -70,100 +37,152 @@ export function window_set(node: NodeWindow, window: GShatterWindow) {
     node.parent?.let_go_window(node, previous);
 }
 
-function stack_detach(node: NodeStack, stack: Stack, idx: number) {
-    stack_take(node, idx);
-    stack.remove_by_pos(idx);
-}
+/** Windows shown one at a time, under a tab bar */
+export class NodeStack {
+    readonly kind: NodeKind.STACK = NodeKind.STACK;
+    idx: number;
+    rect: Mtk.Rectangle | null = null;
+    parent: Fork | null = null;
 
-export function stack_find(node: NodeStack, entity: Entity) {
-    let idx = 0;
-    while (idx < node.windows.length) {
-        if (Ecs.entity_eq(entity, node.windows[idx]!.entity)) {
-            return idx;
-        }
-        idx += 1;
+    private readonly _windows: Array<GShatterWindow>;
+    private _active: GShatterWindow;
+    private _prev_active: GShatterWindow | null = null;
+    private _bar: TabBar | null = null;
+
+    constructor(window: GShatterWindow, idx: number) {
+        this._windows = [window];
+        this._active = window;
+        this.idx = idx;
     }
 
-    return null;
-}
-
-/** Move the window in a stack to the left, and detach if it it as the end. */
-export function stack_move_left(forest: Forest, node: NodeStack, entity: Entity): boolean {
-    const stack = forest.stacks.get(node.idx);
-    if (!stack) return false;
-
-    let idx = 0;
-    for (const cmp of node.windows) {
-        if (Ecs.entity_eq(cmp.entity, entity)) {
-            if (idx === 0) {
-                // Remove the window from the stack
-                stack_detach(node, stack, 0);
-                return false;
-            } else {
-                // Swap tabs in the stack
-                stack_swap(node, idx - 1, idx);
-                stack.active_id -= 1;
-                node.bar?.update();
-                return true;
-            }
-        }
-
-        idx += 1;
+    get windows(): ReadonlyArray<GShatterWindow> {
+        return this._windows;
     }
 
-    return false;
-}
-
-/** Move the window in a stack to the right, and detach if it is at the end. */
-export function stack_move_right(forest: Forest, node: NodeStack, entity: Entity): boolean {
-    const stack = forest.stacks.get(node.idx);
-    if (!stack) return false;
-
-    let moved = false;
-    let idx = 0;
-    const max = node.windows.length - 1;
-    for (const cmp of node.windows) {
-        if (Ecs.entity_eq(cmp.entity, entity)) {
-            if (idx === max) {
-                stack_detach(node, stack, idx);
-                moved = false;
-            } else {
-                stack_swap(node, idx + 1, idx);
-                stack.active_id += 1;
-                node.bar?.update();
-                moved = true;
-            }
-            break;
-        }
-
-        idx += 1;
+    get active(): GShatterWindow {
+        return this._active;
     }
 
-    return moved;
-}
+    get prev_active(): GShatterWindow | null {
+        return this._prev_active;
+    }
 
-export function stack_replace(ext: Ext, node: NodeStack, window: GShatterWindow) {
-    if (!ext.gnome_forest) return;
+    get bar(): TabBar | null {
+        return this._bar;
+    }
 
-    const stack = ext.gnome_forest.forest.stacks.get(node.idx);
-    if (!stack) return;
+    /** Gives the stack its tab bar, made for it, unless it has one */
+    give_tabs(make_bar: (stack: NodeStack) => TabBar) {
+        if (!this._bar) this._bar = make_bar(this);
+    }
 
-    stack.replace(window);
-}
+    /** Takes the stack's tab bar, and destroys it */
+    take_tabs() {
+        this._bar?.destroy();
+        this._bar = null;
+    }
 
-/** Removes a window from a stack */
-export function stack_remove(forest: Forest, node: NodeStack, entity: Entity) {
-    const stack = forest.stacks.get(node.idx);
-    if (!stack) return null;
-    const idx = stack.remove_tab(entity);
-    if (idx !== null) stack_take(node, idx);
-    return idx;
-}
+    find(entity: Entity): number | null {
+        const idx = this._windows.findIndex(other => Ecs.entity_eq(entity, other.entity));
+        return idx === -1 ? null : idx;
+    }
 
-function stack_swap(node: NodeStack, from: number, to: number) {
-    const tmp = node.windows[from];
-    node.windows[from] = node.windows[to]!;
-    node.windows[to] = tmp!;
+    activate(entity: Entity) {
+        const idx = this.find(entity);
+        const window = idx === null ? undefined : this._windows[idx];
+        if (!window) return;
+
+        if (this._active !== window) {
+            this._prev_active = this._active;
+            this._active = window;
+        }
+
+        this._bar?.update();
+    }
+
+    insert(window: GShatterWindow, at_end: boolean) {
+        if (at_end) {
+            this._windows.push(window);
+        } else {
+            this._windows.unshift(window);
+        }
+        this.parent?.hold_window(this, window);
+
+        this._bar?.update();
+    }
+
+    remove(entity: Entity): number | null {
+        const idx = this.find(entity);
+        if (idx === null) return null;
+
+        const [window] = this._windows.splice(idx, 1);
+        if (!window) return null;
+        this.parent?.let_go_window(this, window);
+
+        if (this._prev_active === window) this._prev_active = null;
+
+        if (this._active === window) {
+            const next = this._prev_active ?? this._windows[Math.min(idx, this._windows.length - 1)];
+            if (next) this._active = next;
+            this._prev_active = null;
+        }
+
+        this._bar?.update();
+        return idx;
+    }
+
+    replace(old: Entity, window: GShatterWindow) {
+        const idx = this.find(old);
+        const previous = idx === null ? undefined : this._windows[idx];
+        if (idx === null || !previous) return;
+
+        this._windows[idx] = window;
+        this.parent?.hold_window(this, window);
+        // A window that replaced itself stays linked
+        if (this.find(old) === null) this.parent?.let_go_window(this, previous);
+        if (this._active === previous) this._active = window;
+        if (this._prev_active === previous) this._prev_active = window;
+
+        this._bar?.update();
+    }
+
+    /** Moves a window left in the stack, or out of it at the left end */
+    move_left(entity: Entity): boolean {
+        const idx = this.find(entity);
+        if (idx === null) return false;
+
+        if (idx === 0) {
+            this.remove(entity);
+            return false;
+        }
+
+        this.swap(idx - 1, idx);
+        return true;
+    }
+
+    /** Moves a window right in the stack, or out of it at the right end */
+    move_right(entity: Entity): boolean {
+        const idx = this.find(entity);
+        if (idx === null) return false;
+
+        if (idx === this._windows.length - 1) {
+            this.remove(entity);
+            return false;
+        }
+
+        this.swap(idx + 1, idx);
+        return true;
+    }
+
+    private swap(from: number, to: number) {
+        const a = this._windows[from];
+        const b = this._windows[to];
+        if (a === undefined || b === undefined) return;
+
+        this._windows[from] = b;
+        this._windows[to] = a;
+        this._bar?.update();
+    }
 }
 
 export type NodeLeaf = NodeWindow | NodeStack;
@@ -211,17 +230,16 @@ export class Node<T extends NodeADT = NodeADT> {
         }
 
         const windows = json.entities.map(window_of).filter(window => window !== null);
-        if (windows.length === 0) return null;
-        return new Node<NodeStack>({
-            kind: NodeKind.STACK,
-            idx: json.idx,
-            bar: null,
-            windows,
-            active: window_of(json.active) ?? windows[0]!,
-            prev_active: null,
-            rect: json.rect ? rectFromJson(json.rect) : null,
-            parent: null,
-        });
+        const active = window_of(json.active) ?? windows[0];
+        if (!active) return null;
+
+        // Built around its active window, so it has no tab that was active before it
+        const stack = new NodeStack(active, json.idx);
+        const at = windows.indexOf(active);
+        for (const window of windows.slice(0, at).toReversed()) stack.insert(window, false);
+        for (const window of windows.slice(at + 1)) stack.insert(window, true);
+        stack.rect = json.rect ? rectFromJson(json.rect) : null;
+        return new Node(stack);
     }
 
     /** Create a fork variant of a `Node` */
@@ -235,16 +253,7 @@ export class Node<T extends NodeADT = NodeADT> {
     }
 
     static stacked(window: GShatterWindow, idx: number): Node<NodeStack> {
-        return new Node({
-            kind: NodeKind.STACK,
-            windows: [window],
-            active: window,
-            prev_active: null,
-            idx,
-            bar: null,
-            rect: null,
-            parent: null,
-        });
+        return new Node(new NodeStack(window, idx));
     }
 
     has(entity: Entity): boolean {
