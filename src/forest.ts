@@ -72,7 +72,7 @@ export class Forest extends Ecs.World {
     requested: Map<Entity, Request> = new Map();
 
     /** Stores stacks which must have their containers redrawn */
-    stack_updates: Array<[Node.NodeStack, Entity]> = [];
+    stack_updates: Array<[Node.Leaf, Entity]> = [];
 
     /** The storage for holding all fork associations. */
     forks: Ecs.Storage<Fork.Fork> = this.register_storage();
@@ -113,7 +113,7 @@ export class Forest extends Ecs.World {
 
         const saved_fork = (entity: Entity) => json.forks[entity[0]]?.[1] ?? null;
         const window_of = (entity: Entity) => ext.windows.get(entity) ?? null;
-        const stacks = new Map<number, Node.NodeStack>();
+        const stacks = new Map<number, Node.Leaf>();
 
         // Windows closed while the extension was off are left out, and a fork that
         // loses a branch to them gives way to its other branch
@@ -175,7 +175,7 @@ export class Forest extends Ecs.World {
         return forest;
     }
 
-    view_of(leaf: Node.NodeStack): StackTabBar | null {
+    view_of(leaf: Node.Leaf): StackTabBar | null {
         return leaf.idx === null ? null : this.stacks.get(leaf.idx);
     }
 
@@ -255,7 +255,7 @@ export class Forest extends Ecs.World {
 
     attach_stack(
         ext: Ext,
-        stack: Node.NodeStack,
+        stack: Node.Leaf,
         fork: Fork.Fork,
         new_entity: Entity,
         stack_from_left: boolean,
@@ -495,7 +495,7 @@ export class Forest extends Ecs.World {
                         case Node.NodeKind.FORK:
                             this.reassign_children_to_parent(fork_entity, fork.right.inner.fork.entity, fork);
                             break;
-                        case Node.NodeKind.STACK:
+                        case Node.NodeKind.LEAF:
                             const detached = fork.right;
                             fork.left = detached;
                             fork.right = null;
@@ -514,7 +514,7 @@ export class Forest extends Ecs.World {
                     case Node.NodeKind.FORK:
                         this.reassign_children_to_parent(fork_entity, fork.left.inner.fork.entity, fork);
                         break;
-                    case Node.NodeKind.STACK:
+                    case Node.NodeKind.LEAF:
                         fork.right = null;
                         break;
                 }
