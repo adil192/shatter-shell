@@ -109,13 +109,13 @@ export class Forest extends Ecs.World {
         );
         forest.unregister_storage(forest.string_reps);
         forest.string_reps = forest.register_storage(Ecs.Storage.fromJson<string>(json.string_reps));
-        forest.stacks = Arena.fromJson(json.stacks, obj => Stack.fromJson(ext, obj));
         forest.entities_ = json.entities;
         forest.tags_ = json.tags.map(tags => new Set(tags));
         forest.free_slots = json.free_slots;
 
         const saved_fork = (entity: Entity) => json.forks[entity[0]]?.[1] ?? null;
         const window_of = (entity: Entity) => ext.windows.get(entity) ?? null;
+        const stacks = new Map<number, Node.NodeStack>();
 
         // Windows closed while the extension was off are left out, and a fork that
         // loses a branch to them gives way to its other branch
@@ -125,7 +125,7 @@ export class Forest extends Ecs.World {
                 return saved ? revive_fork(saved, false) : null;
             }
             const leaf = Node.Node.fromJson(json, window_of);
-            if (!leaf && json.kind === Node.NodeKind.STACK) forest.stacks.remove(json.idx)?.destroy();
+            if (leaf?.inner.kind === Node.NodeKind.STACK) stacks.set(leaf.inner.idx, leaf.inner);
             return leaf;
         };
 
@@ -165,6 +165,13 @@ export class Forest extends Ecs.World {
             const fork = root.inner.fork;
             forest.string_reps.with(fork.entity, sid => fork.set_toplevel(forest, fork.entity, sid, id));
         }
+
+        // Each stack keeps its slot, which minimized windows remember it by
+        const slots = json.stacks.map((saved, idx) => {
+            const node = stacks.get(idx);
+            return saved && node ? { saved, node } : null;
+        });
+        forest.stacks = Arena.fromJson(slots, ({ saved, node }) => Stack.fromJson(ext, saved, node));
 
         return forest;
     }

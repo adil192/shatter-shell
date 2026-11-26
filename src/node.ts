@@ -33,6 +33,8 @@ export interface NodeStack {
     kind: NodeKind.STACK;
     idx: number;
     windows: Array<GShatterWindow>;
+    active: GShatterWindow;
+    prev_active: GShatterWindow | null;
     rect: Mtk.Rectangle | null;
     parent: Fork | null;
 }
@@ -168,7 +170,7 @@ export type NodeADT = NodeFork | NodeWindow | NodeStack;
 
 export type LeafJson =
     | { kind: NodeKind.WINDOW; entity: Entity }
-    | { kind: NodeKind.STACK; idx: number; entities: Array<Entity>; rect?: MtkRectangleJson };
+    | { kind: NodeKind.STACK; idx: number; entities: Array<Entity>; active: Entity; rect?: MtkRectangleJson };
 
 export type NodeJson = { kind: NodeKind.FORK; entity: Entity } | LeafJson;
 
@@ -188,11 +190,12 @@ export class Node<T extends NodeADT = NodeADT> {
             case NodeKind.WINDOW:
                 return { kind: NodeKind.WINDOW, entity: this.inner.window.entity };
             case NodeKind.STACK:
-                const { idx, windows, rect } = this.inner;
+                const { idx, windows, active, rect } = this.inner;
                 return {
                     kind: NodeKind.STACK,
                     idx,
                     entities: windows.map(window => window.entity),
+                    active: active.entity,
                     rect: rect ? rectToJson(rect) : undefined,
                 };
         }
@@ -211,6 +214,8 @@ export class Node<T extends NodeADT = NodeADT> {
             kind: NodeKind.STACK,
             idx: json.idx,
             windows,
+            active: window_of(json.active) ?? windows[0]!,
+            prev_active: null,
             rect: json.rect ? rectFromJson(json.rect) : null,
             parent: null,
         });
@@ -230,6 +235,8 @@ export class Node<T extends NodeADT = NodeADT> {
         return new Node({
             kind: NodeKind.STACK,
             windows: [window],
+            active: window,
+            prev_active: null,
             idx,
             rect: null,
             parent: null,
