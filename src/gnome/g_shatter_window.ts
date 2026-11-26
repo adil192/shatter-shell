@@ -42,7 +42,7 @@ enum RESTACK_SPEED {
 }
 
 export type GShatterWindowJson = {
-    entity: WindowID;
+    id: WindowID;
     grab: boolean;
     activate_after_move: boolean;
     ignore_detach: boolean;
@@ -59,7 +59,7 @@ export type GShatterWindowJson = {
  * This is a wrapper around {@link Meta.Window}.
  */
 export class GShatterWindow implements ShatterWindow {
-    entity: WindowID;
+    id: WindowID;
     meta: Meta.Window;
     ext: Ext;
     window_signals: Array<SignalID> = [];
@@ -93,8 +93,8 @@ export class GShatterWindow implements ShatterWindow {
         return this.leaf?.kind === NodeKind.LEAF ? this.leaf.tab_bar_idx : null;
     }
 
-    constructor(entity: WindowID, window: Meta.Window, window_app: Shell.App, ext: Ext) {
-        this.entity = entity;
+    constructor(window_id: WindowID, window: Meta.Window, window_app: Shell.App, ext: Ext) {
+        this.id = window_id;
         this.meta = window;
         this.window_app = window_app;
         this.name_ = window_app.get_name().replace(/&/g, '&amp;');
@@ -128,7 +128,7 @@ export class GShatterWindow implements ShatterWindow {
 
     toJson(): GShatterWindowJson {
         return {
-            entity: this.entity,
+            id: this.id,
             grab: this.grab,
             activate_after_move: this.activate_after_move,
             ignore_detach: this.ignore_detach,
@@ -153,7 +153,7 @@ export class GShatterWindow implements ShatterWindow {
         const window_app = window_tracker.get_window_app(meta) as Shell.App | null;
         if (!window_app) return null;
 
-        const win = new GShatterWindow(json.entity, meta, window_app, ext);
+        const win = new GShatterWindow(json.id, meta, window_app, ext);
         win.grab = json.grab;
         win.activate_after_move = json.activate_after_move;
         win.ignore_detach = json.ignore_detach;

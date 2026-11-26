@@ -22,7 +22,6 @@ export type NodeADT = NodeFork | Leaf;
 
 export type NodeJson = { kind: NodeKind.FORK; fork: ForkJson } | LeafJson;
 
-/** A tiling node may either refer to a window entity, or another fork entity */
 export class Node<T extends NodeADT = NodeADT> {
     /** The actual data for this node */
     inner: T;
@@ -82,7 +81,7 @@ export class Node<T extends NodeADT = NodeADT> {
                 }
 
                 for (const window of this.inner.windows) {
-                    record(window.entity, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
+                    record(window.id, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
                 }
 
                 if (this.inner.tabbed && ext.gnome_forest) {

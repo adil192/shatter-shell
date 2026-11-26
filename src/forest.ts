@@ -172,8 +172,8 @@ export class Forest {
 
     /** Place all windows into their calculated positions. */
     arrange(ext: Ext) {
-        for (const [entity, r] of this.requested) {
-            const window = ext.windows.get(entity);
+        for (const [window_id, r] of this.requested) {
+            const window = ext.windows.get(window_id);
             if (!window) continue;
 
             let on_complete = () => {
@@ -376,7 +376,7 @@ export class Forest {
         fork.destroy();
     }
 
-    /** Detaches an entity from the a fork, re-arranging the fork's tree as necessary */
+    /** Detaches a window from its fork, re-arranging the fork's tree as necessary */
     detach(window: GShatterWindow): Fork | null {
         const fork = window.leaf?.parent;
         if (!fork) return null;
@@ -554,13 +554,13 @@ export class Forest {
     }
 
     /** Higher order function which forwards record events to our record method. */
-    on_record(): (entity: WindowID, parent: Fork, rect: Mtk.Rectangle) => void {
+    on_record(): (window_id: WindowID, parent: Fork, rect: Mtk.Rectangle) => void {
         return (e, p, a) => this.record(e, p, a);
     }
 
     /** Records window movements which have been queued. */
-    private record(entity: WindowID, parent: Fork, rect: Mtk.Rectangle) {
-        this.requested.set(entity, {
+    private record(window_id: WindowID, parent: Fork, rect: Mtk.Rectangle) {
+        this.requested.set(window_id, {
             parent: parent,
             rect: rect,
         });
@@ -721,14 +721,14 @@ export class Forest {
 
 function move_window(ext: Ext, window: GShatterWindow, rect: Mtk.Rectangle, on_complete: () => void) {
     if (!(window.meta instanceof Meta.Window)) {
-        Log.error(`attempting to a window entity in a tree which lacks a Meta.Window`);
+        Log.error(`attempting to move a window in a tree which lacks a Meta.Window`);
         return;
     }
 
     const actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
 
     if (!actor) {
-        Log.warn(`Window(${window.entity}) does not have an actor, and therefore cannot be moved`);
+        Log.warn(`Window(${window.id}) does not have an actor, and therefore cannot be moved`);
         return;
     }
 

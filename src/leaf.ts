@@ -10,7 +10,7 @@ import { type MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
 export type LeafJson = {
     kind: NodeKind.LEAF;
     tab_bar_idx: number | null;
-    entities: Array<WindowID>;
+    ids: Array<WindowID>;
     active: WindowID;
     rect?: MtkRectangleJson;
 };
@@ -36,15 +36,15 @@ export class Leaf {
         return {
             kind: NodeKind.LEAF,
             tab_bar_idx: this.tab_bar_idx,
-            entities: this._windows.map(window => window.entity),
-            active: this._active.entity,
+            ids: this._windows.map(window => window.id),
+            active: this._active.id,
             rect: this.rect ? rectToJson(this.rect) : undefined,
         };
     }
 
     /** Without its tab bar; null once none of its windows are open any more */
     static fromJson(json: LeafJson, window_of: (id: WindowID) => GShatterWindow | null): Leaf | null {
-        const windows = json.entities.map(window_of).filter(window => window !== null);
+        const windows = json.ids.map(window_of).filter(window => window !== null);
         const active = window_of(json.active) ?? windows[0];
         if (!active) return null;
 

@@ -787,7 +787,7 @@ export class GnomeTilingMode {
 
         win.move(rect);
 
-        this.ext.snapped.add(win.entity);
+        this.ext.snapped.add(win.id);
     }
 }
 
