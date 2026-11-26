@@ -2,6 +2,7 @@ import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensi
 
 import type { Entity } from './ecs.js';
 import type { ExtEvent } from './events.js';
+import type { StackTabBar } from './stack_tab_bar.js';
 
 import * as Config from './config.js';
 import * as Ecs from './ecs.js';
@@ -19,7 +20,6 @@ import * as Lib from './lib.js';
 import * as node from './node.js';
 import * as PanelSettings from './panel_settings.js';
 import * as Settings from './settings.js';
-import * as stack from './stack.js';
 import * as utils from './utils.js';
 
 const display = global.display;
@@ -575,7 +575,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         return meta ? this.get_window(meta) : null;
     }
 
-    stack_select(select: (id: number, stack: stack.Stack) => Entity | null | undefined, focus_shift: () => void) {
+    stack_select(select: (id: number, stack: StackTabBar) => Entity | null | undefined, focus_shift: () => void) {
         const switched = this.stack_switch(stack => {
             const stack_con = this.gnome_forest?.forest.stacks.get(stack.idx);
             if (stack_con) {
@@ -730,7 +730,6 @@ export class Ext extends Ecs.System<ExtEvent> {
                 const prev_window = this.windows.get(prev);
                 if (prev_window) {
                     if (prev_window.stack !== stack) {
-                        stack_object.auto_activate();
                         this.focus_history.restart_from(stack_object.active);
                         this.windows.get(stack_object.active)?.request_activate();
                     }
@@ -966,11 +965,10 @@ export class Ext extends Ecs.System<ExtEvent> {
                             if (stack && active) {
                                 const stack_info = gnome_forest.find_stack(active);
                                 if (stack_info) {
-                                    const leaf: node.NodeStack = stack_info[1].inner;
+                                    const stack_node: node.NodeStack = stack_info[1].inner;
 
-                                    node.stack_add(leaf, win);
-                                    leaf.bar?.update();
                                     this.remember_place(win.entity);
+                                    stack_node.insert(win, true);
                                     stack.activate(win.entity);
                                     gnome_forest.tile(fork, fork.area);
                                     return;

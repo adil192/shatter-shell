@@ -19,7 +19,7 @@ import { Movement, movement_is_valid } from '../core/movement.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
 import * as node from '../node.js';
-import * as stack from '../stack.js';
+import { TAB_HEIGHT_UNSCALED } from '../stack_tab_bar.js';
 
 const { overview } = Main;
 
@@ -195,7 +195,7 @@ export class GnomeGrab {
 
         const crect = win.frame();
         if (win.stack != null) {
-            const tab_dimension = ext.sizes.scale * stack.TAB_HEIGHT_UNSCALED;
+            const tab_dimension = ext.sizes.scale * TAB_HEIGHT_UNSCALED;
             crect.height += tab_dimension;
             crect.y -= tab_dimension;
         }
