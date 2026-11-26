@@ -30,7 +30,6 @@ export type ForkJson = {
     minimum_ratio: number;
     orientation: Clutter.Orientation;
     orientation_changed: boolean;
-    is_root: boolean;
     smart_gapped: boolean;
     n_toggled: number;
 };
@@ -60,7 +59,6 @@ export class Fork {
     orientation;
 
     orientation_changed: boolean = false;
-    is_root: boolean = false;
 
     smart_gapped: boolean = false;
 
@@ -85,6 +83,10 @@ export class Fork {
         this.prev_length_left = this.length_left;
         this.entity = entity;
         this.orientation = orientation;
+    }
+
+    get is_root(): boolean {
+        return this.tree.root === this;
     }
 
     get workspace(): WorkspaceID {
@@ -123,7 +125,6 @@ export class Fork {
             minimum_ratio: this.minimum_ratio,
             orientation: this.orientation,
             orientation_changed: this.orientation_changed,
-            is_root: this.is_root,
             smart_gapped: this.smart_gapped,
             n_toggled: this.n_toggled,
         };
@@ -136,7 +137,6 @@ export class Fork {
         fork.prev_ratio = json.prev_ratio;
         fork.minimum_ratio = json.minimum_ratio;
         fork.orientation_changed = json.orientation_changed;
-        fork.is_root = json.is_root;
         fork.smart_gapped = json.smart_gapped;
         fork.n_toggled = json.n_toggled;
         return fork;
