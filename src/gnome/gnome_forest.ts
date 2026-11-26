@@ -544,8 +544,7 @@ export class GnomeForest {
 
         if (toggled && fork.left.is_window(win.entity)) {
             // Assign left window as stack.
-            const idx = this.forest.stacks.insert(new Stack(this.ext, win.entity));
-            fork.left = node.Node.stacked(win, idx);
+            fork.left = this.new_stack(win);
             fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
         } else if (fork.left.is_in_stack(win.entity)) {
             const node = stack_toggle(fork, fork.left);
@@ -558,8 +557,7 @@ export class GnomeForest {
             }
         } else if (toggled && fork.right && fork.right.is_window(win.entity)) {
             // Assign right window as stack
-            const idx = this.forest.stacks.insert(new Stack(this.ext, win.entity));
-            fork.right = node.Node.stacked(win, idx);
+            fork.right = this.new_stack(win);
             fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
         } else if (fork.right && fork.right.is_in_stack(win.entity)) {
             const node = stack_toggle(fork, fork.right);
@@ -570,15 +568,19 @@ export class GnomeForest {
     }
 
     stack_left(fork: Fork, window: GShatterWindow) {
-        const idx = this.forest.stacks.insert(new Stack(this.ext, window.entity));
-        fork.left = node.Node.stacked(window, idx);
+        fork.left = this.new_stack(window);
         fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
     }
 
     stack_right(fork: Fork, window: GShatterWindow) {
-        const idx = this.forest.stacks.insert(new Stack(this.ext, window.entity));
-        fork.right = node.Node.stacked(window, idx);
+        fork.right = this.new_stack(window);
         fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+    }
+
+    private new_stack(window: GShatterWindow): node.Node<node.NodeStack> {
+        const leaf = node.Node.stacked(window, 0);
+        leaf.inner.idx = this.forest.stacks.insert(new Stack(this.ext, leaf.inner));
+        return leaf;
     }
 
     /** Convers a window into a stack if it was not already stacked */

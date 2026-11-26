@@ -1,6 +1,7 @@
 import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
+import type { NodeStack } from './node.js';
 import type * as Settings from './settings.js';
 
 import * as a from './arena.js';
@@ -141,7 +142,6 @@ const TabButton = GObject.registerClass(
 );
 
 export type StackJson = {
-    active: Entity;
     tabs: Entity[];
     rect: MtkRectangleJson;
 };
@@ -151,12 +151,11 @@ export class Stack {
 
     widgets: StackWidgets | null = null;
 
-    /** The currently active tab */
-    active: Entity;
+    readonly node: NodeStack;
+
     /** The currently active tab's index */
     active_id: number = 0;
 
-    prev_active: Entity | null = null;
     prev_active_id: number = 0;
 
     tabs: Array<Tab> = [];
@@ -178,9 +177,9 @@ export class Stack {
 
     private tabs_destroy: SignalID;
 
-    constructor(ext: Ext, active: Entity) {
+    constructor(ext: Ext, node: NodeStack) {
         this.ext = ext;
-        this.active = active;
+        this.node = node;
         this.tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
         this.tab_separation = TAB_SEPARATION_UNSCALED * this.ext.sizes.scale;
 
@@ -195,14 +194,13 @@ export class Stack {
 
     toJson(): StackJson {
         return {
-            active: this.active,
             rect: rectToJson(this.rect),
             tabs: this.tabs.map(tab => tab.entity),
         };
     }
 
-    static fromJson(ext: Ext, json: StackJson): Stack {
-        const stack = new Stack(ext, json.active);
+    static fromJson(ext: Ext, json: StackJson, node: NodeStack): Stack {
+        const stack = new Stack(ext, node);
         stack.update_positions(rectFromJson(json.rect));
 
         for (const entity of json.tabs) {
@@ -215,6 +213,23 @@ export class Stack {
         stack.activate(stack.active);
 
         return stack;
+    }
+
+    get active(): Entity {
+        return this.node.active.entity;
+    }
+
+    set active(entity: Entity) {
+        const window = this.ext.windows.get(entity);
+        if (window) this.node.active = window;
+    }
+
+    get prev_active(): Entity | null {
+        return this.node.prev_active?.entity ?? null;
+    }
+
+    set prev_active(entity: Entity | null) {
+        this.node.prev_active = entity === null ? null : (this.ext.windows.get(entity) ?? null);
     }
 
     /** Adds a new window to the stack */
