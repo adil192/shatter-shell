@@ -3,6 +3,7 @@ import Mtk from 'gi://Mtk';
 import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { Forest } from './forest.js';
+import type { Fork } from './fork.js';
 
 import * as Ecs from './ecs.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
@@ -16,10 +17,9 @@ export enum NodeKind {
     STACK = 3,
 }
 
-/** Identifies this node as a fork */
 export interface NodeFork {
     kind: NodeKind.FORK;
-    entity: Entity;
+    fork: Fork;
 }
 
 /** Identifies this node as a window */
@@ -134,7 +134,7 @@ function stack_swap(node: NodeStack, from: number, to: number) {
 export type NodeADT = NodeFork | NodeWindow | NodeStack;
 
 export type NodeJson =
-    | NodeFork
+    | { kind: NodeKind.FORK; entity: Entity }
     | NodeWindow
     | {
           // serializable version of NodeStack
@@ -156,6 +156,7 @@ export class Node<T extends NodeADT = NodeADT> {
     toJson(): NodeJson {
         switch (this.inner.kind) {
             case NodeKind.FORK:
+                return { kind: NodeKind.FORK, entity: this.inner.fork.entity };
             case NodeKind.WINDOW:
                 return this.inner;
             case NodeKind.STACK:
@@ -167,11 +168,11 @@ export class Node<T extends NodeADT = NodeADT> {
         }
     }
 
-    static fromJson(json: NodeJson) {
+    static fromJson(json: NodeJson, fork_of: (entity: Entity) => Fork) {
         const kind = json.kind;
         switch (kind) {
             case NodeKind.FORK:
-                return new Node<NodeFork>(json);
+                return Node.fork(fork_of(json.entity));
             case NodeKind.WINDOW:
                 return new Node<NodeWindow>(json);
             case NodeKind.STACK:
@@ -184,8 +185,8 @@ export class Node<T extends NodeADT = NodeADT> {
     }
 
     /** Create a fork variant of a `Node` */
-    static fork(entity: Entity): Node<NodeFork> {
-        return new Node({ kind: NodeKind.FORK, entity });
+    static fork(fork: Fork): Node<NodeFork> {
+        return new Node({ kind: NodeKind.FORK, fork });
     }
 
     /** Create the window variant of a `Node` */
@@ -215,7 +216,7 @@ export class Node<T extends NodeADT = NodeADT> {
 
     /** Asks if this fork is the fork we are looking for */
     is_fork(entity: Entity): boolean {
-        return this.inner.kind === NodeKind.FORK && Ecs.entity_eq(this.inner.entity, entity);
+        return this.inner.kind === NodeKind.FORK && Ecs.entity_eq(this.inner.fork.entity, entity);
     }
 
     /** Asks if this window is the window we are looking for */
@@ -233,8 +234,8 @@ export class Node<T extends NodeADT = NodeADT> {
     ) {
         switch (this.inner.kind) {
             case NodeKind.FORK:
-                const fork = tiler.forks.get(this.inner.entity);
-                if (fork) {
+                const fork = this.inner.fork;
+                if (!fork.detached) {
                     fork.measure(tiler, ext, area, record);
                 }
 
