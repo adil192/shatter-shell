@@ -44,7 +44,7 @@ interface Request {
 }
 
 export type ForestJson = {
-    toplevel: [string, [Entity, MonitorWorkspaceID]][];
+    trees: [string, [Entity, MonitorWorkspaceID]][];
     requested: [Entity, { parent: Entity; rect: MtkRectangleJson }][];
     forks: Ecs.StorageStore<Fork.ForkJson>;
     string_reps: Ecs.StorageStore<string>;
@@ -67,7 +67,7 @@ export type ForestJson = {
  */
 export class Forest extends Ecs.World {
     /** Maintains a list of top-level forks. */
-    toplevel: Map<string, [Entity, MonitorWorkspaceID]> = new Map();
+    trees: Map<string, [Entity, MonitorWorkspaceID]> = new Map();
 
     /** Stores window positions that have been requested. */
     requested: Map<Entity, Request> = new Map();
@@ -85,7 +85,7 @@ export class Forest extends Ecs.World {
 
     toJson(): ForestJson {
         return {
-            toplevel: Array.from(this.toplevel),
+            trees: Array.from(this.trees),
             requested: Array.from(this.requested).map(([entity, request]) => [
                 entity,
                 { ...request, rect: rectToJson(request.rect) },
@@ -152,14 +152,14 @@ export class Forest extends Ecs.World {
             return Node.Node.fork(fork);
         };
 
-        for (const [, [entity, id]] of json.toplevel) {
+        for (const [, [entity, id]] of json.trees) {
             const saved = saved_fork(entity);
             if (!saved) continue;
             const root = revive_fork(saved, true);
             if (root?.inner.kind !== Node.NodeKind.FORK) continue;
 
             const fork = root.inner.fork;
-            forest.string_reps.with(fork.entity, sid => fork.set_toplevel(forest, fork.entity, sid, id));
+            forest.string_reps.with(fork.entity, sid => fork.set_root(forest, fork.entity, sid, id));
         }
 
         // Each stack keeps its slot, which minimized windows remember it by
@@ -418,7 +418,7 @@ export class Forest extends Ecs.World {
 
     /** Moves every tree `change` pixels in from each edge, except smart-gapped ones */
     move_in(change: number) {
-        for (const [entity] of this.toplevel.values()) {
+        for (const [entity] of this.trees.values()) {
             const fork = this.forks.get(entity);
             if (!fork || fork.smart_gapped) continue;
 
@@ -431,18 +431,17 @@ export class Forest extends Ecs.World {
 
     /** The trees that hold a single window, with their monitors */
     *lone_trees(): Generator<[Fork.Fork, MonitorID], void> {
-        for (const [entity, [monitor]] of this.toplevel.values()) {
+        for (const [entity, [monitor]] of this.trees.values()) {
             const fork = this.forks.get(entity);
             if (fork?.right === null) yield [fork, monitor];
         }
     }
 
-    /** Create a new top level fork */
-    create_toplevel(window: GShatterWindow, area: Mtk.Rectangle, id: MonitorWorkspaceID): [Entity, Fork.Fork] {
+    add_tree(window: GShatterWindow, area: Mtk.Rectangle, id: MonitorWorkspaceID): [Entity, Fork.Fork] {
         const [entity, fork] = this.create_fork(Node.Node.window(window), null, area, id[1], id[0]);
 
         this.string_reps.with(entity, sid => {
-            fork.set_toplevel(this, entity, sid, id);
+            fork.set_root(this, entity, sid, id);
         });
 
         return [entity, fork];
@@ -455,9 +454,9 @@ export class Forest extends Ecs.World {
             fork.detached = true;
             fork.leave();
         }
-        if (fork && fork.is_toplevel) {
+        if (fork && fork.is_root) {
             const id = this.string_reps.get(entity);
-            if (id != null) this.toplevel.delete(id);
+            if (id != null) this.trees.delete(id);
         }
 
         super.delete_entity(entity);
@@ -528,10 +527,9 @@ export class Forest extends Ecs.World {
         return reflow_fork;
     }
 
-    /** Finds the top level fork associated with the given entity. */
-    find_toplevel([src_mon, src_work]: MonitorWorkspaceID): Entity | null {
+    find_tree([src_mon, src_work]: MonitorWorkspaceID): Entity | null {
         for (const [entity, fork] of this.forks.iter()) {
-            if (!fork.is_toplevel) continue;
+            if (!fork.is_root) continue;
             const { monitor, workspace } = fork;
             if (monitor == src_mon && workspace == src_work) {
                 return entity;

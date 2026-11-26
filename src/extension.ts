@@ -1089,7 +1089,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
 
         if (this.gnome_forest) {
-            for (const [entity, monitor] of this.gnome_forest.forest.toplevel.values()) {
+            for (const [entity, monitor] of this.gnome_forest.forest.trees.values()) {
                 if (condition(monitor[1])) {
                     const value = modify(monitor[1]);
                     monitor[1] = value;
@@ -1535,14 +1535,14 @@ export class Ext extends Ecs.System<ExtEvent> {
             if (!this.gnome_forest) return;
 
             for (const f of this.gnome_forest.forest.forks.values()) {
-                if (!f.is_toplevel) continue;
+                if (!f.is_root) continue;
 
                 const monitor = this.displays[1].has(f.monitor) ? f.monitor : this.displays[0];
                 const area = this.monitor_work_area(monitor);
 
                 f.smart_gapped = false;
                 f.set_area(area.copy());
-                this.gnome_forest.update_toplevel(f, monitor, this.settings.get_smart_gaps());
+                this.gnome_forest.update_tree(f, monitor, this.settings.get_smart_gaps());
             }
         };
 
@@ -1592,7 +1592,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
 
         const changes = match_monitors(old_displays, new_monitors, old_primary, primary_display);
-        const trees = Array.from(this.gnome_forest.forest.forks.values()).filter(fork => fork.is_toplevel);
+        const trees = Array.from(this.gnome_forest.forest.forks.values()).filter(fork => fork.is_root);
         const { occupied, movers } = snapshot_monitors(trees, changes, new_monitors, primary_display, monitor =>
             this.should_ignore_workspace(monitor),
         );
