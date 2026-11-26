@@ -179,7 +179,7 @@ export class GnomeForest {
             Log.debug(`attach to workspace: ${result.why}`);
             this.attach_to_workspace(win, this.ext.workspace_id(win));
         } else {
-            Log.debug(`attaching to window ${win.entity}`);
+            Log.debug(`attaching to window ${win.id}`);
             this.attach_to_window(result.value, win, { auto: 0 });
         }
     }
@@ -538,7 +538,7 @@ export class GnomeForest {
             return Err('ignoring focus');
         }
 
-        const prev = this.ext.focus_history.previous_to(win.entity);
+        const prev = this.ext.focus_history.previous_to(win.id);
 
         if (prev === null) {
             return Err('no window has been previously focused');
@@ -550,7 +550,7 @@ export class GnomeForest {
             return Err('no focus window');
         }
 
-        if (onto.entity === win.entity) {
+        if (onto.id === win.id) {
             return Err('tiled window and attach window are the same window');
         }
 

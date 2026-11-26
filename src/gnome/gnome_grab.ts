@@ -121,7 +121,7 @@ export class GnomeGrab {
 
         const overview_drop = at !== null && kind === GrabKind.OverviewDrag;
         if (!overview_drop && !this.grab.holds(win)) {
-            Log.error(`grabbed entity is not the same as the one that was dropped`);
+            Log.error(`grabbed window is not the same as the one that was dropped`);
             return;
         }
 

@@ -180,7 +180,7 @@ export class StackTabBar implements TabBar {
         return this.node.active;
     }
 
-    get active_id(): number {
+    get active_idx(): number {
         return this.tabs.findIndex(tab => tab.window === this.active);
     }
 
@@ -353,7 +353,9 @@ export class StackTabBar implements TabBar {
         // Disconnect stack signals from each window, and unhide them.
         for (const c of this.tabs) {
             this.tab_disconnect(c);
-            if (this.permitted_to_show()) c.window.visibility.fade_in();
+            if (this.permitted_to_show()) {
+                c.window.visibility.fade_in();
+            }
         }
 
         for (const b of this.buttons.values()) {
@@ -457,7 +459,7 @@ export class StackTabBar implements TabBar {
 
         for (const c of this.tabs) {
             this.window_exec(c, window => {
-                if (this.active_id === idx) {
+                if (this.active_idx === idx) {
                     if (permitted) {
                         window.visibility.fade_in();
                     } else {
