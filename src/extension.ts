@@ -272,10 +272,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                 ),
             ];
 
-            for (const entity of dead_windows) {
-                ext.gnome_forest?.detach_window(entity);
-                ext.delete_entity(entity);
-            }
+            for (const entity of dead_windows) ext.delete_entity(entity);
 
             Log.debug('Restored Ext state successfully');
             return ext;
@@ -720,24 +717,6 @@ export class Ext extends Ecs.System<ExtEvent> {
             }
         });
 
-        if (this.gnome_forest) {
-            const entity = this.gnome_forest.attached.get(win);
-            if (entity) {
-                const fork = this.gnome_forest.forest.forks.get(entity);
-                if (fork?.right && fork.right.is_window(win)) {
-                    const inner = fork.right.inner;
-                    const entity =
-                        inner.kind === node.NodeKind.STACK
-                            ? inner.entities[0]
-                            : inner.kind === node.NodeKind.WINDOW
-                              ? inner.entity
-                              : undefined;
-
-                    if (entity) this.windows.with(entity, sibling => sibling.request_activate());
-                }
-            }
-        }
-
         const stack_node = this.gnome_forest?.find_stack(win)?.[1].inner;
 
         if (this.gnome_forest) this.gnome_forest.detach_window(win);
@@ -763,10 +742,10 @@ export class Ext extends Ecs.System<ExtEvent> {
                 && stack_node?.kind === node.NodeKind.STACK
             ) {
                 // The stack dissolved, leaving just this window
-                const remaining = stack_node.entities[0];
-                if (remaining && !Ecs.entity_eq(remaining, win) && !Ecs.entity_eq(remaining, prev)) {
-                    this.focus_history.restart_from(remaining);
-                    this.windows.get(remaining)?.request_activate();
+                const remaining = stack_node.windows[0];
+                if (remaining && !Ecs.entity_eq(remaining.entity, win) && !Ecs.entity_eq(remaining.entity, prev)) {
+                    this.focus_history.restart_from(remaining.entity);
+                    remaining.request_activate();
                 }
             }
         }
@@ -989,7 +968,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                     const fork = gnome_forest.forest.forks.get(entity);
                     if (fork) {
                         if (typeof attachment === 'boolean') {
-                            gnome_forest.forest.attach_fork(this, fork, win.entity, attachment);
+                            gnome_forest.forest.attach_fork(this, fork, win, attachment);
                             gnome_forest.tile(fork, fork.area);
                             return;
                         } else {
@@ -1000,7 +979,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                                     const node: node.NodeStack = stack_info[1].inner;
 
                                     win.stack = attachment;
-                                    node.entities.push(win.entity);
+                                    node.windows.push(win);
                                     gnome_forest.update_stack(node);
                                     gnome_forest.forest.on_attach(fork.entity, win.entity);
                                     stack.activate(win.entity);
@@ -1134,14 +1113,14 @@ export class Ext extends Ecs.System<ExtEvent> {
                             if (child.inner.kind === node.NodeKind.FORK) {
                                 child.inner.fork.workspace = value;
                             } else if (child.inner.kind === node.NodeKind.WINDOW) {
-                                window_move(this, child.inner.entity, value);
+                                window_move(this, child.inner.window.entity, value);
                             } else if (child.inner.kind === node.NodeKind.STACK) {
                                 const stack = this.gnome_forest.forest.stacks.get(child.inner.idx);
                                 if (stack) {
                                     stack.workspace = value;
 
-                                    for (const entity of child.inner.entities) {
-                                        window_move(this, entity, value);
+                                    for (const window of child.inner.windows) {
+                                        window_move(this, window.entity, value);
                                     }
 
                                     stack.restack();
