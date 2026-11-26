@@ -31,7 +31,7 @@ export type ForkJson = {
     minimum_ratio: number;
     orientation: Clutter.Orientation;
     orientation_changed: boolean;
-    is_toplevel: boolean;
+    is_root: boolean;
     smart_gapped: boolean;
     n_toggled: number;
 };
@@ -59,7 +59,7 @@ export class Fork {
     orientation;
 
     orientation_changed: boolean = false;
-    is_toplevel: boolean = false;
+    is_root: boolean = false;
 
     smart_gapped: boolean = false;
 
@@ -104,7 +104,7 @@ export class Fork {
             minimum_ratio: this.minimum_ratio,
             orientation: this.orientation,
             orientation_changed: this.orientation_changed,
-            is_toplevel: this.is_toplevel,
+            is_root: this.is_root,
             smart_gapped: this.smart_gapped,
             n_toggled: this.n_toggled,
         };
@@ -126,7 +126,7 @@ export class Fork {
         fork.prev_ratio = json.prev_ratio;
         fork.minimum_ratio = json.minimum_ratio;
         fork.orientation_changed = json.orientation_changed;
-        fork.is_toplevel = json.is_toplevel;
+        fork.is_root = json.is_root;
         fork.smart_gapped = json.smart_gapped;
         fork.n_toggled = json.n_toggled;
         return fork;
@@ -272,10 +272,9 @@ export class Fork {
         return this;
     }
 
-    /** Defines this fork as a top level fork, and records it in the forest */
-    set_toplevel(tiler: Forest, entity: Entity, string: string, id: MonitorWorkspaceID): Fork {
-        this.is_toplevel = true;
-        tiler.toplevel.set(string, [entity, id]);
+    set_root(tiler: Forest, entity: Entity, string: string, id: MonitorWorkspaceID): Fork {
+        this.is_root = true;
+        tiler.trees.set(string, [entity, id]);
         return this;
     }
 
@@ -290,7 +289,7 @@ export class Fork {
 
         const manually_moved = ext.grab.window !== null || ext.gnome_tiling_mode.resizing_window;
 
-        if (!this.is_toplevel) {
+        if (!this.is_root) {
             if (this.orientation_changed) {
                 this.orientation_changed = false;
                 ratio = this.length_left / this.depth();
@@ -356,7 +355,7 @@ export class Fork {
     }
 
     migrate(ext: Ext, forest: Forest, area: Mtk.Rectangle, monitor: MonitorID, workspace: WorkspaceID) {
-        if (ext.gnome_forest && this.is_toplevel) {
+        if (ext.gnome_forest && this.is_root) {
             const primary = global.display.get_primary_monitor() === monitor;
 
             this.monitor = monitor;
@@ -365,7 +364,7 @@ export class Fork {
 
             const blocked = [];
 
-            forest.toplevel.set(forest.string_reps.get(this.entity)!, [this.entity, [monitor, workspace]]);
+            forest.trees.set(forest.string_reps.get(this.entity)!, [this.entity, [monitor, workspace]]);
 
             for (const child of forest.iter(this.entity)) {
                 switch (child.inner.kind) {
