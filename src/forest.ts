@@ -16,7 +16,7 @@ import { Leaf } from './leaf.js';
 import { Log } from './log.js';
 import * as Node from './node.js';
 import { StackTabBar } from './stack_tab_bar.js';
-import { Tree } from './tree.js';
+import { Tree, type TreeJson } from './tree.js';
 import { rectFromJson, rectToJson, type MtkRectangleJson } from './utils.js';
 
 const { Arena } = arena;
@@ -46,7 +46,7 @@ interface Request {
 }
 
 export type ForestJson = {
-    trees: Array<[Entity, MonitorWorkspaceID]>;
+    trees: TreeJson[];
     requested: [Entity, { parent: Entity; rect: MtkRectangleJson }][];
     forks: Ecs.StorageStore<Fork.ForkJson>;
     entities: Entity[];
@@ -66,7 +66,7 @@ export type ForestJson = {
  * arrangement.
  */
 export class Forest extends Ecs.World {
-    private readonly _trees = new Set<Fork.Fork>();
+    private readonly _trees = new Set<Tree>();
 
     /** Stores window positions that have been requested. */
     requested: Map<Entity, Request> = new Map();
@@ -81,7 +81,7 @@ export class Forest extends Ecs.World {
 
     toJson(): ForestJson {
         return {
-            trees: [...this.trees].map(fork => [fork.entity, [fork.monitor, fork.workspace]]),
+            trees: [...this.trees].map(tree => tree.toJson()),
             requested: Array.from(this.requested).map(([entity, request]) => [
                 entity,
                 { ...request, rect: rectToJson(request.rect) },
@@ -149,13 +149,16 @@ export class Forest extends Ecs.World {
             return Node.Node.fork(fork);
         };
 
-        for (const [entity, [monitor, workspace]] of json.trees) {
+        for (const { root: entity, monitor, workspace } of json.trees) {
             const saved = saved_fork(entity);
             if (!saved) continue;
-            const root = revive_fork(saved, new Tree(monitor, workspace), true);
+
+            const tree = new Tree(monitor, workspace);
+            const root = revive_fork(saved, tree, true);
             if (root?.inner.kind !== Node.NodeKind.FORK) continue;
 
-            forest._trees.add(root.inner.fork);
+            tree.root = root.inner.fork;
+            forest._trees.add(tree);
         }
 
         // Each stack keeps its slot, which minimized windows remember it by
@@ -383,7 +386,7 @@ export class Forest extends Ecs.World {
 
     /** Moves every tree `change` pixels in from each edge, except smart-gapped ones */
     move_in(change: number) {
-        for (const fork of this.trees) {
+        for (const { root: fork } of this.trees) {
             if (fork.smart_gapped) continue;
 
             fork.area.x += change;
@@ -395,17 +398,17 @@ export class Forest extends Ecs.World {
 
     /** The trees that hold a single window, with their monitors */
     *lone_trees(): Generator<[Fork.Fork, MonitorID], void> {
-        for (const fork of this.trees) {
+        for (const { root: fork } of this.trees) {
             if (fork.right === null) yield [fork, fork.monitor];
         }
     }
 
-    add_tree(window: GShatterWindow, area: Mtk.Rectangle, id: MonitorWorkspaceID): [Entity, Fork.Fork] {
-        const [entity, fork] = this.create_fork(Node.Node.window(window), null, area, new Tree(id[0], id[1]));
-        fork.is_root = true;
-        this._trees.add(fork);
+    add_tree(window: GShatterWindow, area: Mtk.Rectangle, id: MonitorWorkspaceID): Tree {
+        const tree = new Tree(id[0], id[1]);
+        tree.root = this.create_fork(Node.Node.window(window), null, area, tree)[1];
+        this._trees.add(tree);
 
-        return [entity, fork];
+        return tree;
     }
 
     /** Deletes a fork entity from the world, performing any cleanup necessary */
@@ -413,7 +416,7 @@ export class Forest extends Ecs.World {
         const fork = this.forks.remove(entity);
         if (fork) {
             fork.destroy();
-            this._trees.delete(fork);
+            if (fork.is_root) this._trees.delete(fork.tree);
         }
 
         super.delete_entity(entity);
@@ -485,15 +488,15 @@ export class Forest extends Ecs.World {
         return reflow_fork;
     }
 
-    get trees(): ReadonlySet<Fork.Fork> {
+    get trees(): ReadonlySet<Tree> {
         return this._trees;
     }
 
-    find_tree([src_mon, src_work]: MonitorWorkspaceID): Entity | null {
-        for (const fork of this.trees) {
-            const { monitor, workspace } = fork;
+    find_tree([src_mon, src_work]: MonitorWorkspaceID): Tree | null {
+        for (const tree of this.trees) {
+            const { monitor, workspace } = tree;
             if (monitor == src_mon && workspace == src_work) {
-                return fork.entity;
+                return tree;
             }
         }
 
