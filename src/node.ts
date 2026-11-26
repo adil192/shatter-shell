@@ -24,14 +24,13 @@ export type NodeADT = NodeFork | Leaf;
 export type LeafJson = {
     kind: NodeKind.LEAF;
     idx: number | null;
-    entities: Array<WindowId>;
-    active: WindowId;
+    ids: Array<WindowID>;
+    active: WindowID;
     rect?: MtkRectangleJson;
 };
 
 export type NodeJson = { kind: NodeKind.FORK; fork: ForkJson } | LeafJson;
 
-/** A tiling node may either refer to a window entity, or another fork entity */
 export class Node<T extends NodeADT = NodeADT> {
     /** The actual data for this node */
     inner: T;
@@ -47,15 +46,15 @@ export class Node<T extends NodeADT = NodeADT> {
         return {
             kind: NodeKind.LEAF,
             idx,
-            entities: windows.map(window => window.entity),
-            active: active.entity,
+            ids: windows.map(window => window.id),
+            active: active.id,
             rect: rect ? rectToJson(rect) : undefined,
         };
     }
 
     /** Without its tabs; null once none of its windows are open any more */
-    static fromJson(json: LeafJson, window_of: (id: WindowId) => GShatterWindow | null): Node<Leaf> | null {
-        const windows = json.entities.map(window_of).filter(window => window !== null);
+    static fromJson(json: LeafJson, window_of: (id: WindowID) => GShatterWindow | null): Node<Leaf> | null {
+        const windows = json.ids.map(window_of).filter(window => window !== null);
         const active = window_of(json.active) ?? windows[0];
         if (!active) return null;
 
@@ -82,8 +81,8 @@ export class Node<T extends NodeADT = NodeADT> {
         return this.inner.kind === NodeKind.LEAF;
     }
 
-    has(entity: WindowId): this is Node<Leaf> {
-        return this.is_leaf() && this.inner.windows.some(other => entity === other.entity);
+    has(window_id: WindowID): this is Node<Leaf> {
+        return this.is_leaf() && this.inner.windows.some(other => window_id === other.id);
     }
 
     /** Asks if this fork is the fork we are looking for */
@@ -97,7 +96,7 @@ export class Node<T extends NodeADT = NodeADT> {
         ext: Ext,
         parent: Fork,
         area: Mtk.Rectangle,
-        record: (win: WindowId, parent: Fork, area: Mtk.Rectangle) => void,
+        record: (win: WindowID, parent: Fork, area: Mtk.Rectangle) => void,
     ) {
         switch (this.inner.kind) {
             case NodeKind.FORK:
@@ -112,7 +111,7 @@ export class Node<T extends NodeADT = NodeADT> {
                 }
 
                 for (const window of this.inner.windows) {
-                    record(window.entity, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
+                    record(window.id, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
                 }
 
                 if (this.inner.tabbed && ext.gnome_forest) {

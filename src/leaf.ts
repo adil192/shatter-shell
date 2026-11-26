@@ -55,13 +55,13 @@ export class Leaf {
         this._tab_bar = null;
     }
 
-    find(entity: WindowId): number | null {
-        const idx = this._windows.findIndex(other => entity === other.entity);
+    find(window_id: WindowID): number | null {
+        const idx = this._windows.findIndex(other => window_id === other.id);
         return idx === -1 ? null : idx;
     }
 
-    activate(entity: WindowId) {
-        const idx = this.find(entity);
+    activate(window_id: WindowID) {
+        const idx = this.find(window_id);
         const window = idx === null ? undefined : this._windows[idx];
         if (!window) return;
 
@@ -84,8 +84,8 @@ export class Leaf {
         this._tab_bar?.redraw();
     }
 
-    remove(entity: WindowId): number | null {
-        const idx = this.find(entity);
+    remove(window_id: WindowID): number | null {
+        const idx = this.find(window_id);
         if (idx === null) return null;
 
         const [window] = this._windows.splice(idx, 1);
@@ -104,7 +104,7 @@ export class Leaf {
         return idx;
     }
 
-    replace(old: WindowId, window: GShatterWindow) {
+    replace(old: WindowID, window: GShatterWindow) {
         const idx = this.find(old);
         const previous = idx === null ? undefined : this._windows[idx];
         if (idx === null || !previous) return;
@@ -120,12 +120,12 @@ export class Leaf {
     }
 
     /** Moves a window left in the stack, or out of it at the left end */
-    move_left(entity: WindowId): boolean {
-        const idx = this.find(entity);
+    move_left(window_id: WindowID): boolean {
+        const idx = this.find(window_id);
         if (idx === null) return false;
 
         if (idx === 0) {
-            this.remove(entity);
+            this.remove(window_id);
             return false;
         }
 
@@ -134,12 +134,12 @@ export class Leaf {
     }
 
     /** Moves a window right in the stack, or out of it at the right end */
-    move_right(entity: WindowId): boolean {
-        const idx = this.find(entity);
+    move_right(window_id: WindowID): boolean {
+        const idx = this.find(window_id);
         if (idx === null) return false;
 
         if (idx === this._windows.length - 1) {
-            this.remove(entity);
+            this.remove(window_id);
             return false;
         }
 

@@ -119,7 +119,7 @@ export class GnomeForest {
         }
 
         const fork = this.forest.add_tree(win, rect.copy(), workspace_id).root;
-        this.ext.remember_place(win.entity);
+        this.ext.remember_place(win.id);
         fork.smart_gapped = smart_gaps;
         win.smart_gapped = smart_gaps;
 
@@ -136,7 +136,7 @@ export class GnomeForest {
         const attached = this.forest.attach_window(this.ext, attachee, attacher, move_by, stack_from_left);
 
         if (attached) {
-            this.ext.remember_place(attacher.entity);
+            this.ext.remember_place(attacher.id);
             const fork = attached;
             if (fork.is_root && fork.smart_gapped && fork.right) {
                 fork.smart_gapped = false;
@@ -191,7 +191,7 @@ export class GnomeForest {
             Log.debug(`attach to workspace: ${result.why}`);
             this.attach_to_workspace(win, this.ext.workspace_id(win));
         } else {
-            Log.debug(`attaching to window ${win.entity}`);
+            Log.debug(`attaching to window ${win.id}`);
             this.attach_to_window(result.value, win, { auto: 0 });
         }
     }
@@ -202,7 +202,7 @@ export class GnomeForest {
             for (const node of this.forest.iter(fork)) {
                 if (node.is_leaf()) {
                     for (const window of node.inner.windows) {
-                        this.ext.restore_place(window.entity);
+                        this.ext.restore_place(window.id);
                     }
                 }
             }
@@ -221,8 +221,8 @@ export class GnomeForest {
 
         const prev_fork = win.leaf?.parent ?? null;
         if (prev_fork) {
-            const reflow_fork = this.forest.detach(prev_fork, win.entity);
-            this.ext.restore_place(win.entity);
+            const reflow_fork = this.forest.detach(prev_fork, win.id);
+            this.ext.restore_place(win.id);
 
             if (reflow_fork) {
                 const fork = reflow_fork;
@@ -551,7 +551,7 @@ export class GnomeForest {
             return Err('ignoring focus');
         }
 
-        const prev = this.ext.focus_history.previous_to(win.entity);
+        const prev = this.ext.focus_history.previous_to(win.id);
 
         if (prev === null) {
             return Err('no window has been previously focused');
@@ -563,7 +563,7 @@ export class GnomeForest {
             return Err('no focus window');
         }
 
-        if (onto.entity === win.entity) {
+        if (onto.id === win.id) {
             return Err('tiled window and attach window are the same window');
         }
 
