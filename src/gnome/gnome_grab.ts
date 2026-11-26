@@ -121,7 +121,7 @@ export class GnomeGrab {
 
         const overview_drop = at !== null && kind === GrabKind.OverviewDrag;
         if (!overview_drop && !this.grab.holds(win)) {
-            Log.error(`grabbed entity is not the same as the one that was dropped`);
+            Log.error(`grabbed window is not the same as the one that was dropped`);
             return;
         }
 
@@ -200,7 +200,7 @@ export class GnomeGrab {
 
         const neighbour_rect = (side: EdgeSide) => ext.focus_selector.toward(ext, side, win)?.frame() ?? null;
         if (movement_is_valid(movement, win.frame(), neighbour_rect)) {
-            forest.resize(ext, fork, win.entity, movement, crect);
+            forest.resize(ext, fork, win.id, movement, crect);
             forest.arrange(ext);
         } else {
             forest.tile(ext, fork, fork.area);
@@ -257,7 +257,7 @@ export class GnomeGrab {
             const left = fork.left.lone_window();
             const right = fork.right?.lone_window() ?? null;
             if (left && right) {
-                attach_to = left.entity === win.entity ? right : left;
+                attach_to = left.id === win.id ? right : left;
             }
         }
 

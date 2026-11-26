@@ -281,7 +281,7 @@ export class GnomeTilingMode {
         if (!this.ext.gnome_forest) return;
 
         const inner = branch.inner;
-        inner.remove(this.ext.gnome_forest, focused.entity);
+        inner.remove(this.ext.gnome_forest, focused.id);
         focused.ignore_detach = false;
 
         if (fork.right) {
@@ -338,7 +338,7 @@ export class GnomeTilingMode {
             fork.set_area(rect);
         }
 
-        const fentity = focused.entity;
+        const focused_id = focused.id;
 
         const detach = (orientation: Clutter.Orientation, reverse: boolean) => {
             if (!this.ext.gnome_forest) return;
@@ -370,9 +370,9 @@ export class GnomeTilingMode {
         switch (direction) {
             case Direction.Left:
                 if (force_detach) {
-                    inner.remove(this.ext.gnome_forest, fentity);
+                    inner.remove(this.ext.gnome_forest, focused_id);
                     detach(Clutter.Orientation.HORIZONTAL, false);
-                } else if (!inner.move_left(this.ext.gnome_forest, fentity)) {
+                } else if (!inner.move_left(this.ext.gnome_forest, focused_id)) {
                     detach(Clutter.Orientation.HORIZONTAL, false);
                 }
 
@@ -381,9 +381,9 @@ export class GnomeTilingMode {
 
             case Direction.Right:
                 if (force_detach) {
-                    inner.remove(this.ext.gnome_forest, fentity);
+                    inner.remove(this.ext.gnome_forest, focused_id);
                     detach(Clutter.Orientation.HORIZONTAL, true);
-                } else if (!inner.move_right(this.ext.gnome_forest, fentity)) {
+                } else if (!inner.move_right(this.ext.gnome_forest, focused_id)) {
                     detach(Clutter.Orientation.HORIZONTAL, true);
                 }
 
@@ -391,12 +391,12 @@ export class GnomeTilingMode {
                 break;
 
             case Direction.Up:
-                inner.remove(this.ext.gnome_forest, fentity);
+                inner.remove(this.ext.gnome_forest, focused_id);
                 detach(Clutter.Orientation.VERTICAL, false);
                 break;
 
             case Direction.Down:
-                inner.remove(this.ext.gnome_forest, fentity);
+                inner.remove(this.ext.gnome_forest, focused_id);
                 detach(Clutter.Orientation.VERTICAL, true);
                 break;
         }
@@ -550,7 +550,7 @@ export class GnomeTilingMode {
                         }
 
                         if (fork.left.is_leaf() && fork.left.inner.tabbed) {
-                            fork.left.inner.remove(this.ext.gnome_forest, focused.entity);
+                            fork.left.inner.remove(this.ext.gnome_forest, focused.id);
                         } else {
                             const temp = fork.right;
 
@@ -687,7 +687,7 @@ export class GnomeTilingMode {
     swap(selector: window.GShatterWindow | null) {
         if (selector) {
             this.ext.set_overlay(selector.frame());
-            this.swap_window = selector.entity;
+            this.swap_window = selector.id;
         }
     }
 
@@ -732,7 +732,7 @@ export class GnomeTilingMode {
             const win = this.ext.get_focused_window();
             if (!win) return;
 
-            this.window = win.entity;
+            this.window = win.id;
 
             if (win.is_maximized()) {
                 win.meta.unmaximize();
@@ -821,7 +821,7 @@ export class GnomeTilingMode {
 
         win.move(rect);
 
-        this.ext.snapped.add(win.entity);
+        this.ext.snapped.add(win.id);
     }
 }
 
