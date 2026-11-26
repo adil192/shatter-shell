@@ -249,6 +249,7 @@ export class GnomeForest {
         }
 
         for (const stack of this.forest.stacks.values()) stack.destroy();
+        for (const fork of this.forest.forks.values()) fork.destroy();
 
         for (const window of this.ext.windows.values()) {
             window.stack = null;
@@ -310,8 +311,9 @@ export class GnomeForest {
                         const sibling = fork.right.inner.window;
                         if (sibling.frame().contains_rect(cursor)) {
                             if (swap) {
-                                fork.right.inner.window = fork.left.inner.window;
-                                fork.left.inner.window = sibling;
+                                const moved = fork.left.inner.window;
+                                node.window_set(fork.left.inner, sibling);
+                                node.window_set(fork.right.inner, moved);
 
                                 this.tile(fork, fork.area);
                             }
@@ -322,8 +324,9 @@ export class GnomeForest {
                         const sibling = fork.left.inner.window;
                         if (sibling.frame().contains_rect(cursor)) {
                             if (swap) {
-                                fork.left.inner.window = fork.right.inner.window;
-                                fork.right.inner.window = sibling;
+                                const moved = fork.right.inner.window;
+                                node.window_set(fork.right.inner, sibling);
+                                node.window_set(fork.left.inner, moved);
 
                                 this.tile(fork, fork.area);
                             }

@@ -4,7 +4,7 @@ import Mtk from 'gi://Mtk';
 import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { Forest } from './forest.js';
-import type { Node } from './node.js';
+import type { Node, NodeLeaf } from './node.js';
 
 import * as Ecs from './ecs.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
@@ -163,6 +163,14 @@ export class Fork {
         if (this._right) this.let_go(this._right);
     }
 
+    hold_window(leaf: NodeLeaf, window: GShatterWindow) {
+        window.leaf = leaf;
+    }
+
+    let_go_window(leaf: NodeLeaf, window: GShatterWindow) {
+        if (window.leaf === leaf) window.leaf = null;
+    }
+
     private replaced(previous: Node | null, branch: Node | null) {
         if (branch) this.hold(branch);
         if (previous && previous !== this._left && previous !== this._right) this.let_go(previous);
@@ -170,10 +178,18 @@ export class Fork {
 
     private hold(branch: Node) {
         const inner = branch.inner;
-        if (inner.kind === NodeKind.FORK) {
-            inner.fork.parent = this;
-        } else {
-            inner.parent = this;
+        switch (inner.kind) {
+            case NodeKind.FORK:
+                inner.fork.parent = this;
+                break;
+            case NodeKind.WINDOW:
+                inner.parent = this;
+                this.hold_window(inner, inner.window);
+                break;
+            case NodeKind.STACK:
+                inner.parent = this;
+                for (const window of inner.windows) this.hold_window(inner, window);
+                break;
         }
     }
 
@@ -181,9 +197,12 @@ export class Fork {
         const inner = branch.inner;
         if (inner.kind === NodeKind.FORK) {
             if (inner.fork.parent === this) inner.fork.parent = null;
-        } else if (inner.parent === this) {
-            inner.parent = null;
+            return;
         }
+        if (inner.parent !== this) return;
+        inner.parent = null;
+        if (inner.kind === NodeKind.WINDOW) this.let_go_window(inner, inner.window);
+        else for (const window of inner.windows) this.let_go_window(inner, window);
     }
 
     /** The calculated left area of this fork */
@@ -261,7 +280,7 @@ export class Fork {
                 const inner = this.right.inner;
                 if (inner.kind === NodeKind.WINDOW) {
                     closure = () => {
-                        inner.window = b;
+                        node.window_set(inner, b);
                     };
                 } else if (inner.kind === NodeKind.STACK) {
                     const idx = node.stack_find(inner, a.entity);
@@ -272,7 +291,7 @@ export class Fork {
 
                     closure = () => {
                         node.stack_replace(ext, inner, b);
-                        inner.windows[idx] = b;
+                        node.stack_set(inner, idx, b);
                     };
                 }
             }
@@ -286,7 +305,7 @@ export class Fork {
                 const inner = this.left.inner;
                 if (Ecs.entity_eq(inner.window.entity, a.entity)) {
                     closure = () => {
-                        inner.window = b;
+                        node.window_set(inner, b);
                     };
                 } else {
                     check_right();
@@ -300,7 +319,7 @@ export class Fork {
                     const id = idx;
                     closure = () => {
                         node.stack_replace(ext, inner_s, b);
-                        inner_s.windows[id] = b;
+                        node.stack_set(inner_s, id, b);
                     };
                 } else {
                     check_right();
