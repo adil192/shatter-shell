@@ -8,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
+import type { NodeLeaf } from '../node.js';
 
 import { FocusPosition } from '../core/focus_position.js';
 import { monitorID, workspaceID } from '../core/ids.js';
@@ -66,6 +67,7 @@ export class GShatterWindow implements ShatterWindow {
     meta: Meta.Window;
     ext: Ext;
     stack: number | null = null;
+    leaf: NodeLeaf | null = null;
     grab: boolean = false;
     activate_after_move: boolean = false;
     ignore_detach: boolean = false;
