@@ -408,7 +408,7 @@ export class Fork {
 
             this.set_area(area.copy());
             this.measure(forest, ext, area, forest.on_record());
-            forest.arrange(ext, workspace, true);
+            forest.arrange(ext);
 
             for (const window of blocked) {
                 ext.size_signals_unblock(window);
