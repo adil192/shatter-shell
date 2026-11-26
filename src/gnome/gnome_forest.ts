@@ -100,9 +100,7 @@ export class GnomeForest {
             rect.height -= this.ext.sizes.gap_outer * 2;
         }
 
-        if (fork.left.inner.kind === NodeKind.WINDOW) {
-            fork.left.inner.window.smart_gapped = fork.smart_gapped;
-        }
+        if (fork.left.is_leaf() && !fork.left.inner.tabbed) fork.left.inner.active.smart_gapped = fork.smart_gapped;
 
         fork.area = fork.set_area(rect.copy());
         fork.length_left = Math.round(fork.prev_ratio * fork.length());
@@ -207,9 +205,7 @@ export class GnomeForest {
     destroy() {
         for (const [, [fent]] of this.forest.toplevel) {
             for (const node of this.forest.iter(fent)) {
-                if (node.inner.kind === NodeKind.WINDOW) {
-                    this.ext.restore_place(node.inner.window.entity);
-                } else if (node.inner.kind === NodeKind.STACK) {
+                if (node.is_leaf()) {
                     for (const window of node.inner.windows) {
                         this.ext.restore_place(window.entity);
                     }
@@ -267,34 +263,17 @@ export class GnomeForest {
         if (fork) {
             const cursor = lib.cursor_rect();
 
-            if (fork.left.inner.kind === NodeKind.WINDOW && fork.right && fork.right.inner.kind === NodeKind.WINDOW) {
-                if (fork.left.is_window(win.entity)) {
-                    const sibling = fork.right.inner.window;
-                    if (sibling.frame().contains_rect(cursor)) {
-                        if (swap) {
-                            const moved = fork.left.inner.window;
-                            node.window_set(fork.left.inner, sibling);
-                            node.window_set(fork.right.inner, moved);
+            const sibling = fork.sibling_of(win);
+            if (sibling && fork.right && sibling.frame().contains_rect(cursor)) {
+                if (swap) {
+                    const temp = fork.left;
+                    fork.left = fork.right;
+                    fork.right = temp;
 
-                            this.tile(fork, fork.area);
-                        }
-
-                        return true;
-                    }
-                } else if (fork.right.is_window(win.entity)) {
-                    const sibling = fork.left.inner.window;
-                    if (sibling.frame().contains_rect(cursor)) {
-                        if (swap) {
-                            const moved = fork.right.inner.window;
-                            node.window_set(fork.right.inner, sibling);
-                            node.window_set(fork.left.inner, moved);
-
-                            this.tile(fork, fork.area);
-                        }
-
-                        return true;
-                    }
+                    this.tile(fork, fork.area);
                 }
+
+                return true;
             }
         }
 
@@ -374,9 +353,8 @@ export class GnomeForest {
 
         // If it appears to not be attaching to anything, assume we are attaching to its sibling
         if (attach_to === null) {
-            if (fork.left.inner.kind === NodeKind.WINDOW && fork.right?.inner.kind === NodeKind.WINDOW) {
-                attach_to = fork.left.is_window(win.entity) ? fork.right.inner.window : fork.left.inner.window;
-            } else if (!windowless) {
+            attach_to = fork.sibling_of(win);
+            if (!attach_to && !windowless) {
                 this.tile(fork, fork.area);
             }
         }
@@ -532,7 +510,7 @@ export class GnomeForest {
             // If the stack contains 1 item, unstack it
             const stack = branch.inner;
             if (stack.windows.length === 1) {
-                this.forest.stacks.remove(stack.idx);
+                if (stack.idx !== null) this.forest.stacks.remove(stack.idx);
                 stack.destroy_tab_bar();
                 fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
                 return node.Node.window(win);
@@ -577,7 +555,7 @@ export class GnomeForest {
     }
 
     private new_stack(window: GShatterWindow): node.Node<node.NodeStack> {
-        const leaf = node.Node.stacked(window, 0);
+        const leaf = node.Node.window(window);
         leaf.inner.create_tab_bar(stack => {
             const bar = new StackTabBar(this.ext, stack);
             stack.idx = this.forest.stacks.insert(bar);
