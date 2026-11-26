@@ -43,10 +43,13 @@ export type ForkJson = {
  */
 export class Fork {
     entity: Entity;
-    left: Node;
-    right: Node | null;
+    private _left: Node;
+    private _right: Node | null;
+
+    parent: Fork | null = null;
+
     area: Mtk.Rectangle;
-    detached: boolean = false;
+    private _detached = false;
     on_primary_display: boolean;
     workspace: WorkspaceID;
     length_left: number;
@@ -75,8 +78,10 @@ export class Fork {
     ) {
         this.on_primary_display = global.display.get_primary_monitor() === monitor;
         this.area = area;
-        this.left = left;
-        this.right = right;
+        this._left = left;
+        this._right = right;
+        this.hold(left);
+        if (right) this.hold(right);
         this.workspace = workspace;
         this.length_left = orientation === Clutter.Orientation.HORIZONTAL ? this.area.width / 2 : this.area.height / 2;
         this.prev_length_left = this.length_left;
@@ -126,6 +131,59 @@ export class Fork {
         fork.smart_gapped = json.smart_gapped;
         fork.n_toggled = json.n_toggled;
         return fork;
+    }
+
+    get left(): Node {
+        return this._left;
+    }
+
+    set left(branch: Node) {
+        const previous = this._left;
+        this._left = branch;
+        this.replaced(previous, branch);
+    }
+
+    get right(): Node | null {
+        return this._right;
+    }
+
+    set right(branch: Node | null) {
+        const previous = this._right;
+        this._right = branch;
+        this.replaced(previous, branch);
+    }
+
+    get detached(): boolean {
+        return this._detached;
+    }
+
+    destroy() {
+        this._detached = true;
+        this.let_go(this._left);
+        if (this._right) this.let_go(this._right);
+    }
+
+    private replaced(previous: Node | null, branch: Node | null) {
+        if (branch) this.hold(branch);
+        if (previous && previous !== this._left && previous !== this._right) this.let_go(previous);
+    }
+
+    private hold(branch: Node) {
+        const inner = branch.inner;
+        if (inner.kind === NodeKind.FORK) {
+            inner.fork.parent = this;
+        } else {
+            inner.parent = this;
+        }
+    }
+
+    private let_go(branch: Node) {
+        const inner = branch.inner;
+        if (inner.kind === NodeKind.FORK) {
+            if (inner.fork.parent === this) inner.fork.parent = null;
+        } else if (inner.parent === this) {
+            inner.parent = null;
+        }
     }
 
     /** The calculated left area of this fork */
