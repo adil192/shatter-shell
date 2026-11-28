@@ -845,12 +845,10 @@ export class Ext extends Ecs.System<ExtEvent> {
             win.grab = false;
         }
 
-        if (null === win || !win.is_tilable()) {
-            this.unset_grab_op();
-            return;
+        if (win !== null && win.is_tilable()) {
+            this.on_grab_end_(win, op);
         }
 
-        this.on_grab_end_(win, op);
         this.unset_grab_op();
     }
 
@@ -1729,7 +1727,10 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         if (this.grab_op !== null) {
             const window = this.windows.get(this.grab_op.entity);
-            if (window) this.size_signals_unblock(window);
+            if (window) {
+                this.size_signals_unblock(window);
+                window.grab = false;
+            }
             this.grab_op = null;
         }
 
