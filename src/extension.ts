@@ -373,6 +373,7 @@ export class Ext extends Ecs.System<ExtEvent> {
             this.register(Events.window_event(win, WindowEventType.Workspace));
         });
         this.connect_meta(win, 'notify::main-monitor', () => {
+            if (win.grab) return; // Don't try to move window when user is dragging it
             this.register(Events.window_event(win, WindowEventType.Workspace));
         });
 
