@@ -26,9 +26,23 @@ export class GnomeAutoTiling {
         );
     }
 
-    /** Turns auto-tiling back on at startup if the setting says so */
+    /** Re-initializes auto-tiling after restoring from a saved state. */
     restore() {
-        if (this.settings.get_tile_by_default() && !this.ext.gnome_forest) this.ext.gnome_forest = this.create();
+        const { ext, settings } = this;
+        if (settings.get_tile_by_default()) {
+            if (ext.gnome_forest) {
+                settings.set_edge_tiling(false);
+                ext.gnome_forest.forest
+                    .connect_on_attach(ext.on_tile_attach.bind(ext))
+                    .connect_on_detach(ext.on_tile_detach.bind(ext));
+            } else {
+                this.on();
+            }
+        } else {
+            if (ext.gnome_forest) {
+                this.off();
+            }
+        }
     }
 
     /** Switches auto-tiling off if it's on, and on if it's off */
