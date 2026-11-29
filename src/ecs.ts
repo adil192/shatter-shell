@@ -1,4 +1,4 @@
-import { Executor } from './executor.js';
+import { GLibExecutor } from './executor.js';
 import { Tags } from './tags.js';
 
 /**
@@ -299,20 +299,18 @@ function swap_remove<T>(array: Array<T>, index: number): T | undefined {
  *
  * An executor must be provided for registering events onto.
  */
-export class System<T> extends World {
-    #executor: Executor<T>;
-
-    constructor(executor: Executor<T>) {
-        super();
-
-        this.#executor = executor;
-    }
+export abstract class System<Event> extends World {
+    readonly #executor = new GLibExecutor<Event>();
 
     /** Registers an event to be executed in the event loop */
-    register(event: T): void {
+    register(event: Event): void {
         this.#executor.wake(this, event);
     }
 
+    clear_events() {
+        this.#executor.clear();
+    }
+
     /** Executs an event on the system */
-    run(_event: T): void {}
+    abstract run(_event: Event): void;
 }

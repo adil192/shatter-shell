@@ -8,7 +8,6 @@ import * as movement from './core/movement.js';
 import { type EdgeSide, movement_is_valid } from './core/movement.js';
 import * as Ecs from './ecs.js';
 import * as Events from './events.js';
-import * as Executor from './executor.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
 import { Fork } from './fork.js';
@@ -190,7 +189,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         readonly extension: ShatterShellExtension,
         readonly conf: Config.Config,
     ) {
-        super(new Executor.GLibExecutor());
+        super();
         this.load_sizes();
         this.gnome_exceptions = new GnomeExceptions(conf, this);
     }
@@ -289,6 +288,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     destroy() {
+        this.clear_events();
         this.window_animations.stop_all();
         this.injections_remove();
         this.signals_remove();
