@@ -99,6 +99,10 @@ export class GShatterWindow implements ShatterWindow {
         this.update_border_rect();
 
         if (actor?.get_stage()) this.on_style_changed();
+
+        // Block animations for a short delay while the extension is first enabling
+        this.dont_animate_next_movement();
+        this.maybe_animate_next_movement();
     }
 
     /** Activates a window, and moves the mouse pointer. */
