@@ -296,8 +296,6 @@ function swap_remove<T>(array: Array<T>, index: number): T | undefined {
 
 /**
  * A system registers events, and handles their execution.
- *
- * An executor must be provided for registering events onto.
  */
 export abstract class System<Event> extends World {
     readonly #executor = new GLibExecutor<Event>();

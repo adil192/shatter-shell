@@ -23,7 +23,7 @@ const STYLESHEET_PATHS = {
     darkHc: stylesheet_path('dark-hc'),
 } as const;
 
-const STYLESHEETS = {
+const STYLESHEET_FILES = {
     light: Gio.File.new_for_path(STYLESHEET_PATHS.light),
     lightHc: Gio.File.new_for_path(STYLESHEET_PATHS.lightHc),
     dark: Gio.File.new_for_path(STYLESHEET_PATHS.dark),
@@ -36,7 +36,7 @@ const STYLESHEETS = {
  */
 export class GnomeTheme {
     /** The stylesheet that goes with GNOME's settings, as last read */
-    style: Style = Style.dark;
+    style: Style = Style.light;
 
     /**
      * @param defer Runs a function once the main loop is idle
@@ -72,29 +72,44 @@ export class GnomeTheme {
     inject() {
         try {
             const theme_context = St.ThemeContext.get_for_stage(global.stage);
+            const theme = theme_context.get_theme() as St.Theme | null;
 
-            const existing_theme = theme_context.get_theme() as St.Theme | null;
-
-            const shatter_stylesheet_path = STYLESHEET_PATHS[this.style];
-
-            if (existing_theme) {
-                /** Must unload stylesheets, or else the previously loaded
-                 * stylesheets will persist when {@link Main.loadTheme} is called. */
+            if (theme) {
                 for (const other of Object.values(Style)) {
-                    existing_theme.unload_stylesheet(STYLESHEETS[other]);
+                    theme.unload_stylesheet(STYLESHEET_FILES[other]);
                 }
-
-                // Merge theme update with shatter shell styling
-                existing_theme.load_stylesheet(STYLESHEETS[this.style]);
-
-                // Perform theme update
-                theme_context.set_theme(existing_theme);
+                theme.load_stylesheet(STYLESHEET_FILES[this.style]);
+                theme_context.set_theme(theme);
             } else {
-                // User does not have a theme loaded, so use shatter styling + default
-                Main.setThemeStylesheet(shatter_stylesheet_path);
+                Main.setThemeStylesheet(STYLESHEET_PATHS[this.style]);
                 Main.loadTheme();
             }
         } catch (e) {
+            // Catch file errors
+            Log.error(`failed to load stylesheet: ${e}`);
+        }
+    }
+
+    /** Removes the extension's stylesheet from the global theme context. */
+    unload() {
+        this.style = Style.light;
+
+        try {
+            const theme_context = St.ThemeContext.get_for_stage(global.stage);
+            const theme = theme_context.get_theme() as St.Theme | null;
+
+            if (theme) {
+                for (const other of Object.values(Style)) {
+                    theme.unload_stylesheet(STYLESHEET_FILES[other]);
+                }
+                theme_context.set_theme(theme);
+            } else {
+                // @ts-expect-error TODO: Allow null here in @girs/gnome-shell (see its jsdoc)
+                Main.setThemeStylesheet(null);
+                Main.loadTheme();
+            }
+        } catch (e) {
+            // Catch file errors
             Log.error(`failed to load stylesheet: ${e}`);
         }
     }
