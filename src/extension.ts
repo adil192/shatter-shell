@@ -279,6 +279,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         layoutManager.addChrome(this.overlay);
 
         this.keybindings.enable(this.keybindings.global).enable(this.keybindings.window_focus);
+
         if (this.settings.get_need_overrides_setup()) {
             const path = get_current_path() + '/shortcuts_dialog/main.js';
             GLib.spawn_command_line_async(`gjs --module "${path}" -- --need-overrides-setup`);
@@ -288,19 +289,24 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     destroy() {
-        this.clear_events();
-        this.window_animations.stop_all();
-        this.injections_remove();
-        this.signals_remove();
         this.exit_modes();
         this.destroy_all_borders();
 
-        layoutManager.removeChrome(this.overlay);
+        this.gnome_auto_tiling.off({ persist: false });
 
         this.keybindings.disable(this.keybindings.global).disable(this.keybindings.window_focus);
 
-        this.gnome_forest?.destroy();
-        this.gnome_forest = null;
+        layoutManager.removeChrome(this.overlay);
+        this.overlay.destroy();
+
+        this.signals_remove();
+        this.injections_remove();
+
+        this.gnome_theme.unload();
+
+        this.window_animations.stop_all();
+
+        this.clear_events();
     }
 
     // System interface
