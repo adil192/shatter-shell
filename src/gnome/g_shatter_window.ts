@@ -419,41 +419,38 @@ export class GShatterWindow implements ShatterWindow {
 
         this.restack();
         this.update_border_style();
-        if (this.ext.settings.get_active_hint()) {
-            const border = this.border;
+        if (!this.ext.settings.get_active_hint()) return;
 
-            const permitted = () => {
-                return (
-                    this.actor_exists()
-                    && this.ext.get_focused_window() == this
-                    && !this.meta.is_fullscreen()
-                    && (!this.is_single_max_screen() || this.is_snap_edge())
-                    && !this.meta.minimized
-                );
-            };
+        const permitted = () => {
+            return (
+                !this.destroying
+                && this.actor_exists()
+                && this.ext.get_focused_window() == this
+                && !this.meta.is_fullscreen()
+                && (!this.is_single_max_screen() || this.is_snap_edge())
+                && !this.meta.minimized
+            );
+        };
 
-            if (permitted()) {
-                if (this.meta.appears_focused) {
-                    border.show();
+        if (!permitted()) return;
+        if (!this.meta.appears_focused) return;
+        this.border.show();
 
-                    // Focus will be re-applied to fix windows moving across workspaces
-                    let applications = 0;
+        // Focus will be re-applied to fix windows moving across workspaces
+        let attempts = 0;
 
-                    // Ensure that the border is shown
-                    if (ACTIVE_HINT_SHOW_ID !== null) GLib.source_remove(ACTIVE_HINT_SHOW_ID);
-                    ACTIVE_HINT_SHOW_ID = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 600, () => {
-                        if ((applications > 4 && !this.same_workspace()) || !permitted()) {
-                            ACTIVE_HINT_SHOW_ID = null;
-                            return GLib.SOURCE_REMOVE;
-                        }
-
-                        applications += 1;
-                        border.show();
-                        return GLib.SOURCE_CONTINUE;
-                    });
-                }
+        // Ensure that the border is shown
+        if (ACTIVE_HINT_SHOW_ID !== null) GLib.source_remove(ACTIVE_HINT_SHOW_ID);
+        ACTIVE_HINT_SHOW_ID = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 600, () => {
+            if ((attempts > 4 && !this.same_workspace()) || !permitted() || this.border === null) {
+                ACTIVE_HINT_SHOW_ID = null;
+                return GLib.SOURCE_REMOVE;
             }
-        }
+
+            attempts += 1;
+            this.border.show();
+            return GLib.SOURCE_CONTINUE;
+        });
     }
 
     same_workspace() {
@@ -713,6 +710,13 @@ export class GShatterWindow implements ShatterWindow {
             }
             this.#animate_delay_on_destroy = undefined;
         }
+    }
+
+    static remove_timeouts() {
+        if (SCHEDULED_RESTACK !== null) GLib.source_remove(SCHEDULED_RESTACK);
+        SCHEDULED_RESTACK = null;
+        if (ACTIVE_HINT_SHOW_ID !== null) GLib.source_remove(ACTIVE_HINT_SHOW_ID);
+        ACTIVE_HINT_SHOW_ID = null;
     }
 }
 

@@ -874,6 +874,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         for (const win of this.windows.values()) {
             win.destroy_border();
         }
+        Window.GShatterWindow.remove_timeouts();
     }
 
     maximized_on_active_display(): boolean {
