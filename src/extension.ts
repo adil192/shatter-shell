@@ -217,9 +217,8 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
         const get_window_by_id = (meta_id: number) => all_windows.find(window => window.get_id() == meta_id);
 
+        const ext = new Ext(extension, config);
         try {
-            let ext = new Ext(extension, config);
-
             ext.unregister_storage(ext.ids);
             ext.ids = ext.register_storage(Ecs.Storage.fromJson(json.ids));
             ext.unregister_storage(ext.monitors);
@@ -262,8 +261,46 @@ export class Ext extends Ecs.System<ExtEvent> {
         } catch (error) {
             if (error instanceof Error) Log.debug(error.message);
             Log.debug('Failed to restore Ext state.');
+            ext.destroy();
             return undefined;
         }
+    }
+
+    initialize() {
+        this.register_fn(() => {
+            if (this.gnome_forest) this.snap_windows();
+        });
+
+        this.gnome_theme.pick_style();
+        this.register_fn(() => this.gnome_theme.inject());
+
+        this.injections_add();
+        this.signals_attach();
+
+        layoutManager.addChrome(this.overlay);
+
+        this.keybindings.enable(this.keybindings.global).enable(this.keybindings.window_focus);
+        if (this.settings.get_need_overrides_setup()) {
+            const path = get_current_path() + '/shortcuts_dialog/main.js';
+            GLib.spawn_command_line_async(`gjs --module "${path}" -- --need-overrides-setup`);
+        }
+
+        this.gnome_auto_tiling.restore();
+    }
+
+    destroy() {
+        this.window_animations.stop_all();
+        this.injections_remove();
+        this.signals_remove();
+        this.exit_modes();
+        this.destroy_all_borders();
+
+        layoutManager.removeChrome(this.overlay);
+
+        this.keybindings.disable(this.keybindings.global).disable(this.keybindings.window_focus);
+
+        this.gnome_forest?.destroy();
+        this.gnome_forest = null;
     }
 
     // System interface
@@ -2012,31 +2049,12 @@ export default class ShatterShellExtension extends Extension {
             this.ext = Ext.fromJson(json, this, config);
         }
         this.ext ??= new Ext(this, config);
-
         const ext = this.ext;
 
-        ext.register_fn(() => {
-            if (ext.gnome_forest) ext.snap_windows();
-        });
-
-        ext.gnome_theme.pick_style();
-        ext.register_fn(() => ext.gnome_theme.inject());
-
-        ext.injections_add();
-        ext.signals_attach();
-
-        layoutManager.addChrome(ext.overlay);
+        ext.initialize();
 
         this.indicator = new PanelSettings.Indicator(ext);
         panel.addToStatusArea('shatter-shell', this.indicator.button);
-
-        ext.keybindings.enable(ext.keybindings.global).enable(ext.keybindings.window_focus);
-        if (ext.settings.get_need_overrides_setup()) {
-            const path = get_current_path() + '/shortcuts_dialog/main.js';
-            GLib.spawn_command_line_async(`gjs --module "${path}" -- --need-overrides-setup`);
-        }
-
-        ext.gnome_auto_tiling.restore();
     }
 
     override disable() {
@@ -2060,19 +2078,7 @@ export default class ShatterShellExtension extends Extension {
                 ext.settings.ext.set_string('ext-saved-state', '');
             }
 
-            ext.window_animations.stop_all();
-            ext.injections_remove();
-            ext.signals_remove();
-            ext.exit_modes();
-            ext.destroy_all_borders();
-
-            layoutManager.removeChrome(ext.overlay);
-
-            ext.keybindings.disable(ext.keybindings.global).disable(ext.keybindings.window_focus);
-
-            ext.gnome_forest?.destroy();
-            ext.gnome_forest = null;
-
+            ext.destroy();
             this.ext = undefined;
         }
 
