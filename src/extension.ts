@@ -1355,19 +1355,6 @@ export class Ext extends Ecs.System<ExtEvent> {
             }),
         );
 
-        this.signals.connect_with(sessionMode, () =>
-            sessionMode.connect('updated', () => {
-                if (this.extension.indicator) {
-                    // TODO: Is this even needed?
-                    this.extension.indicator.button.visible = !sessionMode.isLocked;
-                }
-
-                if (sessionMode.isLocked) {
-                    this.exit_modes();
-                }
-            }),
-        );
-
         this.signals.connect_with(overview, () =>
             overview.connect('showing', () => {
                 this.register(Events.global(GlobalEvent.OverviewShown));
