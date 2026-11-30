@@ -1189,10 +1189,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         this.signals.connect_with(actor, () =>
             actor.connect('destroy', () => {
-                if (win.border) {
-                    win.border.destroy();
-                    win.border = null;
-                }
+                win.border?.destroy();
 
                 this.on_destroy(win.entity);
 

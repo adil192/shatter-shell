@@ -65,9 +65,7 @@ export class GShatterWindow implements ShatterWindow {
     // True if this window is currently smart-gapped
     smart_gapped: boolean = false;
 
-    border: St.Bin | null = new St.Bin({
-        style_class: 'shatter-shell-active-hint shatter-shell-border-normal',
-    });
+    border: St.Bin | null;
 
     prev_rect: Mtk.Rectangle | null = null;
 
@@ -78,25 +76,33 @@ export class GShatterWindow implements ShatterWindow {
     private border_size = 0;
 
     constructor(entity: Entity, window: Meta.Window, window_app: Shell.App, ext: Ext) {
-        this.window_app = window_app;
-
         this.entity = entity;
         this.meta = window;
+        this.window_app = window_app;
         this.ext = ext;
         this.visibility = new GVisibility(window);
 
         this.known_workspace = this.workspace_id();
 
+        const actor = this.meta.get_compositor_private<Meta.WindowActor | null>();
+
+        if (actor) {
+            this.border = new St.Bin({
+                style_class: 'shatter-shell-active-hint shatter-shell-border-normal',
+            });
+            actor.add_child(this.border);
+        } else {
+            this.border = null;
+        }
+
         this.bind_window_events();
         this.bind_hint_events();
 
-        if (this.border) global.window_group.add_child(this.border);
-
         this.hide_border();
         this.restack();
-        this.update_border_layout();
+        this.update_border_rect();
 
-        if (this.meta.get_compositor_private<Meta.WindowActor | null>()?.get_stage()) this.on_style_changed();
+        if (actor?.get_stage()) this.on_style_changed();
     }
 
     /** Activates a window, and moves the mouse pointer. */
@@ -133,8 +139,7 @@ export class GShatterWindow implements ShatterWindow {
         this.ext.window_signals
             .get_or(this.entity, () => [])
             .push(
-                this.meta.connect('size-changed', () => this.window_changed()),
-                this.meta.connect('position-changed', () => this.window_changed()),
+                this.meta.connect('size-changed', () => this.window_resized()),
                 this.meta.connect('workspace-changed', () => this.workspace_changed()),
                 this.meta.connect('raised', () => this.window_raised()),
 
@@ -149,17 +154,11 @@ export class GShatterWindow implements ShatterWindow {
         if (!this.border) return;
 
         const settings = this.ext.settings;
-        const change_id = settings.ext.connect('changed', (_, key) => {
-            if (this.border) {
-                if (key === 'hint-color-rgba') {
-                    this.update_hint_colors();
-                }
-            }
-            return false;
-        });
+        const changed_hint_color = settings.ext.connect('changed::hint-color-rgba', () => this.update_hint_colors());
 
         this.border.connect('destroy', () => {
-            settings.ext.disconnect(change_id);
+            settings.ext.disconnect(changed_hint_color);
+            this.border = null;
         });
         this.border.connect('style-changed', () => {
             this.on_style_changed();
@@ -323,7 +322,7 @@ export class GShatterWindow implements ShatterWindow {
 
             if (on_complete) this.ext.register_fn(on_complete);
             if (meta.appears_focused) {
-                this.update_border_layout();
+                this.update_border_rect();
                 this.ext.show_border_on_focused();
             } else {
                 this.hide_border();
@@ -432,7 +431,7 @@ export class GShatterWindow implements ShatterWindow {
      * @param updateState NORMAL, RAISED, WORKSPACE_CHANGED
      */
     restack(updateState: RESTACK_STATE = RESTACK_STATE.NORMAL) {
-        this.update_border_layout();
+        this.update_border_rect();
         if (this.meta.is_fullscreen() || (this.is_single_max_screen() && !this.is_snap_edge()) || this.meta.minimized) {
             this.hide_border();
         }
@@ -469,7 +468,7 @@ export class GShatterWindow implements ShatterWindow {
             const win_group = global.window_group;
 
             if (actor && border) {
-                this.update_border_layout();
+                this.update_border_rect();
                 // move the border above the window group first
                 win_group.set_child_above_sibling(border, null);
 
@@ -523,46 +522,33 @@ export class GShatterWindow implements ShatterWindow {
         if (b) b.hide();
     }
 
-    update_border_layout() {
-        const border = this.border;
-        if (!border) return;
+    private update_border_rect() {
+        if (!this.border) return;
 
         const frame = this.meta.get_frame_rect();
+        const client = this.meta.frame_rect_to_client_rect(frame);
 
-        const borderSize = this.is_max_screen() || this.is_snap_edge() ? 0 : this.border_size;
+        const border_rect = Mtk.Rectangle.new(frame.x - client.x, frame.y - client.y, frame.width, frame.height);
 
+        // Expand by border_size
+        const inset = this.is_max_screen() || this.is_snap_edge();
+        if (!inset) {
+            border_rect.x -= this.border_size;
+            border_rect.y -= this.border_size;
+            border_rect.width += this.border_size * 2;
+            border_rect.height += this.border_size * 2;
+        }
+
+        // Expand to enclose tab bar
         const stack = this.stack !== null ? this.ext.gnome_forest?.forest.stacks.get(this.stack) : null;
-
-        let x: number, y: number, width: number, height: number;
-        if (stack) {
-            // zero in max screen state
-            let stack_tab_height = !borderSize || this.grab ? 0 : stack.tab_height;
-
-            x = frame.x - borderSize;
-            y = frame.y - stack_tab_height - borderSize;
-            width = frame.width + 2 * borderSize;
-            height = frame.height + stack_tab_height + 2 * borderSize;
-        } else {
-            x = frame.x - borderSize;
-            y = frame.y - borderSize;
-            width = frame.width + 2 * borderSize;
-            height = frame.height + 2 * borderSize;
+        const expand_for_tabs = !inset && !this.grab;
+        if (stack && expand_for_tabs) {
+            border_rect.y -= stack.tab_height;
+            border_rect.height += stack.tab_height;
         }
 
-        // Limit to work area so that the border is always visible
-        const workspace = this.meta.get_workspace() as Meta.Workspace | null;
-        if (workspace) {
-            const screen = workspace.get_work_area_for_monitor(this.monitor_id());
-            const right = Math.min(x + width, screen.x + screen.width);
-            const bottom = Math.min(y + height, screen.y + screen.height);
-            x = Math.max(x, screen.x);
-            y = Math.max(y, screen.y);
-            width = Math.max(0, right - x);
-            height = Math.max(0, bottom - y);
-        }
-
-        border.set_position(x, y);
-        border.set_size(width, height);
+        this.border.set_position(border_rect.x, border_rect.y);
+        this.border.set_size(border_rect.width, border_rect.height);
     }
 
     update_border_style() {
@@ -596,8 +582,8 @@ export class GShatterWindow implements ShatterWindow {
         }
     }
 
-    private window_changed() {
-        this.update_border_layout();
+    private window_resized() {
+        this.update_border_rect();
         this.ext.show_border_on_focused();
     }
 
