@@ -52,7 +52,6 @@ export class GShatterWindow implements ShatterWindow {
     meta: Meta.Window;
     ext: Ext;
     stack: number | null = null;
-    known_workspace: WorkspaceID;
     grab: boolean = false;
     activate_after_move: boolean = false;
     ignore_detach: boolean = false;
@@ -81,8 +80,6 @@ export class GShatterWindow implements ShatterWindow {
         this.window_app = window_app;
         this.ext = ext;
         this.visibility = new GVisibility(window);
-
-        this.known_workspace = this.workspace_id();
 
         const actor = this.meta.get_compositor_private<Meta.WindowActor | null>();
 
