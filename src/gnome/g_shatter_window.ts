@@ -449,58 +449,30 @@ export class GShatterWindow implements ShatterWindow {
 
         let restacks = 0;
 
-        const action = () => {
+        if (SCHEDULED_RESTACK !== null) GLib.source_remove(SCHEDULED_RESTACK);
+        SCHEDULED_RESTACK = GLib.timeout_add(GLib.PRIORITY_LOW, restackSpeed, () => {
             const count = restacks;
             restacks += 1;
 
-            if (!this.actor_exists() && count === 0) return true;
-
-            if (count === 3) {
-                if (SCHEDULED_RESTACK !== null) GLib.source_remove(SCHEDULED_RESTACK);
-                SCHEDULED_RESTACK = null;
-            }
+            if (count === 0 && !this.actor_exists()) return GLib.SOURCE_CONTINUE;
 
             const border = this.border;
             const actor = this.meta.get_compositor_private<Meta.WindowActor | null>();
-            const win_group = global.window_group;
 
             if (actor && border) {
                 this.update_border_rect();
-                // move the border above the window group first
-                win_group.set_child_above_sibling(border, null);
 
-                if (this.always_top_windows.length > 0) {
-                    // honor the always-top windows
-                    for (const above_actor of this.always_top_windows) {
-                        if (actor != above_actor) {
-                            if (border.get_parent() === above_actor.get_parent()) {
-                                win_group.set_child_below_sibling(border, above_actor);
-                            }
-                        }
-                    }
-
-                    // Move the border above the current window actor
-                    if (border.get_parent() === actor.get_parent()) {
-                        win_group.set_child_above_sibling(border, actor);
-                    }
-                }
-
-                // Honor transient windows
-                for (const window of this.ext.windows.values()) {
-                    const parent = window.meta.get_transient_for();
-                    const window_actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
-                    if (!parent || !window_actor) continue;
-                    const parent_actor = parent.get_compositor_private<Meta.WindowActor | null>();
-                    if (!parent_actor && parent_actor !== actor) continue;
-                    win_group.set_child_below_sibling(border, window_actor);
-                }
+                // Raise border above the actual window surface
+                actor.set_child_above_sibling(border, null);
             }
 
-            return true;
-        };
-
-        if (SCHEDULED_RESTACK !== null) GLib.source_remove(SCHEDULED_RESTACK);
-        SCHEDULED_RESTACK = GLib.timeout_add(GLib.PRIORITY_LOW, restackSpeed, action);
+            if (count >= 3) {
+                SCHEDULED_RESTACK = null;
+                return GLib.SOURCE_REMOVE;
+            } else {
+                return GLib.SOURCE_CONTINUE;
+            }
+        });
     }
 
     get always_top_windows(): Meta.WindowActor[] {
