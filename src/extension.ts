@@ -14,8 +14,8 @@ import * as Executor from './executor.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
 import { Fork } from './fork.js';
+import * as Window from './gnome/g_shatter_window.js';
 import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
-import * as Window from './gnome/mutter_window.js';
 import * as GrabOp from './grab_op.js';
 import * as Keybindings from './keybindings.js';
 import * as Lib from './lib.js';
@@ -158,7 +158,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     snapped: Ecs.Storage<boolean> = this.register_storage();
 
     /** Primary storage for the window entities, containing the actual window */
-    windows: Ecs.Storage<Window.MutterWindow> = this.register_storage();
+    windows: Ecs.Storage<Window.GShatterWindow> = this.register_storage();
 
     /** Signals which have been registered for each window */
     window_signals: Ecs.Storage<Array<SignalID>> = this.register_storage();
@@ -321,7 +321,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         return monitorID(display.get_current_monitor());
     }
 
-    active_window_list(): Array<Window.MutterWindow> {
+    active_window_list(): Array<Window.GShatterWindow> {
         const workspace = wom.get_active_workspace();
         return this.tab_list(Meta.TabList.NORMAL_ALL, workspace);
     }
@@ -332,7 +332,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     /** Connects to a window signal and records it in {@link window_signals} and {@link tilable_window_signals}. */
-    connect_meta(win: Window.MutterWindow, signal: keyof Meta.Window.SignalSignatures, callback: () => void): number {
+    connect_meta(win: Window.GShatterWindow, signal: keyof Meta.Window.SignalSignatures, callback: () => void): number {
         const id = win.meta.connect(signal, () => {
             if (win.actor_exists()) callback();
         });
@@ -349,7 +349,7 @@ export class Ext extends Ecs.System<ExtEvent> {
      * See also {@link size_signals_block} and {@link size_signals_unblock}.
      */
     connect_size_signal(
-        win: Window.MutterWindow,
+        win: Window.GShatterWindow,
         signal: keyof Meta.Window.SignalSignatures,
         func: () => void,
     ): number {
@@ -358,7 +358,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         });
     }
 
-    connect_tilable_window_signals(win: Window.MutterWindow) {
+    connect_tilable_window_signals(win: Window.GShatterWindow) {
         const debounce_size_event = () => {
             const old = this.size_requests.get(win.meta) ?? 0;
             if (old) {
@@ -389,7 +389,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         });
     }
 
-    disconnect_tilable_window_signals(win: Window.MutterWindow) {
+    disconnect_tilable_window_signals(win: Window.GShatterWindow) {
         this.tilable_window_signals.take_with(win.entity, signals => {
             const window_signals = this.window_signals.get(win.entity);
 
@@ -457,7 +457,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.focus_selector.up(this, null)?.request_activate();
     }
 
-    get_focused_window(): Window.MutterWindow | null {
+    get_focused_window(): Window.GShatterWindow | null {
         const meta = display.get_focus_window() as Meta.Window | null;
         return meta ? this.get_window(meta) : null;
     }
@@ -499,7 +499,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     /** Fetches the window component from the entity associated with the metacity window metadata. */
-    private get_window(meta: Meta.Window): Window.MutterWindow | null {
+    private get_window(meta: Meta.Window): Window.GShatterWindow | null {
         const entity = this.window_entity(meta);
         return entity ? this.windows.get(entity) : null;
     }
@@ -533,7 +533,7 @@ export class Ext extends Ecs.System<ExtEvent> {
             this.exit_modes();
             this.restack();
 
-            const activate_window = (window: Window.MutterWindow) => {
+            const activate_window = (window: Window.GShatterWindow) => {
                 this.on_focused(window);
                 window.request_activate(true);
                 this.focus_history.restart_from(window.entity);
@@ -645,7 +645,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     /** Triggered when a window has been focused */
-    on_focused(win: Window.MutterWindow) {
+    on_focused(win: Window.GShatterWindow) {
         // Track history of focused windows, but do not permit duplicates.
         this.focus_history.focused(win.entity, this.active_workspace());
 
@@ -694,7 +694,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                 + `  class: "${win.meta.get_wm_class()}",\n`
                 + `  monitor: ${win.monitor_id()},\n`
                 + `  name: ${win.name()},\n`
-                + `  rect: ${geom.fmt(win.frame())},\n`
+                + `  frame: ${geom.fmt(win.frame())},\n`
                 + `  workspace: ${win.workspace_id()},\n`
                 + `  stack: ${win.stack},\n`;
 
@@ -781,7 +781,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     /** Unmaximize any maximized windows on the same workspace. */
-    unmaximize_workspace(win: Window.MutterWindow) {
+    unmaximize_workspace(win: Window.GShatterWindow) {
         if (this.gnome_forest) {
             if (!win.is_tilable()) {
                 return;
@@ -856,7 +856,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.unset_grab_op();
     }
 
-    on_grab_end_(win: Window.MutterWindow, op?: number) {
+    on_grab_end_(win: Window.GShatterWindow, op?: number) {
         this.moved_by_mouse = true;
         this.size_signals_unblock(win);
 
@@ -1050,7 +1050,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     /** Handle window maximization notifications */
-    on_maximize(win: Window.MutterWindow) {
+    on_maximize(win: Window.GShatterWindow) {
         if (win.is_maximized()) {
             // Raise maximized to top so stacks won't appear over them.
             const actor = win.meta.get_compositor_private<Meta.WindowActor | null>();
@@ -1076,7 +1076,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     /** Handle window minimization notifications */
-    on_minimize(win: Window.MutterWindow) {
+    on_minimize(win: Window.GShatterWindow) {
         if (this.get_focused_window() == win && this.settings.get_active_hint()) {
             if (win.meta.minimized) {
                 win.hide_border();
@@ -1142,7 +1142,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     /** Handles the event of a window moving from one monitor to another. */
     on_monitor_changed(
-        win: Window.MutterWindow,
+        win: Window.GShatterWindow,
         func: (exp_mon: MonitorID | null, act_mon: MonitorID, act_work: WorkspaceID) => void,
     ) {
         const actual_monitor = win.monitor_id();
@@ -1219,7 +1219,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     /** Called when a window changes workspace/monitor */
-    on_workspace_changed(win: Window.MutterWindow) {
+    on_workspace_changed(win: Window.GShatterWindow) {
         if (this.gnome_forest && !this.contains_tag(win.entity, Tags.Floating)) {
             const id = this.workspace_id(win);
             const prev_id = this.monitors.get(win.entity);
@@ -1486,7 +1486,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
                     const refocus_tiled_window = () => {
                         // Re-focus a window that was unfocused.
-                        let window: Window.MutterWindow | null = null;
+                        let window: Window.GShatterWindow | null = null;
                         for (const entity of this.focus_history.recent()) {
                             window = this.windows.get(entity);
                             if (window) break;
@@ -1668,11 +1668,11 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.gnome_tiling_mode.queue.stop();
     }
 
-    size_signals_block(win: Window.MutterWindow) {
+    size_signals_block(win: Window.GShatterWindow) {
         this.add_tag(win.entity, Tags.Blocked);
     }
 
-    size_signals_unblock(win: Window.MutterWindow) {
+    size_signals_unblock(win: Window.GShatterWindow) {
         this.delete_tag(win.entity, Tags.Blocked);
     }
 
@@ -1688,7 +1688,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.workspace_by_id(id)?.activate(global.get_current_time());
     }
 
-    private tab_list(tablist: Meta.TabList, workspace: Meta.Workspace | null): Array<Window.MutterWindow> {
+    private tab_list(tablist: Meta.TabList, workspace: Meta.Workspace | null): Array<Window.GShatterWindow> {
         const windows = display.get_tab_list(tablist, workspace);
 
         const matched = [];
@@ -1937,7 +1937,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         let entity = this.ids.find(comp => comp == id).next().value ?? undefined;
         if (entity) return entity;
 
-        // If not found, create a new entity with a MutterWindow component.
+        // If not found, create a new entity with a GShatterWindow component.
         const actor = meta.get_compositor_private<Meta.WindowActor | null>();
         if (!actor) return null;
 
@@ -1959,7 +1959,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.ids.insert(entity, id);
         this.names.insert(entity, name);
 
-        const win = new Window.MutterWindow(entity, meta, window_app, this);
+        const win = new Window.GShatterWindow(entity, meta, window_app, this);
         this.windows.insert(entity, win);
         this.monitors.insert(entity, [win.monitor_id(), win.workspace_id()]);
 
@@ -2006,7 +2006,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         return wom.get_workspace_by_index(id);
     }
 
-    workspace_id(window: Window.MutterWindow | null = null): MonitorWorkspaceID {
+    workspace_id(window: Window.GShatterWindow | null = null): MonitorWorkspaceID {
         const id: MonitorWorkspaceID = window
             ? [window.monitor_id(), window.workspace_id()]
             : [this.active_monitor(), this.active_workspace()];

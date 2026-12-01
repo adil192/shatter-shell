@@ -16,6 +16,7 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import { ShatterWindow } from '../core/shatter_window.js';
 import { Log } from '../log.js';
 import { DEFAULT_HINT_COLOR } from '../settings.js';
 
@@ -41,7 +42,11 @@ enum RESTACK_SPEED {
     NORMAL = 200,
 }
 
-export class MutterWindow {
+/**
+ * The implementation of {@link ShatterWindow} for GNOME.
+ * This is a wrapper around {@link Meta.Window}.
+ */
+export class GShatterWindow implements ShatterWindow {
     entity: Entity;
     meta: Meta.Window;
     ext: Ext;
@@ -325,7 +330,7 @@ export class MutterWindow {
         return this.meta.get_frame_rect();
     }
 
-    swap(other: MutterWindow): void {
+    swap(other: GShatterWindow): void {
         const ar = this.frame().copy();
         const br = other.frame().copy();
 

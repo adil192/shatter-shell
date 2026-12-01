@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 
-import type { MutterWindow } from './gnome/mutter_window.js';
+import type { GShatterWindow } from './gnome/g_shatter_window.js';
 
 import { Signals } from './core/signals.js';
 
@@ -34,7 +34,7 @@ export class WindowAnimationController {
      * The caller is responsible for checking {@link ExtensionSettings.get_animate_windows()}
      * to decide whether to call this function.
      */
-    start(window: MutterWindow, actor: Meta.WindowActor, movement: Mtk.Rectangle) {
+    start(window: GShatterWindow, actor: Meta.WindowActor, movement: Mtk.Rectangle) {
         const old_animation = this._popAnimation(actor);
         // Reuse the last clone if it exists, or create one later. Must be destroyed if we return early.
         let actor_clone = old_animation?.actor_clone;

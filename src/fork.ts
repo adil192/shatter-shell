@@ -7,7 +7,7 @@ import type { Forest } from './forest.js';
 import type { Node } from './node.js';
 
 import * as Ecs from './ecs.js';
-import { MutterWindow } from './gnome/mutter_window.js';
+import { GShatterWindow } from './gnome/g_shatter_window.js';
 import * as node from './node.js';
 import { TAB_HEIGHT_UNSCALED } from './stack.js';
 const { NodeKind } = node;
@@ -131,7 +131,7 @@ export class Fork {
     }
 
     /** Replaces the association of a window in a fork with another */
-    replace_window(ext: Ext, a: MutterWindow, b: MutterWindow): (() => void) | null {
+    replace_window(ext: Ext, a: GShatterWindow, b: GShatterWindow): (() => void) | null {
         let closure = null;
 
         const check_right = () => {

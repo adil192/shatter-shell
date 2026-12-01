@@ -17,9 +17,9 @@ import * as Lib from '../lib.js';
 import { Log } from '../log.js';
 import * as Node from '../node.js';
 import { Tags } from '../tags.js';
-import * as window from './mutter_window.js';
+import * as window from './g_shatter_window.js';
 const { monitorID } = Lib;
-const { MutterWindow } = window;
+const { GShatterWindow } = window;
 
 export enum Direction {
     Left,
@@ -169,7 +169,7 @@ export class GnomeTilingMode {
 
     unstack_from_fork(
         stack: NodeStack,
-        focused: window.MutterWindow,
+        focused: window.GShatterWindow,
         fork: Fork,
         left: Node.Node,
         right: Node.Node,
@@ -205,7 +205,7 @@ export class GnomeTilingMode {
         w: number,
         h: number,
         direction: Direction,
-        focus: () => window.MutterWindow | MonitorID | null,
+        focus: () => window.GShatterWindow | MonitorID | null,
     ) {
         if (!window) return;
         const win = this.ext.windows.get(window);
@@ -250,7 +250,7 @@ export class GnomeTilingMode {
 
     move_alongside_stack(
         [fork, branch, is_left]: [Fork, Node.Node<NodeStack>, boolean],
-        focused: window.MutterWindow,
+        focused: window.GShatterWindow,
         direction: Direction,
     ) {
         let new_fork: Fork | null = null;
@@ -325,7 +325,7 @@ export class GnomeTilingMode {
 
     move_from_stack(
         [fork, branch, is_left]: [Fork, Node.Node<NodeStack>, boolean],
-        focused: window.MutterWindow,
+        focused: window.GShatterWindow,
         direction: Direction,
         force_detach: boolean = false,
     ) {
@@ -480,7 +480,7 @@ export class GnomeTilingMode {
         }
     }
 
-    overlay_watch(window: window.MutterWindow) {
+    overlay_watch(window: window.GShatterWindow) {
         this.ext.register_fn(() => {
             this.ext.set_overlay(window.frame());
             window.request_activate(false);
@@ -540,12 +540,16 @@ export class GnomeTilingMode {
         );
     }
 
-    move_auto(focused: window.MutterWindow, move_to: window.MutterWindow | MonitorID, stack_from_left: boolean = true) {
-        let watching: window.MutterWindow | null = null;
+    move_auto(
+        focused: window.GShatterWindow,
+        move_to: window.GShatterWindow | MonitorID,
+        stack_from_left: boolean = true,
+    ) {
+        let watching: window.GShatterWindow | null = null;
 
         const gnome_forest = this.ext.gnome_forest;
         if (gnome_forest) {
-            if (move_to instanceof MutterWindow) {
+            if (move_to instanceof GShatterWindow) {
                 // Check if we are moving onto a stack, and if so, move into the stack.
                 const stack_info = gnome_forest.find_stack(move_to.entity);
                 if (stack_info) {
@@ -713,7 +717,7 @@ export class GnomeTilingMode {
         this.resizing_window = false;
     }
 
-    swap(selector: window.MutterWindow | null) {
+    swap(selector: window.GShatterWindow | null) {
         if (selector) {
             this.ext.set_overlay(selector.frame());
             this.swap_window = selector.entity;
@@ -845,7 +849,7 @@ export class GnomeTilingMode {
         }
     }
 
-    snap(win: window.MutterWindow) {
+    snap(win: window.GShatterWindow) {
         const mon_geom = this.ext.monitor_work_area(win.monitor_id());
         const rect = win.frame();
         const columns = Math.floor(mon_geom.width / this.ext.sizes.column_size);
@@ -858,7 +862,10 @@ export class GnomeTilingMode {
     }
 }
 
-function locate_monitor(win: window.MutterWindow, direction: Meta.DisplayDirection): [MonitorID, Mtk.Rectangle] | null {
+function locate_monitor(
+    win: window.GShatterWindow,
+    direction: Meta.DisplayDirection,
+): [MonitorID, Mtk.Rectangle] | null {
     if (!win.actor_exists()) return null;
 
     const from = win.monitor_id();
@@ -924,9 +931,9 @@ function monitor_rect(monitor: Mtk.Rectangle, columns: number, rows: number): Mt
 
 function move_window_or_monitor(
     ext: Ext,
-    method: (ext: Ext, window: window.MutterWindow | null) => window.MutterWindow | null,
+    method: (ext: Ext, window: window.GShatterWindow | null) => window.GShatterWindow | null,
     direction: Meta.DisplayDirection,
-): () => window.MutterWindow | MonitorID | null {
+): () => window.GShatterWindow | MonitorID | null {
     return () => {
         let next_window = method.call(ext.focus_selector, ext, null);
         next_window = next_window && next_window.actor_exists() ? next_window : null;
