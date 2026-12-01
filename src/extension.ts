@@ -78,6 +78,11 @@ type ExtJson = {
     gnome_forest: GnomeForestJson | undefined;
     tags: Array<Array<Tags>>;
     free_slots: number[];
+    displays: [primaryMonitor: MonitorID, monitors: Array<[monitorID: MonitorID, monitorInfo: MonitorInfoJson]>];
+};
+type MonitorInfoJson = {
+    area: utils.MtkRectangleJson;
+    ws: utils.MtkRectangleJson;
 };
 
 export class Ext extends Ecs.System<ExtEvent> {
@@ -205,6 +210,16 @@ export class Ext extends Ecs.System<ExtEvent> {
             entities: this.entities_,
             tags: this.tags_.map(tags => Array.from(tags)),
             free_slots: this.free_slots,
+            displays: [
+                this.displays[0],
+                Array.from(this.displays[1].entries()).map(([monitorID, monitorInfo]) => [
+                    monitorID,
+                    {
+                        area: utils.rectToJson(monitorInfo.area),
+                        ws: utils.rectToJson(monitorInfo.ws),
+                    },
+                ]),
+            ],
         };
     }
 
@@ -249,6 +264,19 @@ export class Ext extends Ecs.System<ExtEvent> {
             ext.entities_ = json.entities;
             ext.tags_ = json.tags.map(tags => new Set(tags));
             ext.free_slots = json.free_slots;
+
+            ext.displays = [
+                json.displays[0],
+                new Map(
+                    json.displays[1].map(([monitorID, { area, ws }]) => [
+                        monitorID,
+                        {
+                            area: utils.rectFromJson(area),
+                            ws: utils.rectFromJson(ws),
+                        },
+                    ]),
+                ),
+            ];
 
             for (const entity of dead_windows) {
                 ext.gnome_forest?.detach_window(entity);
