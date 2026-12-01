@@ -19,7 +19,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ShatterWindow } from '../core/shatter_window.js';
 import { Log } from '../log.js';
 import { DEFAULT_HINT_COLOR } from '../settings.js';
-import { GnomeVisibility } from './gnome_visibility.js';
+import { GVisibility } from './g_visibility.js';
 
 const wom = global.workspace_manager;
 
@@ -71,7 +71,7 @@ export class GShatterWindow implements ShatterWindow {
 
     prev_rect: Mtk.Rectangle | null = null;
 
-    readonly visibility: GnomeVisibility;
+    readonly visibility: GVisibility;
 
     window_app: Shell.App;
 
@@ -83,7 +83,7 @@ export class GShatterWindow implements ShatterWindow {
         this.entity = entity;
         this.meta = window;
         this.ext = ext;
-        this.visibility = new GnomeVisibility(window);
+        this.visibility = new GVisibility(window);
 
         this.known_workspace = this.workspace_id();
 

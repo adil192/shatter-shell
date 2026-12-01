@@ -4,15 +4,15 @@ import Meta from 'gi://Meta';
 const FADE_DURATION = 150;
 
 /** Shows, hides and fades a window's actor, with one set of rules for every caller */
-export class GnomeVisibility {
+export class GVisibility {
     constructor(private readonly meta: Meta.Window) {}
 
-    private actor(): Meta.WindowActor | null {
+    private get_actor(): Meta.WindowActor | null {
         return this.meta.get_compositor_private<Meta.WindowActor | null>();
     }
 
     fade_in() {
-        const actor = this.actor();
+        const actor = this.get_actor();
         if (!actor) return;
         if (actor.visible && actor.opacity >= 255) return;
 
@@ -27,8 +27,9 @@ export class GnomeVisibility {
     }
 
     fade_out() {
-        const actor = this.actor();
-        if (!actor?.visible) return;
+        const actor = this.get_actor();
+        if (!actor) return;
+        if (!actor.visible) return;
 
         actor.remove_all_transitions();
         actor.ease({
@@ -43,7 +44,7 @@ export class GnomeVisibility {
     }
 
     show_now() {
-        const actor = this.actor();
+        const actor = this.get_actor();
         if (!actor) return;
 
         actor.remove_all_transitions();
@@ -52,7 +53,7 @@ export class GnomeVisibility {
     }
 
     hide_now() {
-        const actor = this.actor();
+        const actor = this.get_actor();
         if (!actor) return;
 
         actor.remove_all_transitions();
@@ -61,11 +62,11 @@ export class GnomeVisibility {
     }
 
     restore_opacity() {
-        const actor = this.actor();
+        const actor = this.get_actor();
         if (actor) actor.opacity = 255;
     }
 
     stop_transitions() {
-        this.actor()?.remove_all_transitions();
+        this.get_actor()?.remove_all_transitions();
     }
 }
