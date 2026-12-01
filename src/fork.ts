@@ -411,7 +411,8 @@ function minimum_size(tiler: Forest, ext: Ext, branch: Node): [number, number] {
 }
 
 function window_minimum_size(ext: Ext, entity: Entity): [number, number] {
-    return ext.windows.get(entity)?.minimum_size() ?? [0, 0];
+    const window = ext.windows.get(entity);
+    return window?.minimum_size() ?? [0, 0];
 }
 
 /** Gets the stack's minimum size based on its windows and the tab bar. */
