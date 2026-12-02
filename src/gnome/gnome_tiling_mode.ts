@@ -9,6 +9,7 @@ import type { Ext } from '../extension.js';
 import type { NodeStack } from '../node.js';
 
 import * as geom from '../core/geom.js';
+import { monitorID } from '../core/ids.js';
 import * as exec from '../executor.js';
 import { Fork } from '../fork.js';
 // import * as Ecs from './ecs.js';
@@ -18,7 +19,6 @@ import { Log } from '../log.js';
 import * as Node from '../node.js';
 import { Tags } from '../tags.js';
 import * as window from './g_shatter_window.js';
-const { monitorID } = Lib;
 const { GShatterWindow } = window;
 
 export enum Direction {

@@ -1,13 +1,3 @@
-import type { Entity } from '../ecs.js';
-import type { Ext } from '../extension.js';
-
-import * as Events from '../events.js';
-import * as focus from '../focus.js';
-import * as lib from '../lib.js';
-import { Tags } from '../tags.js';
-import * as utils from '../utils.js';
-const { monitorID, workspaceID } = lib;
-
 import Cogl from 'gi://Cogl';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -16,9 +6,18 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import type { Entity } from '../ecs.js';
+import type { Ext } from '../extension.js';
+
+import { monitorID, workspaceID } from '../core/ids.js';
 import { ShatterWindow } from '../core/shatter_window.js';
+import * as Events from '../events.js';
+import * as focus from '../focus.js';
+import * as lib from '../lib.js';
 import { Log } from '../log.js';
 import { DEFAULT_HINT_COLOR } from '../settings.js';
+import { Tags } from '../tags.js';
+import * as utils from '../utils.js';
 import { GVisibility } from './g_visibility.js';
 
 const wom = global.workspace_manager;

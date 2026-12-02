@@ -48,6 +48,7 @@ import { ScreenShield } from 'resource:///org/gnome/shell/ui/screenShield.js';
 
 import { FocusHistory } from './core/focus_history.js';
 import * as geom from './core/geom.js';
+import { monitorID, workspaceID } from './core/ids.js';
 import { LayoutSizes } from './core/layout_sizes.js';
 import {
     type Migration as MonitorMigration,
@@ -66,7 +67,6 @@ import { Log } from './log.js';
 import { get_current_path } from './paths.js';
 import { Tags } from './tags.js';
 import { WindowAnimationController } from './window_animation_controller.js';
-const { monitorID, workspaceID } = Lib;
 
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
 
