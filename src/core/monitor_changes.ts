@@ -1,26 +1,24 @@
 /**
  * What happens to the tiling trees when monitors are added or removed.
- *
- * The monitor and workspace ids are generic, so that tests can use plain numbers.
  */
 
 import Mtk from 'gi://Mtk';
 
 /** A monitor's area, and the part of it that windows may use */
-export interface MonitorInfo {
+export type MonitorInfo = {
     area: Mtk.Rectangle;
     ws: Mtk.Rectangle;
-}
+};
 
 /** The part of a tiling tree that monitor changes need */
-export interface Tree<Monitor> {
-    monitor: Monitor;
-}
+type _Tree = {
+    monitor: MonitorID;
+};
 
 /** Where a tree should be after the monitors changed */
-export interface Migration<T extends Tree<Monitor>, Monitor> {
-    tree: T;
-    monitor: Monitor;
+export interface Migration<Tree extends _Tree> {
+    tree: Tree;
+    monitor: MonitorID;
     /** The part of `monitor` that windows may use */
     work_area: Mtk.Rectangle;
     /**
@@ -37,12 +35,12 @@ export interface Migration<T extends Tree<Monitor>, Monitor> {
  *
  * @param placements Each window's monitor before and after the change
  */
-export function monitor_changes<Monitor>(
-    placements: Iterable<[before: Monitor, now: Monitor]>,
-    old_primary: Monitor,
-    new_primary: Monitor,
-): Map<Monitor, Monitor> {
-    const changes = new Map<Monitor, Monitor>();
+export function monitor_changes(
+    placements: Iterable<[before: MonitorID, now: MonitorID]>,
+    old_primary: MonitorID,
+    new_primary: MonitorID,
+): Map<MonitorID, MonitorID> {
+    const changes = new Map<MonitorID, MonitorID>();
 
     for (const [before, now] of placements) {
         // When a monitor's windows ended up on different monitors, the last one wins
@@ -53,8 +51,8 @@ export function monitor_changes<Monitor>(
 }
 
 /** The monitors whose trees stay on them */
-export function unchanged_monitors<Monitor>(changes: Map<Monitor, Monitor>): Set<Monitor> {
-    const unchanged = new Set<Monitor>();
+export function unchanged_monitors(changes: Map<MonitorID, MonitorID>): Set<MonitorID> {
+    const unchanged = new Set<MonitorID>();
 
     for (const [before, now] of changes) {
         if (before === now) unchanged.add(now);
@@ -69,19 +67,19 @@ export function unchanged_monitors<Monitor>(changes: Map<Monitor, Monitor>): Set
  *
  * Trees whose monitor is gone and not replaced are left out.
  */
-export function plan_migrations<Monitor, T extends Tree<Monitor>>(
-    trees: Iterable<T>,
-    changes: Map<Monitor, Monitor>,
-    monitors: Map<Monitor, MonitorInfo>,
-): Array<Migration<T, Monitor>> {
-    const migrations: Array<Migration<T, Monitor>> = [];
+export function plan_migrations<Tree extends _Tree>(
+    trees: Iterable<Tree>,
+    changes: Map<MonitorID, MonitorID>,
+    monitors: Map<MonitorID, MonitorInfo>,
+): Array<Migration<Tree>> {
+    const migrations: Array<Migration<Tree>> = [];
 
     for (const tree of trees) {
         const before = tree.monitor;
         // Only one step: `changes` already says where the tree's windows are now
         const now = changes.get(before);
         const target = now === undefined ? undefined : monitors.get(now);
-        let migration: Migration<T, Monitor> | null = null;
+        let migration: Migration<Tree> | null = null;
 
         if (now !== undefined && target) {
             tree.monitor = now;
@@ -104,11 +102,11 @@ export function plan_migrations<Monitor, T extends Tree<Monitor>>(
  *
  * @param claimed Monitors whose workspace 0 is taken; updated by this call
  */
-export function workspace_on<Monitor, Workspace>(
-    monitor: Monitor,
-    claimed: Set<Monitor>,
-    unused_workspace: (monitor: Monitor) => Workspace,
-): Workspace | 0 {
+export function workspace_on(
+    monitor: MonitorID,
+    claimed: Set<MonitorID>,
+    unused_workspace: (monitor: MonitorID) => WorkspaceID,
+): WorkspaceID | 0 {
     if (claimed.has(monitor)) return unused_workspace(monitor);
 
     claimed.add(monitor);

@@ -1803,7 +1803,7 @@ export class Ext extends Ecs.System<ExtEvent> {
             }
         };
 
-        type Migration = MonitorMigration<Fork, MonitorID>;
+        type Migration = MonitorMigration<Fork>;
 
         const apply_migrations = (migrations: Migration[], claimed: Set<MonitorID>) => {
             if (!migrations.length) return;

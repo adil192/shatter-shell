@@ -1,1 +1,0 @@
-../../src/ambient.d.ts
