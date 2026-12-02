@@ -523,7 +523,10 @@ export class GShatterWindow implements ShatterWindow {
     update_border_style() {
         const { settings } = this.ext;
         const hint_color_rgba = settings.get_hint_color_rgba();
-        const radius_value = settings.get_active_hint_border_radius();
+        const is_gtk = this.meta.gtk_application_id !== null;
+        const radius_value = is_gtk
+            ? settings.get_active_hint_border_radius_gtk()
+            : settings.get_active_hint_border_radius_non_gtk();
         if (this.border) {
             this.border.set_style(`border-color: ${hint_color_rgba}; border-radius: ${radius_value}px;`);
         }

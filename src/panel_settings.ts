@@ -67,12 +67,13 @@ export class Indicator {
         this.border_radius = number_entry(
             _('Active border radius'),
             {
-                value: ext.settings.get_active_hint_border_radius(),
+                value: ext.settings.get_active_hint_border_radius_gtk(),
                 min: 0,
                 max: 30,
             },
             value => {
-                ext.settings.set_active_hint_border_radius(value);
+                ext.settings.set_active_hint_border_radius_gtk(value);
+                ext.settings.set_active_hint_border_radius_non_gtk(Math.ceil(value / 2));
             },
         );
 

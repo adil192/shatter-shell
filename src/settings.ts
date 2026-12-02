@@ -35,8 +35,13 @@ export class ExtensionSettings {
     get_active_hint() { return this.ext.get_boolean('active-hint'); }
     set_active_hint(value: boolean) { this.ext.set_boolean('active-hint', value); }
 
-    get_active_hint_border_radius() { return this.ext.get_uint('active-hint-border-radius'); }
-    set_active_hint_border_radius(value: number) { this.ext.set_uint('active-hint-border-radius', value); }
+    /** Border radius for active window hint, in pixels, for GTK windows. GTK windows are typically rounder. */
+    get_active_hint_border_radius_gtk() { return this.ext.get_uint('active-hint-border-radius'); }
+    set_active_hint_border_radius_gtk(value: number) { this.ext.set_uint('active-hint-border-radius', value); }
+
+    /** Border radius for active window hint, in pixels, for non-GTK windows. GTK windows are typically rounder. */
+    get_active_hint_border_radius_non_gtk() { return this.ext.get_uint('active-hint-border-radius-non-gtk'); }
+    set_active_hint_border_radius_non_gtk(value: number) { this.ext.set_uint('active-hint-border-radius-non-gtk', value); }
 
     get_stacking_with_mouse(): boolean { return this.ext.get_boolean('stacking-with-mouse'); }
     set_stacking_with_mouse(value: boolean) { this.ext.set_boolean('stacking-with-mouse', value); }
