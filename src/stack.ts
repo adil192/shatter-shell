@@ -580,7 +580,7 @@ export class Stack {
     /** Whether the stack is permitted to show on the active workspace. */
     permitted_to_show(): boolean {
         const active_workspace = global.workspace_manager.get_active_workspace_index();
-        return this.workspace == active_workspace;
+        return this.workspace == active_workspace || this.ext.should_ignore_workspace(this.monitor);
     }
 
     reset_visibility(permitted: boolean) {
