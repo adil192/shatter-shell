@@ -1,14 +1,8 @@
-/** A rectangle, such as an `Mtk.Rectangle` */
-export interface Rect {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-}
+import Mtk from 'gi://Mtk';
 
 /** Something with a frame, such as a `Meta.Window` */
 interface Framed {
-    get_frame_rect(): Rect;
+    get_frame_rect(): Mtk.Rectangle;
 }
 
 export enum Side {
@@ -19,39 +13,39 @@ export enum Side {
     CENTER,
 }
 
-export function xend(rect: Rect): number {
+export function xend(rect: Mtk.Rectangle): number {
     return rect.x + rect.width;
 }
 
-function xcenter(rect: Rect): number {
+function xcenter(rect: Mtk.Rectangle): number {
     return rect.x + rect.width / 2;
 }
 
-export function yend(rect: Rect): number {
+export function yend(rect: Mtk.Rectangle): number {
     return rect.y + rect.height;
 }
 
-function ycenter(rect: Rect): number {
+function ycenter(rect: Mtk.Rectangle): number {
     return rect.y + rect.height / 2;
 }
 
 /** `rect` as text, for logs */
-export function fmt(rect: Rect): string {
+export function fmt(rect: Mtk.Rectangle): string {
     return `Rect(${[rect.x, rect.y, rect.width, rect.height]})`;
 }
 
 /** Where `a` and `b` overlap, or null if they don't; rectangles that only touch don't overlap */
-export function intersection(a: Rect, b: Rect): Rect | null {
+export function intersection(a: Mtk.Rectangle, b: Mtk.Rectangle): Mtk.Rectangle | null {
     const x = Math.max(a.x, b.x);
     const y = Math.max(a.y, b.y);
     const width = Math.min(xend(a), xend(b)) - x;
     const height = Math.min(yend(a), yend(b)) - y;
 
-    return width > 0 && height > 0 ? { x, y, width, height } : null;
+    return width > 0 && height > 0 ? Mtk.Rectangle.new(x, y, width, height) : null;
 }
 
 /** Shrinks `rect` in place to the part of it inside `bounds`; leaves it alone if they don't overlap */
-export function clamp(rect: Rect, bounds: Rect) {
+export function clamp(rect: Mtk.Rectangle, bounds: Mtk.Rectangle) {
     const overlap = intersection(rect, bounds);
     if (!overlap) return;
 
@@ -62,7 +56,7 @@ export function clamp(rect: Rect, bounds: Rect) {
 }
 
 /** Adds each field of `delta` to `rect`, in place */
-export function add(rect: Rect, delta: Rect) {
+export function add(rect: Mtk.Rectangle, delta: Mtk.Rectangle) {
     rect.x += delta.x;
     rect.y += delta.y;
     rect.width += delta.width;
@@ -70,32 +64,32 @@ export function add(rect: Rect, delta: Rect) {
 }
 
 /** How much each field changes going from `from` to `to` */
-export function diff(from: Rect, to: Rect): Rect {
-    return {
+export function diff(from: Mtk.Rectangle, to: Mtk.Rectangle): Mtk.Rectangle {
+    return new Mtk.Rectangle({
         x: to.x - from.x,
         y: to.y - from.y,
         width: to.width - from.width,
         height: to.height - from.height,
-    };
+    });
 }
 
-function center(rect: Rect): [number, number] {
+function center(rect: Mtk.Rectangle): [number, number] {
     return [xcenter(rect), ycenter(rect)];
 }
 
-function north(rect: Rect): [number, number] {
+function north(rect: Mtk.Rectangle): [number, number] {
     return [xcenter(rect), rect.y];
 }
 
-function east(rect: Rect): [number, number] {
+function east(rect: Mtk.Rectangle): [number, number] {
     return [xend(rect), ycenter(rect)];
 }
 
-function south(rect: Rect): [number, number] {
+function south(rect: Mtk.Rectangle): [number, number] {
     return [xcenter(rect), yend(rect)];
 }
 
-function west(rect: Rect): [number, number] {
+function west(rect: Mtk.Rectangle): [number, number] {
     return [rect.x, ycenter(rect)];
 }
 
@@ -104,10 +98,10 @@ function distance([ax, ay]: [number, number], [bx, by]: [number, number]): numbe
 }
 
 function directional_distance(
-    a: Rect,
-    b: Rect,
-    fn_a: (rect: Rect) => [number, number],
-    fn_b: (rect: Rect) => [number, number],
+    a: Mtk.Rectangle,
+    b: Mtk.Rectangle,
+    fn_a: (rect: Mtk.Rectangle) => [number, number],
+    fn_b: (rect: Mtk.Rectangle) => [number, number],
 ) {
     return distance(fn_a(a), fn_b(b));
 }
@@ -135,7 +129,7 @@ export function leftward_distance(win_a: Framed, win_b: Framed) {
  */
 export function nearest_side(
     origin: [number, number],
-    rect: Rect,
+    rect: Mtk.Rectangle,
     stacking_with_mouse: boolean,
 ): { side: Side; distance: number } {
     const left = west(rect),
@@ -165,24 +159,24 @@ export function nearest_side(
 }
 
 /** The part of `area` that a window dropped at `side` of it would take: half of it, or all of it at the center */
-export function overlay_area(area: Rect, side: Side): Rect {
+export function overlay_area(area: Mtk.Rectangle, side: Side): Mtk.Rectangle {
     const { x, y, width, height } = area;
 
     switch (side) {
         case Side.LEFT:
-            return { x, y, width: width / 2, height };
+            return Mtk.Rectangle.new(x, y, width / 2, height);
         case Side.RIGHT:
-            return { x: x + width / 2, y, width: width / 2, height };
+            return Mtk.Rectangle.new(x + width / 2, y, width / 2, height);
         case Side.TOP:
-            return { x, y, width, height: height / 2 };
+            return Mtk.Rectangle.new(x, y, width, height / 2);
         case Side.BOTTOM:
-            return { x, y: y + height / 2, width, height: height / 2 };
+            return Mtk.Rectangle.new(x, y + height / 2, width, height / 2);
         case Side.CENTER:
-            return { x, y, width, height };
+            return Mtk.Rectangle.new(x, y, width, height);
     }
 }
 
-export function shortest_side(origin: [number, number], rect: Rect): number {
+export function shortest_side(origin: [number, number], rect: Mtk.Rectangle): number {
     let shortest = distance(origin, west(rect));
     shortest = Math.min(shortest, distance(origin, north(rect)));
     shortest = Math.min(shortest, distance(origin, east(rect)));

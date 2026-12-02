@@ -4,12 +4,12 @@
  * The monitor and workspace ids are generic, so that tests can use plain numbers.
  */
 
-import type { Rect } from './geom.js';
+import Mtk from 'gi://Mtk';
 
 /** A monitor's area, and the part of it that windows may use */
-export interface MonitorInfo<R extends Rect> {
-    area: R;
-    ws: R;
+export interface MonitorInfo {
+    area: Mtk.Rectangle;
+    ws: Mtk.Rectangle;
 }
 
 /** The part of a tiling tree that monitor changes need */
@@ -18,11 +18,11 @@ export interface Tree<Monitor> {
 }
 
 /** Where a tree should be after the monitors changed */
-export interface Migration<T extends Tree<Monitor>, Monitor, R extends Rect = Rect> {
+export interface Migration<T extends Tree<Monitor>, Monitor> {
     tree: T;
     monitor: Monitor;
     /** The part of `monitor` that windows may use */
-    work_area: R;
+    work_area: Mtk.Rectangle;
     /**
      * Whether the tree followed a monitor change and so needs a new workspace.
      * Can be true even if the monitor stayed the same.
@@ -69,19 +69,19 @@ export function unchanged_monitors<Monitor>(changes: Map<Monitor, Monitor>): Set
  *
  * Trees whose monitor is gone and not replaced are left out.
  */
-export function plan_migrations<Monitor, T extends Tree<Monitor>, R extends Rect>(
+export function plan_migrations<Monitor, T extends Tree<Monitor>>(
     trees: Iterable<T>,
     changes: Map<Monitor, Monitor>,
-    monitors: Map<Monitor, MonitorInfo<R>>,
-): Array<Migration<T, Monitor, R>> {
-    const migrations: Array<Migration<T, Monitor, R>> = [];
+    monitors: Map<Monitor, MonitorInfo>,
+): Array<Migration<T, Monitor>> {
+    const migrations: Array<Migration<T, Monitor>> = [];
 
     for (const tree of trees) {
         const before = tree.monitor;
         // Only one step: `changes` already says where the tree's windows are now
         const now = changes.get(before);
         const target = now === undefined ? undefined : monitors.get(now);
-        let migration: Migration<T, Monitor, R> | null = null;
+        let migration: Migration<T, Monitor> | null = null;
 
         if (now !== undefined && target) {
             tree.monitor = now;

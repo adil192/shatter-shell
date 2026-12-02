@@ -1,3 +1,4 @@
+import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
@@ -11,7 +12,6 @@ import {
     leftward_distance,
     nearest_side,
     overlay_area,
-    type Rect,
     rightward_distance,
     shortest_side,
     Side,
@@ -19,61 +19,62 @@ import {
 } from '../src/core/geom.js';
 
 /** A 100×100 square at (0, 0) */
-const square: Rect = { x: 0, y: 0, width: 100, height: 100 };
+const square = Mtk.Rectangle.new(0, 0, 100, 100);
 
-const framed = (rect: Rect) => ({ get_frame_rect: () => rect });
+const framed = (rect: Mtk.Rectangle) => ({ get_frame_rect: () => rect });
 
 describe('intersection', () => {
     test('is where the two rectangles overlap', () => {
-        const other: Rect = { x: 50, y: 60, width: 100, height: 100 };
-        assert.deepEqual(intersection(square, other), { x: 50, y: 60, width: 50, height: 40 });
-        assert.deepEqual(intersection(other, square), { x: 50, y: 60, width: 50, height: 40 });
+        const other = Mtk.Rectangle.new(50, 60, 100, 100);
+        const expected = Mtk.Rectangle.new(50, 60, 50, 40);
+        assert.deepEqual(intersection(square, other), expected);
+        assert.deepEqual(intersection(other, square), expected);
     });
 
     test('a rectangle inside the other is the whole of it', () => {
-        const inner: Rect = { x: 10, y: 20, width: 30, height: 40 };
+        const inner = Mtk.Rectangle.new(10, 20, 30, 40);
         assert.deepEqual(intersection(square, inner), inner);
     });
 
     test('rectangles that only touch, or are apart, do not overlap', () => {
-        assert.equal(intersection(square, { x: 100, y: 0, width: 50, height: 50 }), null);
-        assert.equal(intersection(square, { x: 0, y: 100, width: 50, height: 50 }), null);
-        assert.equal(intersection(square, { x: 200, y: 200, width: 50, height: 50 }), null);
+        assert.equal(intersection(square, Mtk.Rectangle.new(100, 0, 50, 50)), null);
+        assert.equal(intersection(square, Mtk.Rectangle.new(0, 100, 50, 50)), null);
+        assert.equal(intersection(square, Mtk.Rectangle.new(200, 200, 50, 50)), null);
     });
 });
 
 describe('clamp', () => {
     test('shrinks the rectangle to the part inside the bounds, in place', () => {
-        const rect: Rect = { x: -20, y: 50, width: 60, height: 80 };
+        const rect = Mtk.Rectangle.new(-20, 50, 60, 80);
         clamp(rect, square);
-        assert.deepEqual(rect, { x: 0, y: 50, width: 40, height: 50 });
+        assert.deepEqual(rect, Mtk.Rectangle.new(0, 50, 40, 50));
     });
 
     test('leaves the rectangle alone when it is outside the bounds', () => {
-        const rect: Rect = { x: 200, y: 200, width: 10, height: 10 };
+        const rect = Mtk.Rectangle.new(200, 200, 10, 10);
         clamp(rect, square);
-        assert.deepEqual(rect, { x: 200, y: 200, width: 10, height: 10 });
+        assert.deepEqual(rect, Mtk.Rectangle.new(200, 200, 10, 10));
     });
 });
 
 describe('add', () => {
     test('adds each field, in place', () => {
-        const rect: Rect = { x: 1, y: 2, width: 3, height: 4 };
-        add(rect, { x: 10, y: -20, width: 30, height: -4 });
-        assert.deepEqual(rect, { x: 11, y: -18, width: 33, height: 0 });
+        const rect = Mtk.Rectangle.new(1, 2, 3, 4);
+        add(rect, Mtk.Rectangle.new(10, -20, 30, -4));
+        assert.deepEqual(rect, Mtk.Rectangle.new(11, -18, 33, 0));
     });
 });
 
 describe('diff', () => {
     test('is how much each field changes from the first to the second', () => {
-        const from: Rect = { x: 1, y: 2, width: 3, height: 4 };
-        const to: Rect = { x: 11, y: -18, width: 33, height: 0 };
-        assert.deepEqual(diff(from, to), { x: 10, y: -20, width: 30, height: -4 });
+        const from = Mtk.Rectangle.new(1, 2, 3, 4);
+        const to = Mtk.Rectangle.new(11, -18, 33, 0);
+        assert.deepEqual(diff(from, to), Mtk.Rectangle.new(10, -20, 30, -4));
     });
 
     test('adding the difference to the first gives the second', () => {
-        const from: Rect = { x: 5, y: 6, width: 7, height: 8 };
-        const to: Rect = { x: 0, y: 10, width: 20, height: 3 };
+        const from = Mtk.Rectangle.new(5, 6, 7, 8);
+        const to = Mtk.Rectangle.new(0, 10, 20, 3);
         add(from, diff(from, to));
         assert.deepEqual(from, to);
     });
@@ -81,7 +82,7 @@ describe('diff', () => {
 
 describe('fmt', () => {
     test('lists the fields in order', () => {
-        assert.equal(fmt({ x: 1, y: 2, width: 3, height: 4 }), 'Rect(1,2,3,4)');
+        assert.equal(fmt(Mtk.Rectangle.new(1, 2, 3, 4)), 'Rect(1,2,3,4)');
     });
 });
 
@@ -110,13 +111,13 @@ describe('nearest_side', () => {
 });
 
 describe('overlay_area', () => {
-    const area: Rect = { x: 10, y: 20, width: 200, height: 100 };
+    const area = Mtk.Rectangle.new(10, 20, 200, 100);
 
     test('a side takes the half of the area on that side', () => {
-        assert.deepEqual(overlay_area(area, Side.LEFT), { x: 10, y: 20, width: 100, height: 100 });
-        assert.deepEqual(overlay_area(area, Side.RIGHT), { x: 110, y: 20, width: 100, height: 100 });
-        assert.deepEqual(overlay_area(area, Side.TOP), { x: 10, y: 20, width: 200, height: 50 });
-        assert.deepEqual(overlay_area(area, Side.BOTTOM), { x: 10, y: 70, width: 200, height: 50 });
+        assert.deepEqual(overlay_area(area, Side.LEFT), Mtk.Rectangle.new(10, 20, 100, 100));
+        assert.deepEqual(overlay_area(area, Side.RIGHT), Mtk.Rectangle.new(110, 20, 100, 100));
+        assert.deepEqual(overlay_area(area, Side.TOP), Mtk.Rectangle.new(10, 20, 200, 50));
+        assert.deepEqual(overlay_area(area, Side.BOTTOM), Mtk.Rectangle.new(10, 70, 200, 50));
     });
 
     test('the center takes all of it', () => {
@@ -136,10 +137,10 @@ describe('shortest_side', () => {
 });
 
 describe('directional distances', () => {
-    const above = framed({ x: 0, y: 0, width: 100, height: 100 });
-    const below = framed({ x: 0, y: 150, width: 100, height: 100 });
-    const left = framed({ x: 0, y: 0, width: 100, height: 100 });
-    const right = framed({ x: 130, y: 0, width: 100, height: 100 });
+    const above = framed(Mtk.Rectangle.new(0, 0, 100, 100));
+    const below = framed(Mtk.Rectangle.new(0, 150, 100, 100));
+    const left = framed(Mtk.Rectangle.new(0, 0, 100, 100));
+    const right = framed(Mtk.Rectangle.new(130, 0, 100, 100));
 
     test('upward: from the bottom of the first to the top of the second', () => {
         assert.equal(upward_distance(above, below), 50);

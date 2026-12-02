@@ -1,4 +1,6 @@
-import { type Rect, Side, xend, yend } from './geom.js';
+import Mtk from 'gi://Mtk';
+
+import { Side, xend, yend } from './geom.js';
 
 export enum Movement {
     NONE = 0,
@@ -12,7 +14,7 @@ export enum Movement {
 }
 
 /** Works out how a window's frame changed: which edge moved, and whether it grew or shrank */
-export function calculate(from: Rect, change: Rect): Movement {
+export function calculate(from: Mtk.Rectangle, change: Mtk.Rectangle): Movement {
     const xpos = from.x == change.x;
     const ypos = from.y == change.y;
 
@@ -69,8 +71,8 @@ function movement_to_side(movement: Movement): EdgeSide | null {
  */
 export function movement_is_valid(
     movement: Movement,
-    rect: Rect,
-    get_neighbour: (side: EdgeSide) => Rect | null,
+    rect: Mtk.Rectangle,
+    get_neighbour: (side: EdgeSide) => Mtk.Rectangle | null,
 ): boolean {
     if ((movement & Movement.SHRINK) === 0) return true;
 

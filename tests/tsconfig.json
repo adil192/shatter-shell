@@ -1,10 +1,18 @@
 {
     "extends": "../tsconfig.json",
     "compilerOptions": {
+        "target": "ES2023",
+        "strict": true,
         "rootDir": "..",
         "noEmit": true,
+        "forceConsistentCasingInFileNames": true,
+        "lib": ["ES2023"],
+        "types": ["node"],
+        "skipLibCheck": true,
+        "pretty": true,
         "composite": false,
-        "types": ["node"]
+        "moduleResolution": "NodeNext",
+        "module": "NodeNext"
     },
-    "include": ["*.test.ts"]
+    "include": ["*.test.ts", "polyfill/*.ts"]
 }

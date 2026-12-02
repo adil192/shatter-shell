@@ -95,9 +95,9 @@ export class Ext extends Ecs.System<ExtEvent> {
     displays_updating: SignalID | null = null;
 
     /** The known display configuration, for tracking monitor removals and changes */
-    displays: [primaryMonitor: MonitorID, monitors: Map<MonitorID, MonitorInfo<Mtk.Rectangle>>] = [
+    displays: [primaryMonitor: MonitorID, monitors: Map<MonitorID, MonitorInfo>] = [
         monitorID(global.display.get_primary_monitor()),
-        new Map<MonitorID, MonitorInfo<Mtk.Rectangle>>(),
+        new Map<MonitorID, MonitorInfo>(),
     ];
 
     /** The sizes in pixels that the layout uses: the gaps, the snap-to-grid cells, and the scale factor */
@@ -1342,7 +1342,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.timeouts.add(source);
     }
 
-    set_overlay(rect: geom.Rect) {
+    set_overlay(rect: Mtk.Rectangle) {
         this.overlay.x = rect.x;
         this.overlay.y = rect.y;
         this.overlay.width = rect.width;
@@ -1803,7 +1803,7 @@ export class Ext extends Ecs.System<ExtEvent> {
             }
         };
 
-        type Migration = MonitorMigration<Fork, MonitorID, Mtk.Rectangle>;
+        type Migration = MonitorMigration<Fork, MonitorID>;
 
         const apply_migrations = (migrations: Migration[], claimed: Set<MonitorID>) => {
             if (!migrations.length) return;
@@ -1850,7 +1850,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         const changes = monitor_changes(placements(this), old_primary, primary_display);
 
         // Fetch a new list of monitors
-        const updated = new Map<MonitorID, MonitorInfo<Mtk.Rectangle>>();
+        const updated = new Map<MonitorID, MonitorInfo>();
 
         for (const mon of layoutManager.monitors) {
             const area = new Mtk.Rectangle({ x: mon.x, y: mon.y, width: mon.width, height: mon.height });

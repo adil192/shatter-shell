@@ -534,7 +534,7 @@ export class GnomeTilingMode {
                 const before = crect.copy();
                 geom.clamp(crect, work_area);
                 const diff = geom.diff(before, crect);
-                geom.add(crect, { x: 0, y: 0, width: -diff.x, height: -diff.y });
+                geom.add(crect, Mtk.Rectangle.new(0, 0, -diff.x, -diff.y));
                 return false;
             },
         );

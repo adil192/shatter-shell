@@ -1,7 +1,6 @@
+import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-
-import type { Rect } from '../src/core/geom.js';
 
 import {
     lowest_unused_workspace,
@@ -12,8 +11,8 @@ import {
     workspace_on,
 } from '../src/core/monitor_changes.js';
 
-const rect = (x: number): Rect => ({ x, y: 0, width: 100, height: 100 });
-const info = (x: number): MonitorInfo<Rect> => ({ area: rect(x), ws: rect(x) });
+const rect = (x: number): Mtk.Rectangle => Mtk.Rectangle.new(x, 0, 100, 100);
+const info = (x: number): MonitorInfo => ({ area: rect(x), ws: rect(x) });
 
 describe('monitor_changes', () => {
     test("each window says where its monitor's trees go", () => {

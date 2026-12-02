@@ -93,4 +93,4 @@ test: node_modules/.package-lock.json
 # 	Type-check tests
 	npx tsc -p tests --noEmit 
 #   Run tests
-	npx tsx --test --test-reporter=dot 'tests/**/*.test.ts'
+	npx tsx --import ./tests/polyfill/loader.ts --test 'tests/**/*.test.ts'

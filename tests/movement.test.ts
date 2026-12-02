@@ -1,11 +1,13 @@
+import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { type Rect, Side } from '../src/core/geom.js';
+import { Side } from '../src/core/geom.js';
 import { calculate, Movement, movement_is_valid } from '../src/core/movement.js';
 
-const from: Rect = { x: 100, y: 100, width: 200, height: 200 };
-const changed = (change: Partial<Rect>): Rect => ({ ...from, ...change });
+const from = Mtk.Rectangle.new(100, 100, 200, 200);
+// oxlint-disable-next-line typescript/no-misused-spread
+const changed = (change: Partial<Mtk.Rectangle>): Mtk.Rectangle => new Mtk.Rectangle({ ...from, ...change });
 
 describe('calculate', () => {
     test('nothing changed', () => {
@@ -40,7 +42,7 @@ describe('calculate', () => {
 describe('movement_is_valid', () => {
     const none = () => null;
     /** A neighbour at `rect` on `side` only */
-    const only = (side: Side, rect: Rect) => (asked: Side) => (asked === side ? rect : null);
+    const only = (side: Side, rect: Mtk.Rectangle) => (asked: Side) => (asked === side ? rect : null);
 
     test('growing and moving are always valid', () => {
         assert.equal(movement_is_valid(Movement.GROW | Movement.DOWN, from, none), true);
@@ -56,25 +58,25 @@ describe('movement_is_valid', () => {
     });
 
     test('shrinking down: the neighbour above must end at or above the window', () => {
-        const above = (bottom: number) => only(Side.TOP, { x: 100, y: 0, width: 200, height: bottom });
+        const above = (bottom: number) => only(Side.TOP, Mtk.Rectangle.new(100, 0, 200, bottom));
         assert.equal(movement_is_valid(Movement.SHRINK | Movement.DOWN, from, above(100)), true);
         assert.equal(movement_is_valid(Movement.SHRINK | Movement.DOWN, from, above(120)), false);
     });
 
     test('shrinking up: the neighbour below must not end above the window', () => {
-        const below = (y: number, height: number) => only(Side.BOTTOM, { x: 100, y, width: 200, height });
+        const below = (y: number, height: number) => only(Side.BOTTOM, Mtk.Rectangle.new(100, y, 200, height));
         assert.equal(movement_is_valid(Movement.SHRINK | Movement.UP, from, below(300, 100)), true);
         assert.equal(movement_is_valid(Movement.SHRINK | Movement.UP, from, below(0, 50)), false);
     });
 
     test('shrinking left: the neighbour on the right must not end left of the window', () => {
-        const right = (x: number, width: number) => only(Side.RIGHT, { x, y: 100, width, height: 200 });
+        const right = (x: number, width: number) => only(Side.RIGHT, Mtk.Rectangle.new(x, 100, width, 200));
         assert.equal(movement_is_valid(Movement.SHRINK | Movement.LEFT, from, right(300, 100)), true);
         assert.equal(movement_is_valid(Movement.SHRINK | Movement.LEFT, from, right(0, 50)), false);
     });
 
     test('shrinking right: the neighbour on the left must end at or left of the window', () => {
-        const left = (width: number) => only(Side.LEFT, { x: 0, y: 100, width, height: 200 });
+        const left = (width: number) => only(Side.LEFT, Mtk.Rectangle.new(0, 100, width, 200));
         assert.equal(movement_is_valid(Movement.SHRINK | Movement.RIGHT, from, left(100)), true);
         assert.equal(movement_is_valid(Movement.SHRINK | Movement.RIGHT, from, left(120)), false);
     });
