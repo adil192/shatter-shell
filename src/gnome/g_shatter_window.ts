@@ -495,9 +495,9 @@ export class GShatterWindow implements ShatterWindow {
         if (!this.border) return;
 
         const frame = this.meta.get_frame_rect();
-        const client = this.meta.frame_rect_to_client_rect(frame);
+        const buffer = this.meta.get_buffer_rect();
 
-        const border_rect = Mtk.Rectangle.new(frame.x - client.x, frame.y - client.y, frame.width, frame.height);
+        const border_rect = Mtk.Rectangle.new(frame.x - buffer.x, frame.y - buffer.y, frame.width, frame.height);
 
         // Expand by border_size
         const inset = this.is_max_screen() || this.is_snap_edge();
