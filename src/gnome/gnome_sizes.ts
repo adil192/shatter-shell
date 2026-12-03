@@ -14,12 +14,9 @@ export class GnomeSizes {
     /** Connects to the settings and to the scale factor */
     attach(signals: Signals<GObject.Object | Misc.signals.EventEmitter>) {
         const settings = this.ext.settings.ext;
-        const on = (key: string, react: () => void) =>
-            signals.connect_with(settings, s => s.connect(`changed::${key}`, react));
-
-        on('gap-inner', () => this.on_gap_inner());
-        on('gap-outer', () => this.on_gap_outer());
-        on('smart-gaps', () => this.on_smart_gaps());
+        signals.connect_with(settings, () => settings.connect('changed::gap-inner', () => this.on_gap_inner()));
+        signals.connect_with(settings, () => settings.connect('changed::gap-outer', () => this.on_gap_outer()));
+        signals.connect_with(settings, () => settings.connect('changed::smart-gaps', () => this.on_smart_gaps()));
 
         signals.connect_with(St.ThemeContext.get_for_stage(global.stage), theme =>
             theme.connect('notify::scale-factor', () => this.on_scale()),
@@ -28,7 +25,8 @@ export class GnomeSizes {
 
     private on_gap_inner() {
         const { ext } = this;
-        if (ext.sizes.set_gap_inner(ext.settings.get_gap_inner()) === 0) return;
+        const change = ext.sizes.set_gap_inner(ext.settings.get_gap_inner());
+        if (change === 0) return;
 
         this.retile();
         Gio.Settings.sync();
