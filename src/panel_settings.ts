@@ -19,14 +19,10 @@ import { get_current_path } from './paths.js';
 export class Indicator {
     button;
 
-    /** Keeps the tiling toggle and the icon in step with whether auto-tiling is on */
-    private readonly tile_by_default_changed: number;
     private readonly settings: Gio.Settings;
 
     toggle_tiled;
     toggle_active;
-    /** Keeps the active hint toggle in step with the setting */
-    private readonly active_hint_changed: number;
     border_radius;
 
     entry_gaps;
@@ -51,19 +47,24 @@ export class Indicator {
 
         // Keep the toggle and icon consistent with settings
         this.settings = ext.settings.ext;
-        this.tile_by_default_changed = this.settings.connect('changed::tile-by-default', () => {
-            const auto_tiling_on = ext.settings.get_tile_by_default();
-            this.toggle_tiled.setToggleState(auto_tiling_on);
-            icon.gicon = auto_tiling_on ? auto_on_icon : auto_off_icon;
-        });
+        this.settings.connect_object(
+            'changed::tile-by-default',
+            () => {
+                const auto_tiling_on = ext.settings.get_tile_by_default();
+                this.toggle_tiled.setToggleState(auto_tiling_on);
+                icon.gicon = auto_tiling_on ? auto_on_icon : auto_off_icon;
+            },
+            this,
+        );
 
         this.toggle_active = toggle(_('Show active hint'), ext.settings.get_active_hint(), toggle => {
             ext.settings.set_active_hint(toggle.state);
         });
-
-        this.active_hint_changed = this.settings.connect('changed::active-hint', () => {
-            this.toggle_active.setToggleState(ext.settings.get_active_hint());
-        });
+        this.settings.connect_object(
+            'changed::active-hint',
+            () => this.toggle_active.setToggleState(ext.settings.get_active_hint()),
+            this,
+        );
 
         this.entry_gaps = number_entry(_('Gaps'), ext.settings.get_gap_inner(), value => {
             ext.settings.set_gap_inner(value);
@@ -101,8 +102,7 @@ export class Indicator {
     }
 
     destroy() {
-        this.settings.disconnect(this.tile_by_default_changed);
-        this.settings.disconnect(this.active_hint_changed);
+        this.settings.disconnect_object(this);
         this.button.destroy();
     }
 }
