@@ -106,7 +106,9 @@ function close_menu_after_300ms(ext: Ext, menu: PopupMenu) {
         ext.timeouts.delete(source);
         return GLib.SOURCE_REMOVE;
     });
-    menu.connect('destroy', () => ext.timeouts.delete(source));
+    menu.connect('destroy', () => {
+        if (ext.timeouts.delete(source)) GLib.source_remove(source);
+    });
     ext.timeouts.add(source);
 }
 
