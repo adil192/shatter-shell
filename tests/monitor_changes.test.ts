@@ -3,178 +3,210 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
-import {
-    lowest_unused_workspace,
-    type MonitorInfo,
-    monitor_changes,
-    plan_migrations,
-    unchanged_monitors,
-    workspace_on,
-} from '../src/core/monitor_changes.js';
+import { type MonitorInfo, match_monitors, plan_migrations, snapshot_monitors } from '../src/core/monitor_changes.js';
 
-const rect = (x: number): Mtk.Rectangle => Mtk.Rectangle.new(x, 0, 100, 100);
-const info = (x: number): MonitorInfo => ({ area: rect(x), ws: rect(x) });
+const rect = (x: number, width = 100): Mtk.Rectangle => Mtk.Rectangle.new(x, 0, width, 100);
+const info = (x: number, width = 100): MonitorInfo => ({ area: rect(x, width), ws: rect(x, width) });
 
-describe('monitor_changes', () => {
-    test("each window says where its monitor's trees go", () => {
-        const changes = monitor_changes(
-            [
-                [monitorID(1), monitorID(0)],
-                [monitorID(2), monitorID(2)],
-            ],
+describe('match_monitors', () => {
+    test('matches old monitor IDs to new IDs by geometry', () => {
+        const changes = match_monitors(
+            new Map([
+                [monitorID(0), info(0)],
+                [monitorID(1), info(100)],
+            ]),
+            new Map([
+                [monitorID(0), info(100)],
+                [monitorID(1), info(0)],
+            ]),
             monitorID(0),
-            monitorID(0),
+            monitorID(1),
         );
+
         assert.deepEqual(
             [...changes],
             [
+                [0, 1],
                 [1, 0],
-                [2, 2],
             ],
         );
     });
 
-    test('windows on the old primary follow the new primary', () => {
-        const changes = monitor_changes([[monitorID(0), monitorID(5)]], monitorID(0), monitorID(1));
-        assert.deepEqual([...changes], [[0, 1]]);
-    });
+    test('falls back to the same IDs for rearranged or resized displays', () => {
+        const changes = match_monitors(
+            new Map([
+                [monitorID(0), info(0)],
+                [monitorID(1), info(100)],
+            ]),
+            new Map([
+                [monitorID(0), info(-100)],
+                [monitorID(1), info(100, 200)],
+            ]),
+            monitorID(0),
+            monitorID(0),
+        );
 
-    test('the last window of a monitor wins', () => {
-        const changes = monitor_changes(
+        assert.deepEqual(
+            [...changes],
             [
-                [monitorID(2), monitorID(0)],
-                [monitorID(2), monitorID(1)],
+                [0, 0],
+                [1, 1],
             ],
+        );
+    });
+
+    test('maps disconnected monitors to the primary', () => {
+        const changes = match_monitors(
+            new Map([
+                [monitorID(0), info(0)],
+                [monitorID(1), info(100)],
+                [monitorID(2), info(200)],
+            ]),
+            new Map([[monitorID(0), info(0)]]),
             monitorID(0),
             monitorID(0),
         );
-        assert.deepEqual([...changes], [[2, 1]]);
+
+        assert.deepEqual(
+            [...changes],
+            [
+                [0, 0],
+                [1, 0],
+                [2, 0],
+            ],
+        );
+    });
+
+    test('sends an unmatched old primary to the new primary', () => {
+        const changes = match_monitors(
+            new Map([
+                [monitorID(0), info(0)],
+                [monitorID(1), info(100)],
+            ]),
+            new Map([
+                [monitorID(0), info(100)],
+                [monitorID(1), info(200)],
+            ]),
+            monitorID(0),
+            monitorID(1),
+        );
+
+        assert.equal(changes.get(monitorID(0)), monitorID(1));
+    });
+
+    test('prefers matching by geometry over mapping primary to primary', () => {
+        const changes = match_monitors(
+            new Map([
+                [monitorID(0), info(0)],
+                [monitorID(1), info(100)],
+            ]),
+            new Map([
+                [monitorID(0), info(0)],
+                [monitorID(1), info(100)],
+            ]),
+            // Primary monitor changed from 0 to 1.
+            monitorID(0),
+            monitorID(1),
+        );
+
+        // Monitor 0 stays as 0 despite primary monitor changing.
+        assert.equal(changes.get(monitorID(0)), monitorID(0));
     });
 });
 
-describe('unchanged_monitors', () => {
-    test('are the monitors that map to themselves', () => {
-        const changes = new Map([
-            [monitorID(0), monitorID(0)],
-            [monitorID(1), monitorID(0)],
-            [monitorID(2), monitorID(2)],
-        ]);
-        assert.deepEqual([...unchanged_monitors(changes)], [0, 2]);
+describe('snapshot_monitors', () => {
+    test('reserves surviving slots and snapshots movers before later changes', () => {
+        const trees = [
+            { name: 'moving-workspace-1', monitor: monitorID(1), workspace: workspaceID(1) },
+            { name: 'surviving-workspace-2', monitor: monitorID(0), workspace: workspaceID(2) },
+            { name: 'moving-workspace-0', monitor: monitorID(1), workspace: workspaceID(0) },
+            { name: 'surviving-workspace-0', monitor: monitorID(0), workspace: workspaceID(0) },
+            { name: 'moving-from-monitor-2', monitor: monitorID(2), workspace: workspaceID(0) },
+        ];
+        const work_area = rect(0);
+        const result = snapshot_monitors(
+            trees,
+            new Map([
+                [monitorID(0), monitorID(0)],
+                [monitorID(1), monitorID(0)],
+                [monitorID(2), monitorID(0)],
+            ]),
+            new Map([[monitorID(0), { area: rect(0), ws: work_area }]]),
+        );
+
+        assert.deepEqual([...result.occupied], [[monitorID(0), new Set([workspaceID(2), workspaceID(0)])]]);
+        assert.deepEqual(
+            result.movers
+                .get(monitorID(0))
+                ?.map(({ tree, monitor, workspace, order }) => [tree.name, monitor, workspace, order]),
+            [
+                ['moving-workspace-1', monitorID(1), workspaceID(1), 0],
+                ['moving-workspace-0', monitorID(1), workspaceID(0), 2],
+                ['moving-from-monitor-2', monitorID(2), workspaceID(0), 4],
+            ],
+        );
     });
 });
 
 describe('plan_migrations', () => {
-    test('a tree on a changed monitor moves to the new one', () => {
-        const tree = { monitor: monitorID(1) };
-        const migrations = plan_migrations(
-            [tree],
-            new Map([[monitorID(1), monitorID(0)]]),
-            new Map([[monitorID(0), info(0)]]),
+    test('uses the pre-delay snapshot to order movers and reserve surviving slots', () => {
+        const trees = [
+            { name: 'moving-workspace-1', monitor: monitorID(1), workspace: workspaceID(1) },
+            { name: 'surviving-workspace-2', monitor: monitorID(0), workspace: workspaceID(2) },
+            { name: 'moving-workspace-0', monitor: monitorID(1), workspace: workspaceID(0) },
+            { name: 'surviving-workspace-0', monitor: monitorID(0), workspace: workspaceID(0) },
+            { name: 'moving-from-monitor-2', monitor: monitorID(2), workspace: workspaceID(0) },
+        ];
+        const monitors = new Map([[monitorID(0), info(0)]]);
+        const snapshots = snapshot_monitors(
+            trees,
+            new Map([
+                [monitorID(0), monitorID(0)],
+                [monitorID(1), monitorID(0)],
+                [monitorID(2), monitorID(0)],
+            ]),
+            monitors,
         );
 
-        assert.deepEqual(migrations, [{ tree, monitor: 0, work_area: rect(0), moved: true }]);
-        assert.equal(tree.monitor, 0);
-    });
+        // Simulate live tree placement changing during the debounce interval.
+        for (const tree of trees) {
+            tree.monitor = monitorID(9);
+            tree.workspace = workspaceID(9);
+        }
 
-    test('a tree on a monitor that maps to itself counts as moved too', () => {
-        const tree = { monitor: monitorID(0) };
-        const migrations = plan_migrations(
-            [tree],
-            new Map([[monitorID(0), monitorID(0)]]),
-            new Map([[monitorID(0), info(0)]]),
-        );
-
-        assert.equal(migrations[0]?.moved, true);
-    });
-
-    test('a tree on a monitor without changes stays, if its monitor is known', () => {
-        const tree = { monitor: monitorID(2) };
-        const migrations = plan_migrations(
-            [tree],
-            new Map([[monitorID(1), monitorID(0)]]),
-            new Map([[monitorID(2), info(200)]]),
-        );
-
-        assert.deepEqual(migrations, [{ tree, monitor: 2, work_area: rect(200), moved: false }]);
-    });
-
-    test('a tree goes nowhere when the monitor it would go to is unknown', () => {
-        const tree = { monitor: monitorID(1) };
-        const migrations = plan_migrations(
-            [tree],
-            new Map([[monitorID(1), monitorID(3)]]),
-            new Map([[monitorID(0), info(0)]]),
-        );
-
-        assert.deepEqual(migrations, []);
-        assert.equal(tree.monitor, 1);
-    });
-
-    test('a tree follows only the change of the monitor it was on', () => {
-        // Monitor 0 is removed, so 1 and 2 become 0 and 1. The tree from 2 goes to 1, not on to 0.
-        const tree = { monitor: monitorID(2) };
-        const changes = new Map([
-            [monitorID(2), monitorID(1)],
-            [monitorID(1), monitorID(0)],
-        ]);
-        const monitors = new Map([
-            [monitorID(0), info(0)],
-            [monitorID(1), info(100)],
-        ]);
-
-        const migrations = plan_migrations([tree], changes, monitors);
-
-        assert.equal(tree.monitor, 1);
-        assert.deepEqual(migrations, [{ tree, monitor: 1, work_area: rect(100), moved: true }]);
-    });
-
-    test('the trees of two monitors that swapped swap too', () => {
-        const a = { monitor: monitorID(0) };
-        const b = { monitor: monitorID(1) };
-        const changes = new Map([
-            [monitorID(0), monitorID(1)],
-            [monitorID(1), monitorID(0)],
-        ]);
-        const monitors = new Map([
-            [monitorID(0), info(0)],
-            [monitorID(1), info(100)],
-        ]);
-
-        const migrations = plan_migrations([a, b], changes, monitors);
+        const result = plan_migrations(monitors, snapshots.occupied, snapshots.movers);
 
         assert.deepEqual(
-            migrations.map(step => step.monitor),
-            [1, 0],
+            result.migrations.map(({ tree, workspace }) => [tree.name, workspace]),
+            [
+                ['moving-workspace-0', 1],
+                ['moving-workspace-1', 3],
+                ['moving-from-monitor-2', 4],
+            ],
+        );
+        assert.deepEqual(result.conflicts, []);
+        assert.notEqual(result.migrations[0]?.work_area, result.migrations[1]?.work_area);
+        assert.deepEqual(
+            trees.map(tree => [tree.monitor, tree.workspace]),
+            trees.map(() => [9, 9]),
         );
     });
-});
 
-describe('workspace_on', () => {
-    const unused = () => workspaceID(7);
+    test('keeps only workspace zero on pinned monitors and reports collisions', () => {
+        const survivor = { monitor: monitorID(1), workspace: workspaceID(0) };
+        const mover = { monitor: monitorID(2), workspace: workspaceID(0) };
+        const monitors = new Map([[monitorID(1), info(100)]]);
+        const snapshots = snapshot_monitors(
+            [survivor, mover],
+            new Map([
+                [monitorID(1), monitorID(1)],
+                [monitorID(2), monitorID(1)],
+            ]),
+            monitors,
+        );
+        const result = plan_migrations(monitors, snapshots.occupied, snapshots.movers, () => true);
 
-    test('the first tree on a monitor gets its first workspace', () => {
-        const claimed = new Set<MonitorID>();
-        assert.equal(workspace_on(monitorID(0), claimed, unused), 0);
-        assert.deepEqual([...claimed], [0]);
-    });
-
-    test('later trees get an unused workspace', () => {
-        const claimed = new Set([monitorID(0)]);
-        assert.equal(workspace_on(monitorID(0), claimed, unused), 7);
-    });
-});
-
-describe('lowest_unused_workspace', () => {
-    test('is 0 when nothing is occupied', () => {
-        assert.equal(lowest_unused_workspace([]), 0);
-    });
-
-    test('is the first gap', () => {
-        assert.equal(lowest_unused_workspace([0, 1, 3]), 2);
-        assert.equal(lowest_unused_workspace([3, 1, 0, 1]), 2);
-    });
-
-    test('is after the last when there is no gap', () => {
-        assert.equal(lowest_unused_workspace([2, 0, 1]), 3);
+        assert.deepEqual(result.migrations, []);
+        assert.deepEqual(result.conflicts, [{ tree: mover, monitor: monitorID(1) }]);
     });
 });

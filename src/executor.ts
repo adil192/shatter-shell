@@ -50,7 +50,7 @@ export class GLibExecutor<Event> implements Executor<Event> {
  * An executor that polls iterable periodically.
  * Quits polling when the iterable is exhausted.
  */
-export class OnceExecutor<X, T extends Iterable<X, void>> {
+export class OnceExecutor<X, T extends Iterable<X, void> = X[]> {
     #iterable: T;
     #source: SignalID | null = null;
 
