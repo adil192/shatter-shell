@@ -49,13 +49,11 @@ import * as geom from './core/geom.js';
 import { monitorID, workspaceID } from './core/ids.js';
 import { LayoutSizes } from './core/layout_sizes.js';
 import {
-    type Migration as MonitorMigration,
+    type Migration as _Migration,
     type MonitorInfo,
-    lowest_unused_workspace,
-    monitor_changes,
+    match_monitors,
     plan_migrations,
-    unchanged_monitors,
-    workspace_on,
+    snapshot_monitors,
 } from './core/monitor_changes.js';
 import { Signals } from './core/signals.js';
 import { GnomeAutoTiling } from './gnome/gnome_auto_tiling.js';
@@ -66,6 +64,7 @@ import { get_current_path } from './paths.js';
 import { Tags } from './tags.js';
 import { WindowAnimationController } from './window_animation_controller.js';
 
+type Migration = _Migration<Fork>;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
 
 type ExtJson = {
@@ -111,6 +110,8 @@ export class Ext extends Ecs.System<ExtEvent> {
         new Map<MonitorID, MonitorInfo>(),
     ];
 
+    private migration_exec: exec.OnceExecutor<Migration> | null = null;
+
     /** The sizes in pixels that the layout uses: the gaps, the snap-to-grid cells, and the scale factor */
     readonly sizes = new LayoutSizes(St.ThemeContext.get_for_stage(global.stage).scale_factor);
 
@@ -125,7 +126,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     readonly gnome_sizes = new GnomeSizes(this);
 
     /** A display config update is triggered on a workspace addition */
-    ignore_display_update: boolean = false;
+    private ignore_display_update: boolean = false;
 
     /** Functions replaced in GNOME */
     private readonly injections = new InjectionManager();
@@ -557,32 +558,6 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.overlay.visible = false;
     }
 
-    find_unused_workspace(monitor: MonitorID): [WorkspaceID, Meta.Workspace | null] {
-        if (!this.gnome_forest) return [0, wom.get_workspace_by_index(0)];
-
-        // Workspaces used by the monitor's tiled windows that aren't being moved
-        const occupied: WorkspaceID[] = [];
-        for (const [entity] of this.gnome_forest.attached.iter()) {
-            if (!this.gnome_forest.attached.contains(entity)) continue;
-
-            const win = this.windows.get(entity);
-
-            if (win && !win.reassignment && win.monitor_id() === monitor) occupied.push(win.workspace_id());
-        }
-
-        let id = lowest_unused_workspace(occupied);
-
-        let new_work: Meta.Workspace | null;
-        if (id + 1 >= wom.get_n_workspaces()) {
-            id = wom.get_n_workspaces();
-            new_work = wom.append_new_workspace(true, global.get_current_time());
-        } else {
-            new_work = wom.get_workspace_by_index(id);
-        }
-
-        return [workspaceID(id), new_work];
-    }
-
     focus_left() {
         this.stack_select(
             (id, stack) => (id === 0 ? null : stack.tabs[id - 1]?.entity),
@@ -673,7 +648,18 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     monitor_work_area(monitor: MonitorID): Mtk.Rectangle {
-        return wom.get_active_workspace().get_work_area_for_monitor(monitor);
+        /**
+         * The available space for windows (e.g. excluding taskbars).
+         * This may be null during monitor changes.
+         */
+        const work_area = wom.get_active_workspace().get_work_area_for_monitor(monitor);
+        if (work_area) return work_area;
+
+        // If work area was unavailable, fallback to full monitor rect.
+        const geometry = display.get_monitor_geometry(monitor);
+        if (geometry) return geometry;
+
+        return Mtk.Rectangle.new_empty();
     }
 
     on_active_workspace_changed() {
@@ -1708,6 +1694,9 @@ export class Ext extends Ecs.System<ExtEvent> {
             this.displays_updating = null;
         }
 
+        this.migration_exec?.stop();
+        this.migration_exec = null;
+
         if (this.workareas_update !== null) {
             GLib.source_remove(this.workareas_update);
             this.workareas_update = null;
@@ -1822,11 +1811,8 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         if (!displays_ready() || !primary_display_ready(this)) {
             if (this.displays_updating !== null) return;
-            if (this.workareas_update !== null) {
-                GLib.source_remove(this.workareas_update);
-                this.workareas_update = null;
-            }
 
+            if (this.workareas_update !== null) GLib.source_remove(this.workareas_update);
             this.workareas_update = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
                 this.register_fn(() => {
                     this.update_display_configuration(workareas_only);
@@ -1839,6 +1825,12 @@ export class Ext extends Ecs.System<ExtEvent> {
             return;
         }
 
+        if (this.migration_exec !== null) {
+            this.migration_exec.stop();
+            this.migration_exec = null;
+            this.ignore_display_update = false;
+        }
+
         // Update every tree on each display with the new dimensions
         const update_tiling = () => {
             if (!this.gnome_forest) return;
@@ -1846,85 +1838,65 @@ export class Ext extends Ecs.System<ExtEvent> {
             for (const f of this.gnome_forest.forest.forks.values()) {
                 if (!f.is_toplevel) continue;
 
-                const area = this.monitor_work_area(f.monitor);
+                const monitor = this.displays[1].has(f.monitor) ? f.monitor : this.displays[0];
+                const area = this.monitor_work_area(monitor);
 
                 f.smart_gapped = false;
                 f.set_area(area.copy());
-                this.gnome_forest.update_toplevel(f, f.monitor, this.settings.get_smart_gaps());
+                this.gnome_forest.update_toplevel(f, monitor, this.settings.get_smart_gaps());
             }
         };
 
-        type Migration = MonitorMigration<Fork>;
+        const apply_migrations = (migrations: Migration[]) => {
+            this.migration_exec?.stop();
+            this.migration_exec = null;
+            const forest = this.gnome_forest?.forest;
 
-        const apply_migrations = (migrations: Migration[], claimed: Set<MonitorID>) => {
-            if (!migrations.length) return;
+            if (migrations.length === 0 || !forest) {
+                update_tiling();
+                return;
+            }
 
-            new exec.OnceExecutor<Migration, Migration[]>(migrations).start(
+            const runner = (this.migration_exec = new exec.OnceExecutor(migrations));
+            runner.start(
                 500,
-                ({ tree: fork, monitor, work_area, moved }) => {
-                    const workspace = moved
-                        ? workspace_on(monitor, claimed, monitor => this.find_unused_workspace(monitor)[0])
-                        : fork.workspace;
+                ({ tree: fork, monitor, workspace, work_area }) => {
+                    while (workspace >= wom.get_n_workspaces()) {
+                        wom.append_new_workspace(false, global.get_current_time());
+                    }
 
                     fork.migrate(this, forest, work_area, monitor, workspace);
-                    fork.set_ratio(fork.length() / 2);
 
-                    return true;
+                    return GLib.SOURCE_CONTINUE;
                 },
-                () => update_tiling(),
+                () => {
+                    if (this.migration_exec === runner) this.migration_exec = null;
+                    // Appending workspaces sets `ignore_display_update`, which
+                    // would otherwise swallow the `workareas-changed` that our
+                    // own workspace growth emits.
+                    this.ignore_display_update = false;
+                    update_tiling();
+                },
             );
         };
 
-        function mark_for_reassignment(ext: Ext, fork: Ecs.Entity) {
-            for (const win of forest.iter(fork)) {
-                if (win.inner.kind !== node.NodeKind.WINDOW) continue;
-
-                const entity = win.inner.entity;
-                const window = ext.windows.get(entity);
-                if (window) window.reassignment = true;
-            }
-        }
-
         const [old_primary, old_displays] = this.displays;
 
-        // Each window's monitor before and after the change
-        const placements = function* (ext: Ext): Generator<[MonitorID, MonitorID]> {
-            for (const [entity, w] of ext.windows.iter()) {
-                if (!w.actor_exists()) continue;
-
-                const placement = ext.monitors.get(entity);
-                if (placement) yield [placement[0], w.monitor_id()];
-            }
-        };
-
-        // Where each monitor's windows ended up
-        const changes = monitor_changes(placements(this), old_primary, primary_display);
-
         // Fetch a new list of monitors
-        const updated = new Map<MonitorID, MonitorInfo>();
+        const new_monitors = new Map<MonitorID, MonitorInfo>();
 
         for (const mon of layoutManager.monitors) {
             const area = new Mtk.Rectangle({ x: mon.x, y: mon.y, width: mon.width, height: mon.height });
             const ws = this.monitor_work_area(monitorID(mon.index));
 
-            updated.set(monitorID(mon.index), { area, ws });
+            new_monitors.set(monitorID(mon.index), { area, ws });
         }
 
-        const forest = this.gnome_forest.forest;
+        const changes = match_monitors(old_displays, new_monitors, old_primary, primary_display);
+        const trees = Array.from(this.gnome_forest.forest.forks.values()).filter(fork => fork.is_toplevel);
+        const { occupied, movers } = snapshot_monitors(trees, changes, new_monitors);
 
-        if (old_displays.size === updated.size) {
-            update_tiling();
-
-            this.displays = [primary_display, updated];
-
-            return;
-        }
-
-        this.displays = [primary_display, updated];
-
-        if (utils.map_eq(old_displays, updated)) {
-            return;
-        }
+        this.displays = [primary_display, new_monitors];
 
         if (this.displays_updating !== null) {
             GLib.source_remove(this.displays_updating);
@@ -1936,26 +1908,25 @@ export class Ext extends Ecs.System<ExtEvent> {
             this.workareas_update = null;
         }
 
+        if (movers.size === 0) {
+            update_tiling();
+            return;
+        }
+
         // Delay actions in case of temporary connection loss
+        if (this.displays_updating !== null) GLib.source_remove(this.displays_updating);
         this.displays_updating = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2000, () => {
-            (() => {
-                if (!this.gnome_forest) return;
+            const plan = plan_migrations(new_monitors, occupied, movers, monitor =>
+                this.should_ignore_workspace(monitor),
+            );
 
-                const toplevels = Array.from(forest.forks.values()).filter(f => f.is_toplevel);
-                const migrations = plan_migrations(toplevels, changes, this.displays[1]);
+            for (const conflict of plan.conflicts) {
+                Log.warn(`more than one tree wants workspace 0 on monitor ${conflict.monitor}; skipping`);
+            }
 
-                for (const migration of migrations) {
-                    if (migration.moved) migration.tree.workspace = 0;
-                    mark_for_reassignment(this, migration.tree.entity);
-                }
-
-                apply_migrations(migrations, unchanged_monitors(changes));
-
-                return;
-            })();
-
+            apply_migrations(plan.migrations);
             this.displays_updating = null;
-            return false;
+            return GLib.SOURCE_REMOVE;
         });
     }
 
