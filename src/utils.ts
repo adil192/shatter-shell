@@ -1,5 +1,6 @@
 import Cogl from 'gi://Cogl';
 import Gio from 'gi://Gio';
+import Mtk from 'gi://Mtk';
 
 import { Log } from './log.js';
 
@@ -80,4 +81,13 @@ export function map_eq<K, V>(map1: Map<K, V>, map2: Map<K, V>) {
     }
 
     return true;
+}
+
+export type MtkRectangleJson = [x: number, y: number, width: number, height: number];
+export function rectToJson(rect: Mtk.Rectangle): MtkRectangleJson {
+    return [rect.x, rect.y, rect.width, rect.height];
+}
+export function rectFromJson(json: MtkRectangleJson): Mtk.Rectangle {
+    if (json.length !== 4) throw Error('Invalid Mtk.Rectangle json');
+    return Mtk.Rectangle.new(json[0], json[1], json[2], json[3]);
 }

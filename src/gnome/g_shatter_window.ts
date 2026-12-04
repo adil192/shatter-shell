@@ -42,6 +42,22 @@ enum RESTACK_SPEED {
     NORMAL = 200,
 }
 
+export type GShatterWindowJson = {
+    entity: Entity;
+    grab: boolean;
+    activate_after_move: boolean;
+    ignore_detach: boolean;
+    was_attached_to: [Entity, number | boolean] | undefined;
+    reassignment: boolean;
+    smart_gapped: boolean;
+    prev_rect?: utils.MtkRectangleJson;
+
+    /** This is not serialized, but is provided from Ext.fromJson when deserializing. */
+    meta?: Meta.Window;
+    /** This is serialized in place of the real Meta.Window object. */
+    meta_id: number;
+};
+
 /**
  * The implementation of {@link ShatterWindow} for GNOME.
  * This is a wrapper around {@link Meta.Window}.
@@ -99,6 +115,37 @@ export class GShatterWindow implements ShatterWindow {
         this.update_border_rect();
 
         if (actor?.get_stage()) this.on_style_changed();
+
+        // Block animations for a short delay while the extension is first enabling
+        this.dont_animate_next_movement();
+        this.maybe_animate_next_movement();
+    }
+
+    toJson(): GShatterWindowJson {
+        return {
+            entity: this.entity,
+            grab: this.grab,
+            activate_after_move: this.activate_after_move,
+            ignore_detach: this.ignore_detach,
+            was_attached_to: this.was_attached_to,
+            reassignment: this.reassignment,
+            smart_gapped: this.smart_gapped,
+            prev_rect: this.prev_rect ? utils.rectToJson(this.prev_rect) : undefined,
+            meta_id: this.meta.get_id(),
+        };
+    }
+
+    static fromJson(ext: Ext, json: GShatterWindowJson): GShatterWindow {
+        const meta = json.meta!;
+        const win = new GShatterWindow(json.entity, meta, Shell.WindowTracker.get_default().get_window_app(meta), ext);
+        win.grab = json.grab;
+        win.activate_after_move = json.activate_after_move;
+        win.ignore_detach = json.ignore_detach;
+        win.was_attached_to = json.was_attached_to;
+        win.reassignment = json.reassignment;
+        win.smart_gapped = json.smart_gapped;
+        if (json.prev_rect) win.prev_rect = utils.rectFromJson(json.prev_rect);
+        return win;
     }
 
     /** Activates a window, and moves the mouse pointer. */
@@ -372,41 +419,38 @@ export class GShatterWindow implements ShatterWindow {
 
         this.restack();
         this.update_border_style();
-        if (this.ext.settings.get_active_hint()) {
-            const border = this.border;
+        if (!this.ext.settings.get_active_hint()) return;
 
-            const permitted = () => {
-                return (
-                    this.actor_exists()
-                    && this.ext.get_focused_window() == this
-                    && !this.meta.is_fullscreen()
-                    && (!this.is_single_max_screen() || this.is_snap_edge())
-                    && !this.meta.minimized
-                );
-            };
+        const permitted = () => {
+            return (
+                !this.destroying
+                && this.actor_exists()
+                && this.ext.get_focused_window() == this
+                && !this.meta.is_fullscreen()
+                && (!this.is_single_max_screen() || this.is_snap_edge())
+                && !this.meta.minimized
+            );
+        };
 
-            if (permitted()) {
-                if (this.meta.appears_focused) {
-                    border.show();
+        if (!permitted()) return;
+        if (!this.meta.appears_focused) return;
+        this.border.show();
 
-                    // Focus will be re-applied to fix windows moving across workspaces
-                    let applications = 0;
+        // Focus will be re-applied to fix windows moving across workspaces
+        let attempts = 0;
 
-                    // Ensure that the border is shown
-                    if (ACTIVE_HINT_SHOW_ID !== null) GLib.source_remove(ACTIVE_HINT_SHOW_ID);
-                    ACTIVE_HINT_SHOW_ID = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 600, () => {
-                        if ((applications > 4 && !this.same_workspace()) || !permitted()) {
-                            ACTIVE_HINT_SHOW_ID = null;
-                            return GLib.SOURCE_REMOVE;
-                        }
-
-                        applications += 1;
-                        border.show();
-                        return GLib.SOURCE_CONTINUE;
-                    });
-                }
+        // Ensure that the border is shown
+        if (ACTIVE_HINT_SHOW_ID !== null) GLib.source_remove(ACTIVE_HINT_SHOW_ID);
+        ACTIVE_HINT_SHOW_ID = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 600, () => {
+            if ((attempts > 4 && !this.same_workspace()) || !permitted() || this.border === null) {
+                ACTIVE_HINT_SHOW_ID = null;
+                return GLib.SOURCE_REMOVE;
             }
-        }
+
+            attempts += 1;
+            this.border.show();
+            return GLib.SOURCE_CONTINUE;
+        });
     }
 
     same_workspace() {
@@ -486,8 +530,12 @@ export class GShatterWindow implements ShatterWindow {
     }
 
     hide_border() {
-        const b = this.border;
-        if (b) b.hide();
+        this.border?.hide();
+    }
+
+    destroy_border() {
+        this.border?.destroy();
+        this.border = null;
     }
 
     private update_border_rect() {
@@ -662,6 +710,13 @@ export class GShatterWindow implements ShatterWindow {
             }
             this.#animate_delay_on_destroy = undefined;
         }
+    }
+
+    static remove_timeouts() {
+        if (SCHEDULED_RESTACK !== null) GLib.source_remove(SCHEDULED_RESTACK);
+        SCHEDULED_RESTACK = null;
+        if (ACTIVE_HINT_SHOW_ID !== null) GLib.source_remove(ACTIVE_HINT_SHOW_ID);
+        ACTIVE_HINT_SHOW_ID = null;
     }
 }
 

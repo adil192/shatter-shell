@@ -26,9 +26,23 @@ export class GnomeAutoTiling {
         );
     }
 
-    /** Turns auto-tiling back on at startup if the setting says so */
+    /** Re-initializes auto-tiling after restoring from a saved state. */
     restore() {
-        if (this.settings.get_tile_by_default() && !this.ext.gnome_forest) this.ext.gnome_forest = this.create();
+        const { ext, settings } = this;
+        if (settings.get_tile_by_default()) {
+            if (ext.gnome_forest) {
+                settings.set_edge_tiling(false);
+                ext.gnome_forest.forest
+                    .connect_on_attach(ext.on_tile_attach.bind(ext))
+                    .connect_on_detach(ext.on_tile_detach.bind(ext));
+            } else {
+                this.on();
+            }
+        } else {
+            if (ext.gnome_forest) {
+                this.off();
+            }
+        }
     }
 
     /** Switches auto-tiling off if it's on, and on if it's off */
@@ -40,17 +54,23 @@ export class GnomeAutoTiling {
         }
     }
 
-    /** Switches auto-tiling off and re-enables GNOME's edge tiling */
-    off() {
+    /**
+     * Switches auto-tiling off and re-enables GNOME's edge tiling.
+     *
+     * @param persist - Whether to set tile-by-default in settings
+     */
+    off({ persist }: { persist: boolean } = { persist: true }) {
         const { ext, settings } = this;
+
         settings.set_edge_tiling(true);
 
-        if (!ext.gnome_forest) return;
+        if (ext.gnome_forest) {
+            ext.unregister_storage(ext.gnome_forest.attached);
+            ext.gnome_forest.destroy();
+            ext.gnome_forest = null;
+        }
 
-        ext.unregister_storage(ext.gnome_forest.attached);
-        ext.gnome_forest.destroy();
-        ext.gnome_forest = null;
-        settings.set_tile_by_default(false);
+        if (persist) settings.set_tile_by_default(false);
 
         if (settings.get_active_hint()) {
             ext.show_border_on_focused();

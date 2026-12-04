@@ -284,5 +284,10 @@
                 or if the distro's package maintainer patches it out.
             </summary>
         </key>
+
+        <key type="s" name="ext-saved-state">
+            <default>''</default>
+            <summary>Temporary data needed to restore state after unlocking</summary>
+        </key>
     </schema>
 </schemalist>

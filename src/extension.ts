@@ -2,19 +2,17 @@ import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensi
 
 import type { Entity } from './ecs.js';
 import type { ExtEvent } from './events.js';
-import type { GnomeForest } from './gnome/gnome_forest.js';
-import type { Indicator } from './panel_settings.js';
 
 import * as Config from './config.js';
 import * as movement from './core/movement.js';
 import { type EdgeSide, movement_is_valid } from './core/movement.js';
 import * as Ecs from './ecs.js';
 import * as Events from './events.js';
-import * as Executor from './executor.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
 import { Fork } from './fork.js';
 import * as Window from './gnome/g_shatter_window.js';
+import { GnomeForest, type GnomeForestJson } from './gnome/gnome_forest.js';
 import { GnomeSizes } from './gnome/gnome_sizes.js';
 import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
 import * as GrabOp from './grab_op.js';
@@ -70,9 +68,24 @@ import { WindowAnimationController } from './window_animation_controller.js';
 
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
 
-export class Ext extends Ecs.System<ExtEvent> {
-    extension: ShatterShellExtension | null;
+type ExtJson = {
+    ids: Ecs.StorageStore<number>;
+    monitors: Ecs.StorageStore<MonitorWorkspaceID>;
+    names: Ecs.StorageStore<string>;
+    snapped: Ecs.StorageStore<boolean>;
+    entities: Entity[];
+    windows: Ecs.StorageStore<Window.GShatterWindowJson>;
+    gnome_forest: GnomeForestJson | undefined;
+    tags: Array<Array<Tags>>;
+    free_slots: number[];
+    displays: [primaryMonitor: MonitorID, monitors: Array<[monitorID: MonitorID, monitorInfo: MonitorInfoJson]>];
+};
+type MonitorInfoJson = {
+    area: utils.MtkRectangleJson;
+    ws: utils.MtkRectangleJson;
+};
 
+export class Ext extends Ecs.System<ExtEvent> {
     /** Mechanism for managing keybindings */
     keybindings: Keybindings.Keybindings = new Keybindings.Keybindings(this);
 
@@ -85,8 +98,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     overlay = new St.BoxLayout({ style_class: 'shatter-shell-overlay', visible: false });
 
     // State
-
-    readonly conf: Config.Config;
 
     /** Loads the extension's stylesheet that goes with GNOME's color scheme */
     readonly gnome_theme = new GnomeTheme(this.settings, func => this.register_fn(func));
@@ -127,8 +138,6 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     /** Initially set to true when the extension is initializing */
     init: boolean = true;
-
-    was_locked: boolean = false;
 
     /** Set when a window is being moved by the mouse */
     moved_by_mouse: boolean = false;
@@ -181,14 +190,151 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Calculates window placements when tiling and focus-switching */
     readonly gnome_tiling_mode = new GnomeTilingMode(this);
 
-    constructor(extension: ShatterShellExtension, conf: Config.Config) {
-        super(new Executor.GLibExecutor());
-        this.extension = extension;
-
-        this.load_settings();
-
-        this.conf = conf;
+    constructor(
+        readonly extension: ShatterShellExtension,
+        readonly conf: Config.Config,
+    ) {
+        super();
+        this.load_sizes();
         this.gnome_exceptions = new GnomeExceptions(conf, this);
+    }
+
+    toJson(): ExtJson {
+        return {
+            ids: this.ids.toJson(),
+            monitors: this.monitors.toJson(),
+            names: this.names.toJson(),
+            snapped: this.snapped.toJson(),
+            windows: this.windows.toJson(win => win.toJson()),
+            gnome_forest: this.gnome_forest?.toJson(),
+            entities: this.entities_,
+            tags: this.tags_.map(tags => Array.from(tags)),
+            free_slots: this.free_slots,
+            displays: [
+                this.displays[0],
+                Array.from(this.displays[1].entries()).map(([monitorID, monitorInfo]) => [
+                    monitorID,
+                    {
+                        area: utils.rectToJson(monitorInfo.area),
+                        ws: utils.rectToJson(monitorInfo.ws),
+                    },
+                ]),
+            ],
+        };
+    }
+
+    static fromJson(json: ExtJson, extension: ShatterShellExtension, config: Config.Config): Ext | undefined {
+        const all_windows: Meta.Window[] = [];
+        for (let i = 0; i < wom.get_n_workspaces(); ++i) {
+            const workspace = wom.get_workspace_by_index(i);
+            if (workspace) all_windows.push(...workspace.list_windows());
+        }
+        const get_window_by_id = (meta_id: number) => all_windows.find(window => window.get_id() == meta_id);
+
+        const ext = new Ext(extension, config);
+        try {
+            ext.unregister_storage(ext.ids);
+            ext.ids = ext.register_storage(Ecs.Storage.fromJson(json.ids));
+            ext.unregister_storage(ext.monitors);
+            ext.monitors = ext.register_storage(Ecs.Storage.fromJson(json.monitors));
+            ext.unregister_storage(ext.names);
+            ext.names = ext.register_storage(Ecs.Storage.fromJson(json.names));
+            ext.unregister_storage(ext.snapped);
+            ext.snapped = ext.register_storage(Ecs.Storage.fromJson(json.snapped));
+
+            const window_store = json.windows;
+            const dead_windows: Entity[] = [];
+            for (let i = 0; i < window_store.length; ++i) {
+                const slot = window_store[i];
+                if (!slot) continue;
+                const meta = get_window_by_id(slot[1].meta_id);
+                if (meta) {
+                    slot[1].meta = meta;
+                } else {
+                    // No matching window found, free this slot
+                    window_store[i] = null;
+                    dead_windows.push([i, slot[0]]);
+                }
+            }
+            ext.unregister_storage(ext.windows);
+            ext.windows = Ecs.Storage.fromJson(window_store, obj => Window.GShatterWindow.fromJson(ext, obj));
+
+            if (json.gnome_forest) ext.gnome_forest = GnomeForest.fromJson(ext, json.gnome_forest);
+
+            ext.entities_ = json.entities;
+            ext.tags_ = json.tags.map(tags => new Set(tags));
+            ext.free_slots = json.free_slots;
+
+            ext.displays = [
+                json.displays[0],
+                new Map(
+                    json.displays[1].map(([monitorID, { area, ws }]) => [
+                        monitorID,
+                        {
+                            area: utils.rectFromJson(area),
+                            ws: utils.rectFromJson(ws),
+                        },
+                    ]),
+                ),
+            ];
+
+            for (const entity of dead_windows) {
+                ext.gnome_forest?.detach_window(entity);
+                ext.delete_entity(entity);
+            }
+
+            Log.debug('Restored Ext state successfully');
+            return ext;
+        } catch (error) {
+            if (error instanceof Error) Log.debug(error.message);
+            Log.debug('Failed to restore Ext state.');
+            ext.destroy();
+            return undefined;
+        }
+    }
+
+    initialize() {
+        this.register_fn(() => {
+            if (this.gnome_forest) this.snap_windows();
+        });
+
+        this.gnome_theme.pick_style();
+        this.register_fn(() => this.gnome_theme.inject());
+
+        this.injections_add();
+        this.signals_attach();
+
+        layoutManager.addChrome(this.overlay);
+
+        this.keybindings.enable(this.keybindings.global).enable(this.keybindings.window_focus);
+
+        if (this.settings.get_need_overrides_setup()) {
+            const path = get_current_path() + '/shortcuts_dialog/main.js';
+            GLib.spawn_command_line_async(`gjs --module "${path}" -- --need-overrides-setup`);
+        }
+
+        this.gnome_auto_tiling.restore();
+    }
+
+    destroy() {
+        this.exit_modes();
+        this.destroy_all_borders();
+
+        this.gnome_auto_tiling.off({ persist: false });
+
+        this.keybindings.disable(this.keybindings.global).disable(this.keybindings.window_focus);
+
+        layoutManager.removeChrome(this.overlay);
+        this.overlay.destroy();
+
+        this.signals_remove();
+        this.injections_remove();
+
+        this.gnome_theme.unload();
+
+        this.window_animations.stop_all();
+
+        this.clear_events();
     }
 
     // System interface
@@ -519,7 +665,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.injections.clear();
     }
 
-    load_settings() {
+    private load_sizes() {
         this.sizes.set_gap_inner(this.settings.get_gap_inner());
         this.sizes.set_gap_outer(this.settings.get_gap_outer());
         this.sizes.set_column_size(this.settings.get_column_size());
@@ -585,6 +731,8 @@ export class Ext extends Ecs.System<ExtEvent> {
         const stack = window.stack;
 
         window.destroying = true;
+
+        window.destroy_border();
 
         // Disconnect all signals on this window
         this.window_signals.take_with(win, signals => {
@@ -659,7 +807,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         // Update the active tab in the stack.
         if (null !== this.gnome_forest && null !== win.stack) {
-            ext?.gnome_forest?.forest.stacks.get(win.stack)?.activate(win.entity);
+            this.gnome_forest?.forest.stacks.get(win.stack)?.activate(win.entity);
         }
 
         this.unmaximize_workspace(win);
@@ -723,7 +871,11 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     on_tile_detach(win: Entity) {
+        // Users can opt-out of restoring previous positions
         if (!this.settings.get_untile_reset_windows()) return;
+        // Extension gets temporarily disabled on lock screen, don't reset windows here.
+        if (sessionMode.isLocked) return;
+
         this.windows.with(win, window => {
             if (window.prev_rect && !window.ignore_detach) {
                 this.register(Events.window_move(this, window, window.prev_rect));
@@ -744,6 +896,13 @@ export class Ext extends Ecs.System<ExtEvent> {
         for (const win of this.windows.values()) {
             win.hide_border();
         }
+    }
+
+    destroy_all_borders() {
+        for (const win of this.windows.values()) {
+            win.destroy_border();
+        }
+        Window.GShatterWindow.remove_timeouts();
     }
 
     maximized_on_active_display(): boolean {
@@ -1121,10 +1280,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         this.signals.connect_with(actor, () =>
             actor.connect('destroy', () => {
-                win.border?.destroy();
-
                 this.on_destroy(win.entity);
-
                 this.signals.forget_source(actor);
             }),
         );
@@ -1358,18 +1514,6 @@ export class Ext extends Ecs.System<ExtEvent> {
             }),
         );
 
-        this.signals.connect_with(sessionMode, () =>
-            sessionMode.connect('updated', () => {
-                if (indicator) {
-                    indicator.button.visible = !sessionMode.isLocked;
-                }
-
-                if (sessionMode.isLocked) {
-                    this.exit_modes();
-                }
-            }),
-        );
-
         this.signals.connect_with(overview, () =>
             overview.connect('showing', () => {
                 this.register(Events.global(GlobalEvent.OverviewShown));
@@ -1520,10 +1664,6 @@ export class Ext extends Ecs.System<ExtEvent> {
                 this.focus_history.clear();
             }),
         );
-
-        // Modes
-
-        this.gnome_auto_tiling.restore();
 
         // Post-init
 
@@ -1908,88 +2048,77 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 }
 
-let ext: Ext | null = null;
-let indicator: Indicator | null = null;
-
 export default class ShatterShellExtension extends Extension {
-    // oxlint-disable-next-line typescript/no-misused-promises typescript/strict-void-return max-statements
+    declare _disabled: boolean;
+    declare ext?: Ext;
+    declare indicator?: PanelSettings.Indicator;
+
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
     override async enable() {
-        Log.settings = this.getSettings();
+        this._disabled = false;
+
+        const settings = this.getSettings();
+        Log.settings = settings;
         Log.info('enable');
 
-        if (!ext) {
-            const config = new Config.Config();
-            await config.reload();
+        const config = new Config.Config();
+        await config.reload();
 
-            ext = new Ext(this, config);
+        // If `disable` got called while awaiting config, exit early.
+        if (this._disabled) return;
 
-            ext.register_fn(() => {
-                if (ext?.gnome_forest) ext.snap_windows();
-            });
-        } else {
-            ext.extension = this;
+        let json: ExtJson | undefined;
+        try {
+            const json_string = settings.get_string('ext-saved-state');
+            if (json_string) {
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+                json = JSON.parse(json_string) as ExtJson;
+            }
+            settings.set_string('ext-saved-state', '');
+        } catch (error) {
+            if (error instanceof Error) Log.debug(error.message);
+            Log.debug('Failed to get saved state json from gsettings');
         }
 
-        ext.gnome_theme.pick_style();
-        ext.register_fn(() => ext!.gnome_theme.inject());
-
-        if (ext.was_locked) {
-            ext.was_locked = false;
-            return;
+        if (json) {
+            this.ext = Ext.fromJson(json, this, config);
         }
+        this.ext ??= new Ext(this, config);
+        const ext = this.ext;
 
-        ext.injections_add();
-        ext.signals_attach();
+        ext.initialize();
 
-        layoutManager.addChrome(ext.overlay);
-
-        if (!indicator) {
-            indicator = new PanelSettings.Indicator(ext);
-            panel.addToStatusArea('shatter-shell', indicator.button);
-        }
-
-        ext.keybindings.enable(ext.keybindings.global).enable(ext.keybindings.window_focus);
-        if (ext.settings.get_need_overrides_setup()) {
-            const path = get_current_path() + '/shortcuts_dialog/main.js';
-            GLib.spawn_command_line_async(`gjs --module "${path}" -- --need-overrides-setup`);
-        }
-
-        if (ext.settings.get_tile_by_default()) {
-            ext.gnome_auto_tiling.on();
-        }
+        this.indicator = new PanelSettings.Indicator(ext);
+        panel.addToStatusArea('shatter-shell', this.indicator.button);
     }
 
     override disable() {
+        this._disabled = true;
         Log.info('disable');
 
+        const ext = this.ext;
         if (ext) {
+            // Extensions get disabled on lock. Save state to restore when unlocked.
             if (sessionMode.isLocked) {
-                ext.was_locked = true;
-                return;
+                try {
+                    const json = JSON.stringify(ext.toJson());
+                    ext.settings.ext.set_string('ext-saved-state', json);
+                    Log.debug('Saved Ext state successfully');
+                } catch (error) {
+                    if (error instanceof Error) Log.debug(error.message);
+                    Log.debug('Failed to save Ext state');
+                    ext.settings.ext.set_string('ext-saved-state', '');
+                }
+            } else {
+                ext.settings.ext.set_string('ext-saved-state', '');
             }
 
-            ext.window_animations.stop_all();
-            ext.injections_remove();
-            ext.signals_remove();
-            ext.exit_modes();
-            ext.hide_all_borders();
-
-            layoutManager.removeChrome(ext.overlay);
-
-            ext.keybindings.disable(ext.keybindings.global).disable(ext.keybindings.window_focus);
-
-            if (ext.gnome_forest) {
-                ext.gnome_forest.destroy();
-                ext.gnome_forest = null;
-            }
-
-            ext.extension = null;
+            ext.destroy();
+            this.ext = undefined;
         }
 
-        if (indicator) {
-            indicator.destroy();
-            indicator = null;
-        }
+        this.indicator?.destroy();
+        this.indicator = undefined;
 
         Log.settings = null;
     }

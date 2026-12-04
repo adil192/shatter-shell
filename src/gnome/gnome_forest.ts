@@ -3,12 +3,12 @@ import Mtk from 'gi://Mtk';
 
 import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
-import type { Forest, MoveBy, MoveByCursor } from '../forest.js';
 import type { Fork } from '../fork.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
 import * as geom from '../core/geom.js';
 import * as ecs from '../ecs.js';
+import { Forest, type ForestJson, type MoveBy, type MoveByCursor } from '../forest.js';
 import * as lib from '../lib.js';
 import * as node from '../node.js';
 import { Result, Ok, Err } from '../result.js';
@@ -18,6 +18,11 @@ import * as tiling from './gnome_tiling_mode.js';
 const { NodeKind } = node;
 import { Log } from '../log.js';
 import { Tags } from '../tags.js';
+
+export type GnomeForestJson = {
+    forest: ForestJson;
+    attached: ecs.StorageStore<Entity>;
+};
 
 /** The GNOME side of the Forest: tiles windows into its trees and lays them out, while auto-tiling is on */
 export class GnomeForest {
@@ -31,6 +36,19 @@ export class GnomeForest {
     ) {
         this.forest = forest;
         this.attached = attached;
+    }
+
+    toJson(): GnomeForestJson {
+        return {
+            forest: this.forest.toJson(),
+            attached: this.attached.toJson(),
+        };
+    }
+
+    static fromJson(ext: Ext, json: GnomeForestJson): GnomeForest {
+        const forest = Forest.fromJson(ext, json.forest);
+        const attached = ext.register_storage(ecs.Storage.fromJson(json.attached));
+        return new GnomeForest(ext, forest, attached);
     }
 
     /** Swap window associations in the auto-tiler

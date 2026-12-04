@@ -1,10 +1,12 @@
 /** The extension's stylesheets, one for each of GNOME's color schemes */
 export enum Style {
+    /** Light mode (the default) */
     light = 'light',
-    /** Light with high contrast */
+    /** Light mode with high contrast */
     lightHc = 'lightHc',
+    /** Dark mode */
     dark = 'dark',
-    /** Dark with high contrast */
+    /** Dark mode with high contrast */
     darkHc = 'darkHc',
 }
 
