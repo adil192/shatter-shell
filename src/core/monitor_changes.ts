@@ -115,6 +115,11 @@ export function snapshot_monitors<Tree extends _Tree>(
     changes: Map<MonitorID, MonitorID>,
     monitors: Map<MonitorID, MonitorInfo>,
     primary: MonitorID,
+    /**
+     * `workspaces-only-on-primary` pins every non-primary monitor to workspace 0,
+     * so only one tree can legitimately live there.
+     */
+    is_pinned: (monitor: MonitorID) => boolean = () => false,
 ): {
     occupied: Map<MonitorID, Set<WorkspaceID>>;
     movers: Map<MonitorID, TreeSnapshot<Tree>[]>;
@@ -133,8 +138,15 @@ export function snapshot_monitors<Tree extends _Tree>(
     for (const snapshot of snapshots) {
         let target = changes.get(snapshot.monitor) ?? snapshot.monitor;
         if (target === undefined || !monitors.has(target)) {
-           // This should not happen, but just map to the primary monitor.
-           target = primary;
+            // This should not happen, but just map to the primary monitor.
+            target = primary;
+        }
+        if (
+            is_pinned(target)
+            && (snapshot.workspace !== 0 || occupied.get(target)?.has(0) || movers.get(target)?.length)
+        ) {
+            // Pinned monitors only support workspace 0. Move others to primary monitor.
+            target = primary;
         }
 
         if (target === snapshot.monitor) {
@@ -158,19 +170,11 @@ export function plan_migrations<Tree extends _Tree>(
     monitors: Map<MonitorID, MonitorInfo>,
     occupied: Map<MonitorID, Set<WorkspaceID>>,
     movers: Map<MonitorID, TreeSnapshot<Tree>[]>,
-    /**
-     * `workspaces-only-on-primary` pins every non-primary monitor to workspace 0,
-     * so only one tree can legitimately live there.
-     */
-    is_pinned: (monitor: MonitorID) => boolean = () => false,
-): MigrationPlan<Tree> {
+): Array<Migration<Tree>> {
     const migrations: Array<Migration<Tree>> = [];
-    const conflicts: Array<MigrationConflict<Tree>> = [];
 
-    if (movers.size === 0) {
-        // Nothing needs to be re-homed.
-        return { migrations, conflicts };
-    }
+    // Nothing needs to be re-homed.
+    if (movers.size === 0) return [];
 
     for (const [monitor, snapshot] of movers) {
         const work_area = monitors.get(monitor)?.ws;
@@ -181,23 +185,11 @@ export function plan_migrations<Tree extends _Tree>(
         // out, so the arrangement survives the re-homing.
         snapshot.sort((a, b) => a.monitor - b.monitor || a.workspace - b.workspace || a.order - b.order);
 
-        const taken = occupied.get(monitor) ?? new Set<WorkspaceID>();
-
         let next = workspaceID(0);
+        const taken = occupied.get(monitor) ?? new Set<WorkspaceID>();
         for (const { tree } of snapshot) {
-            let workspace: WorkspaceID;
-            if (is_pinned(monitor)) {
-                if (taken.has(0)) {
-                    // TODO: What happens to conflicts' trees?
-                    conflicts.push({ tree, monitor });
-                    continue;
-                }
-
-                workspace = 0;
-            } else {
-                while (taken.has(next)) next = workspaceID(next + 1);
-                workspace = next;
-            }
+            while (taken.has(next)) next = workspaceID(next + 1);
+            const workspace = next;
             taken.add(workspace);
 
             migrations.push({
@@ -209,5 +201,5 @@ export function plan_migrations<Tree extends _Tree>(
         }
     }
 
-    return { migrations, conflicts };
+    return migrations;
 }

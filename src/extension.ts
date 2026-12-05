@@ -1894,7 +1894,9 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         const changes = match_monitors(old_displays, new_monitors, old_primary, primary_display);
         const trees = Array.from(this.gnome_forest.forest.forks.values()).filter(fork => fork.is_toplevel);
-        const { occupied, movers } = snapshot_monitors(trees, changes, new_monitors, primary_display);
+        const { occupied, movers } = snapshot_monitors(trees, changes, new_monitors, primary_display, monitor =>
+            this.should_ignore_workspace(monitor),
+        );
 
         this.displays = [primary_display, new_monitors];
 
@@ -1916,15 +1918,9 @@ export class Ext extends Ecs.System<ExtEvent> {
         // Delay actions in case of temporary connection loss
         if (this.displays_updating !== null) GLib.source_remove(this.displays_updating);
         this.displays_updating = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2000, () => {
-            const plan = plan_migrations(new_monitors, occupied, movers, monitor =>
-                this.should_ignore_workspace(monitor),
-            );
+            const migrations = plan_migrations(new_monitors, occupied, movers);
+            apply_migrations(migrations);
 
-            for (const conflict of plan.conflicts) {
-                Log.warn(`more than one tree wants workspace 0 on monitor ${conflict.monitor}; skipping`);
-            }
-
-            apply_migrations(plan.migrations);
             this.displays_updating = null;
             return GLib.SOURCE_REMOVE;
         });
