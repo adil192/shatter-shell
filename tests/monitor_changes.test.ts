@@ -176,40 +176,58 @@ describe('plan_migrations', () => {
             tree.workspace = workspaceID(9);
         }
 
-        const result = plan_migrations(monitors, snapshots.occupied, snapshots.movers);
+        const migrations = plan_migrations(monitors, snapshots.occupied, snapshots.movers);
 
         assert.deepEqual(
-            result.migrations.map(({ tree, workspace }) => [tree.name, workspace]),
+            migrations.map(({ tree, workspace }) => [tree.name, workspace]),
             [
                 ['moving-workspace-0', 1],
                 ['moving-workspace-1', 3],
                 ['moving-from-monitor-2', 4],
             ],
         );
-        assert.deepEqual(result.conflicts, []);
-        assert.notEqual(result.migrations[0]?.work_area, result.migrations[1]?.work_area);
+        assert.notEqual(migrations[0]?.work_area, migrations[1]?.work_area);
         assert.deepEqual(
             trees.map(tree => [tree.monitor, tree.workspace]),
             trees.map(() => [9, 9]),
         );
     });
 
-    test('keeps only workspace zero on pinned monitors and reports collisions', () => {
+    test('moves secondary workspaces and workspace zero conflicts to the primary monitor', () => {
         const survivor = { monitor: monitorID(1), workspace: workspaceID(0) };
-        const mover = { monitor: monitorID(2), workspace: workspaceID(0) };
-        const monitors = new Map([[monitorID(1), info(100)]]);
-        const snapshots = snapshot_monitors(
-            [survivor, mover],
+        const collision = { monitor: monitorID(2), workspace: workspaceID(0) };
+        const secondary_workspace = { monitor: monitorID(1), workspace: workspaceID(1) };
+        const monitors = new Map([
+            [monitorID(0), info(0)],
+            [monitorID(1), info(100)],
+        ]);
+        const result = snapshot_monitors(
+            [survivor, collision, secondary_workspace],
             new Map([
                 [monitorID(1), monitorID(1)],
                 [monitorID(2), monitorID(1)],
             ]),
             monitors,
             monitorID(0),
+            monitor => monitor === monitorID(1),
         );
-        const result = plan_migrations(monitors, snapshots.occupied, snapshots.movers, () => true);
 
-        assert.deepEqual(result.migrations, []);
-        assert.deepEqual(result.conflicts, [{ tree: mover, monitor: monitorID(1) }]);
+        assert.deepEqual([...result.occupied], [[monitorID(1), new Set([workspaceID(0)])]]);
+        assert.deepEqual(
+            result.movers.get(monitorID(0))?.map(({ tree, monitor, workspace }) => [tree, monitor, workspace]),
+            [
+                [collision, monitorID(2), workspaceID(0)],
+                [secondary_workspace, monitorID(1), workspaceID(1)],
+            ],
+        );
+
+        const migrations = plan_migrations(monitors, result.occupied, result.movers);
+        assert.deepEqual(
+            migrations.map(({ tree, monitor, workspace }) => [tree, monitor, workspace]),
+            [
+                [secondary_workspace, monitorID(0), workspaceID(0)],
+                [collision, monitorID(0), workspaceID(1)],
+            ],
+        );
     });
 });

@@ -113,8 +113,6 @@ Only its monitor, workspace, and area may change.
       correctly and no duplicate workspaces appear.
 - [ ] Unplug a display during an active drag/resize. The operation completes and the layout is
       preserved.
-- [ ] After any unplug, check `shatter-shell` in the journal: no `more than one tree wants workspace 0`
-      warning unless `workspaces-only-on-primary` is on.
 - [ ] After any unplug, switching to each migrated workspace shows a fully tiled tree. No workspace
       is left empty or half-tiled.
 
