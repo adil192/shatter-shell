@@ -132,6 +132,7 @@ describe('snapshot_monitors', () => {
                 [monitorID(2), monitorID(0)],
             ]),
             new Map([[monitorID(0), { area: rect(0), ws: work_area }]]),
+            monitorID(0),
         );
 
         assert.deepEqual([...result.occupied], [[monitorID(0), new Set([workspaceID(2), workspaceID(0)])]]);
@@ -166,6 +167,7 @@ describe('plan_migrations', () => {
                 [monitorID(2), monitorID(0)],
             ]),
             monitors,
+            monitorID(0),
         );
 
         // Simulate live tree placement changing during the debounce interval.
@@ -203,6 +205,7 @@ describe('plan_migrations', () => {
                 [monitorID(2), monitorID(1)],
             ]),
             monitors,
+            monitorID(0),
         );
         const result = plan_migrations(monitors, snapshots.occupied, snapshots.movers, () => true);
 

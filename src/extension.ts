@@ -1894,7 +1894,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         const changes = match_monitors(old_displays, new_monitors, old_primary, primary_display);
         const trees = Array.from(this.gnome_forest.forest.forks.values()).filter(fork => fork.is_toplevel);
-        const { occupied, movers } = snapshot_monitors(trees, changes, new_monitors);
+        const { occupied, movers } = snapshot_monitors(trees, changes, new_monitors, primary_display);
 
         this.displays = [primary_display, new_monitors];
 

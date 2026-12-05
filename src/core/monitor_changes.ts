@@ -114,6 +114,7 @@ export function snapshot_monitors<Tree extends _Tree>(
     trees: Iterable<Tree>,
     changes: Map<MonitorID, MonitorID>,
     monitors: Map<MonitorID, MonitorInfo>,
+    primary: MonitorID,
 ): {
     occupied: Map<MonitorID, Set<WorkspaceID>>;
     movers: Map<MonitorID, TreeSnapshot<Tree>[]>;
@@ -130,17 +131,20 @@ export function snapshot_monitors<Tree extends _Tree>(
     const occupied = new Map<MonitorID, Set<WorkspaceID>>();
     const movers = new Map<MonitorID, TreeSnapshot<Tree>[]>();
     for (const snapshot of snapshots) {
-        const target = changes.get(snapshot.monitor) ?? (monitors.has(snapshot.monitor) ? snapshot.monitor : undefined);
-        if (target === undefined || !monitors.has(target)) continue; // TODO: How are we handling these?
+        let target = changes.get(snapshot.monitor) ?? snapshot.monitor;
+        if (target === undefined || !monitors.has(target)) {
+           // This should not happen, but just map to the primary monitor.
+           target = primary;
+        }
 
         if (target === snapshot.monitor) {
             let workspaces = occupied.get(target);
             if (!workspaces) occupied.set(target, (workspaces = new Set()));
             workspaces.add(snapshot.workspace);
         } else {
-            let group = movers.get(target);
-            if (!group) movers.set(target, (group = []));
-            group.push(snapshot);
+            let moved = movers.get(target);
+            if (!moved) movers.set(target, (moved = []));
+            moved.push(snapshot);
         }
     }
 
