@@ -48,7 +48,6 @@ export type GShatterWindowJson = {
     activate_after_move: boolean;
     ignore_detach: boolean;
     was_attached_to: [Entity, number | boolean] | undefined;
-    reassignment: boolean;
     smart_gapped: boolean;
     prev_rect?: utils.MtkRectangleJson;
 
@@ -72,9 +71,6 @@ export class GShatterWindow implements ShatterWindow {
     ignore_detach: boolean = false;
     was_attached_to?: [Entity, boolean | number];
     destroying: boolean = false;
-
-    // Awaiting reassignment after a display update
-    reassignment: boolean = false;
 
     // True if this window is currently smart-gapped
     smart_gapped: boolean = false;
@@ -128,7 +124,6 @@ export class GShatterWindow implements ShatterWindow {
             activate_after_move: this.activate_after_move,
             ignore_detach: this.ignore_detach,
             was_attached_to: this.was_attached_to,
-            reassignment: this.reassignment,
             smart_gapped: this.smart_gapped,
             prev_rect: this.prev_rect ? utils.rectToJson(this.prev_rect) : undefined,
             meta_id: this.meta.get_id(),
@@ -142,7 +137,6 @@ export class GShatterWindow implements ShatterWindow {
         win.activate_after_move = json.activate_after_move;
         win.ignore_detach = json.ignore_detach;
         win.was_attached_to = json.was_attached_to;
-        win.reassignment = json.reassignment;
         win.smart_gapped = json.smart_gapped;
         if (json.prev_rect) win.prev_rect = utils.rectFromJson(json.prev_rect);
         return win;

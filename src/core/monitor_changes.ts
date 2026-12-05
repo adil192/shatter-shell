@@ -4,6 +4,8 @@
 
 import Mtk from 'gi://Mtk';
 
+import { workspaceID } from './ids.js';
+
 /** A monitor's area, and the part of it that windows may use */
 export type MonitorInfo = {
     area: Mtk.Rectangle;
@@ -13,109 +15,191 @@ export type MonitorInfo = {
 /** The part of a tiling tree that monitor changes need */
 type _Tree = {
     monitor: MonitorID;
+    workspace: WorkspaceID;
 };
 
 /** Where a tree should be after the monitors changed */
 export interface Migration<Tree extends _Tree> {
     tree: Tree;
     monitor: MonitorID;
+    workspace: WorkspaceID;
     /** The part of `monitor` that windows may use */
     work_area: Mtk.Rectangle;
-    /**
-     * Whether the tree followed a monitor change and so needs a new workspace.
-     * Can be true even if the monitor stayed the same.
-     */
-    moved: boolean;
 }
 
+export type MigrationConflict<Tree extends _Tree> = {
+    tree: Tree;
+    monitor: MonitorID;
+};
+
+export type MigrationPlan<Tree extends _Tree> = {
+    migrations: Array<Migration<Tree>>;
+    conflicts: Array<MigrationConflict<Tree>>;
+};
+
+export type TreeSnapshot<Tree extends _Tree> = Readonly<{
+    tree: Tree;
+    monitor: MonitorID;
+    workspace: WorkspaceID;
+    order: number;
+}>;
+
 /**
- * Works out where each monitor's trees should go, from where their windows ended up.
+ * Maps old MonitorIDs onto their new MonitorIDs.
  *
- * Windows that were on the old primary monitor go to the new primary one.
- *
- * @param placements Each window's monitor before and after the change
+ * GNOME can renumber monitors arbitrarily
+ * when one gets dis/connected,
+ * so we compare them by monitor geometry.
  */
-export function monitor_changes(
-    placements: Iterable<[before: MonitorID, now: MonitorID]>,
+export function match_monitors(
+    previous: Map<MonitorID, MonitorInfo>,
+    current: Map<MonitorID, MonitorInfo>,
     old_primary: MonitorID,
     new_primary: MonitorID,
 ): Map<MonitorID, MonitorID> {
     const changes = new Map<MonitorID, MonitorID>();
+    const claimed: MonitorID[] = [];
+    claimed.length = current.size;
 
-    for (const [before, now] of placements) {
-        // When a monitor's windows ended up on different monitors, the last one wins
-        changes.set(before, before === old_primary ? new_primary : now);
+    // First, go through previous monitors and try to find a current monitor with the same area.
+    const current_keys = [...current.keys()];
+    for (const [prevID, prevInfo] of previous) {
+        const currID = current_keys.find(index => {
+            if (claimed.includes(index)) return false;
+            const previous_area = prevInfo.area;
+            const current_area = current.get(index)!.area;
+            return current_area.equal(previous_area);
+        });
+        if (currID === undefined) continue;
+
+        changes.set(prevID, currID);
+        claimed.push(currID);
+    }
+
+    // Map old primary to new primary, if unclaimed.
+    if (!changes.has(old_primary) && !claimed.includes(new_primary)) {
+        changes.set(old_primary, new_primary);
+        claimed.push(new_primary);
+    }
+
+    // Preserve monitor IDs if the number of monitors hasn't changed.
+    if (previous.size === current.size) {
+        for (const monitorID of previous.keys()) {
+            // This monitor no longer exists.
+            if (!current.has(monitorID)) continue;
+            // This monitor has already been claimed.
+            if (claimed.includes(monitorID)) continue;
+            // This monitor has already been mapped to another.
+            if (changes.has(monitorID)) continue;
+
+            changes.set(monitorID, monitorID);
+            claimed.push(monitorID);
+        }
+    }
+
+    // Any monitor we have no match for has been disconnected.
+    for (const old of previous.keys()) {
+        if (!changes.has(old)) changes.set(old, new_primary);
     }
 
     return changes;
 }
 
-/** The monitors whose trees stay on them */
-export function unchanged_monitors(changes: Map<MonitorID, MonitorID>): Set<MonitorID> {
-    const unchanged = new Set<MonitorID>();
-
-    for (const [before, now] of changes) {
-        if (before === now) unchanged.add(now);
-    }
-
-    return unchanged;
-}
-
 /**
- * Works out which monitor each tree should be on after the monitors changed, and updates
- * `tree.monitor` to match.
+ * Snapshots every toplevel tree with its previous monitor/workspace and iteration order.
  *
- * Trees whose monitor is gone and not replaced are left out.
+ * @returns {object} { occupied, movers } - Maps of occupied workspaces and tree snapshots.
  */
-export function plan_migrations<Tree extends _Tree>(
+export function snapshot_monitors<Tree extends _Tree>(
     trees: Iterable<Tree>,
     changes: Map<MonitorID, MonitorID>,
     monitors: Map<MonitorID, MonitorInfo>,
-): Array<Migration<Tree>> {
-    const migrations: Array<Migration<Tree>> = [];
+    primary: MonitorID,
+    /**
+     * `workspaces-only-on-primary` pins every non-primary monitor to workspace 0,
+     * so only one tree can legitimately live there.
+     */
+    is_pinned: (monitor: MonitorID) => boolean = () => false,
+): {
+    occupied: Map<MonitorID, Set<WorkspaceID>>;
+    movers: Map<MonitorID, TreeSnapshot<Tree>[]>;
+} {
+    const snapshots: TreeSnapshot<Tree>[] = Array.from(trees, (tree, order) => ({
+        tree,
+        monitor: tree.monitor,
+        workspace: tree.workspace,
+        order,
+    }));
 
-    for (const tree of trees) {
-        const before = tree.monitor;
-        // Only one step: `changes` already says where the tree's windows are now
-        const now = changes.get(before);
-        const target = now === undefined ? undefined : monitors.get(now);
-        let migration: Migration<Tree> | null = null;
-
-        if (now !== undefined && target) {
-            tree.monitor = now;
-            migration = { tree, monitor: now, work_area: target.ws, moved: true };
-        } else {
-            const monitor = monitors.get(before);
-            if (monitor) migration = { tree, monitor: before, work_area: monitor.ws, moved: false };
+    // A tree whose monitor survived keeps its slot, and reserves it against
+    // the trees arriving from a monitor that did not.
+    const occupied = new Map<MonitorID, Set<WorkspaceID>>();
+    const movers = new Map<MonitorID, TreeSnapshot<Tree>[]>();
+    for (const snapshot of snapshots) {
+        let target = changes.get(snapshot.monitor) ?? snapshot.monitor;
+        if (target === undefined || !monitors.has(target)) {
+            // This should not happen, but just map to the primary monitor.
+            target = primary;
+        }
+        if (
+            is_pinned(target)
+            && (snapshot.workspace !== 0 || occupied.get(target)?.has(0) || movers.get(target)?.length)
+        ) {
+            // Pinned monitors only support workspace 0. Move others to primary monitor.
+            target = primary;
         }
 
-        if (migration) migrations.push(migration);
+        if (target === snapshot.monitor) {
+            let workspaces = occupied.get(target);
+            if (!workspaces) occupied.set(target, (workspaces = new Set()));
+            workspaces.add(snapshot.workspace);
+        } else {
+            let moved = movers.get(target);
+            if (!moved) movers.set(target, (moved = []));
+            moved.push(snapshot);
+        }
     }
 
-    return migrations;
+    return { occupied, movers };
 }
 
 /**
- * Picks the workspace for a tree that moved to `monitor`.
- *
- * The first tree to arrive gets workspace 0, later ones get an unused workspace.
- *
- * @param claimed Monitors whose workspace 0 is taken; updated by this call
+ * Plans tree re-homing after a monitor change.
  */
-export function workspace_on(
-    monitor: MonitorID,
-    claimed: Set<MonitorID>,
-    unused_workspace: (monitor: MonitorID) => WorkspaceID,
-): WorkspaceID | 0 {
-    if (claimed.has(monitor)) return unused_workspace(monitor);
+export function plan_migrations<Tree extends _Tree>(
+    monitors: Map<MonitorID, MonitorInfo>,
+    occupied: Map<MonitorID, Set<WorkspaceID>>,
+    movers: Map<MonitorID, TreeSnapshot<Tree>[]>,
+): Array<Migration<Tree>> {
+    const migrations: Array<Migration<Tree>> = [];
 
-    claimed.add(monitor);
-    return 0;
-}
+    // Nothing needs to be re-homed.
+    if (movers.size === 0) return [];
 
-/** The lowest workspace number that isn't in `occupied` */
-export function lowest_unused_workspace(occupied: number[]): number {
-    let workspace = 0;
-    while (occupied.includes(workspace)) workspace += 1;
-    return workspace;
+    for (const [monitor, snapshot] of movers) {
+        const work_area = monitors.get(monitor)?.ws;
+        if (!work_area) continue;
+
+        // Keep each original monitor's trees contiguous, and
+        // each workspace's trees in the order they were laid
+        // out, so the arrangement survives the re-homing.
+        snapshot.sort((a, b) => a.monitor - b.monitor || a.workspace - b.workspace || a.order - b.order);
+
+        let next = workspaceID(0);
+        const taken = occupied.get(monitor) ?? new Set<WorkspaceID>();
+        for (const { tree } of snapshot) {
+            while (taken.has(next)) next = workspaceID(next + 1);
+            const workspace = next;
+            taken.add(workspace);
+
+            migrations.push({
+                tree,
+                monitor,
+                workspace,
+                work_area: work_area.copy(),
+            });
+        }
+    }
+
+    return migrations;
 }
