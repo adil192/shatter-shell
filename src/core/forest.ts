@@ -9,6 +9,7 @@ import * as geom from './geom.js';
 import { workspaceID } from './ids.js';
 import * as Node from './node.js';
 import { Orientation } from './orientation.js';
+import { place, place_by_keyboard } from './placement.js';
 import { Tree, type WorkspaceList } from './tree.js';
 
 const { Arena } = arena;
@@ -220,105 +221,38 @@ export class Forest<B extends TabBar = TabBar> {
         place_by: MoveBy,
         stack_from_left: boolean,
     ): Fork.Fork | null {
-        const onto_id = onto.id;
-        /** Place a window in a fork based on where the window was originally located */
-        function place_by_keyboard(fork: Fork.Fork, src: Mtk.Rectangle, left: Mtk.Rectangle, right: Mtk.Rectangle) {
-            const from: [number, number] = [src.x + src.width / 2, src.y + src.height / 2];
-
-            const lside = geom.shortest_side(from, left);
-            const rside = geom.shortest_side(from, right);
-
-            if (lside < rside) fork.swap_branches();
-        }
-
-        /** By default, new attachments are positioned on the left of a branch */
-        function place(place_by: MoveBy, fork: Fork.Fork, left: Mtk.Rectangle, right: Mtk.Rectangle) {
-            if ('swap' in place_by) {
-                const { orientation, swap } = place_by;
-                fork.set_orientation(orientation);
-                if (swap) fork.swap_branches();
-            } else if ('src' in place_by) {
-                place_by_keyboard(fork, place_by.src, left, right);
-            }
-        }
-
-        /** Fetch two rectangles representing the inner left and right halves of a fork
-         *
-         * In the case of a vertical fork, the left and right halves are the top and bottom
-         */
-        function area_of_halves(fork: Fork.Fork): [Mtk.Rectangle, Mtk.Rectangle] {
-            const { x, y, width, height } = fork.area;
-
-            return fork.is_horizontal()
-                ? [
-                      new Mtk.Rectangle({ y, height, width: width / 2, x: x }),
-                      new Mtk.Rectangle({ y, height, width: width / 2, x: x + width / 2 }),
-                  ]
-                : [
-                      new Mtk.Rectangle({ x, width, height: height / 2, y: y }),
-                      new Mtk.Rectangle({ x, width, height: height / 2, y: y + height / 2 }),
-                  ];
-        }
-
-        /** Create a fork and place this new fork on the left branch */
-        const fork_and_place_on_left = (fork: Fork.Fork): Fork.Fork | null => {
-            const area = fork.area_of_left(this.sizes);
-
-            const new_fork = this.create_fork(fork.left, right_node, area, fork.tree);
-
-            fork.left = Node.Node.fork(new_fork);
-
-            const [left, right] = area_of_halves(new_fork);
-            place(place_by, new_fork, left, right);
-
-            return fork;
-        };
-
-        /** Create a new fork and place this new fork on the right branch */
-        const fork_and_place_on_right = (fork: Fork.Fork, right_branch: Node.Node): Fork.Fork | null => {
-            const area = fork.area_of_right(this.sizes);
-            const new_fork = this.create_fork(right_branch, right_node, area, fork.tree);
-
-            fork.right = Node.Node.fork(new_fork);
-
-            const [left, right] = area_of_halves(new_fork);
-            place(place_by, new_fork, left, right);
-
-            return fork;
-        };
-
-        const right_node = Node.Node.window(new_window);
-
         const fork = onto.leaf?.parent;
         if (!fork) return null;
 
-        if (fork.left.is_window(onto_id)) {
-            if (fork.right) {
-                return fork_and_place_on_left(fork);
+        let side: Node.Node<Node.NodeLeaf>;
+        if (fork.left.has(onto.id)) {
+            side = fork.left;
+        } else if (fork.right?.has(onto.id)) {
+            side = fork.right;
+        } else {
+            return null;
+        }
+        const on_left = side === fork.left;
+
+        if (side.inner.tabbed) return this.attach_stack(tabs, side.inner, fork, new_window, stack_from_left);
+
+        const leaf = Node.Node.window(new_window);
+        if (on_left && !fork.right) {
+            fork.right = leaf;
+            fork.set_ratio(fork.length() / 2);
+            if ('src' in place_by) place_by_keyboard(fork, place_by.src);
+        } else {
+            const area = on_left ? fork.area_of_left(this.sizes) : fork.area_of_right(this.sizes);
+            const split = this.create_fork(side, leaf, area, fork.tree);
+            if (on_left) {
+                fork.left = Node.Node.fork(split);
             } else {
-                fork.right = right_node;
-                fork.set_ratio(fork.length() / 2);
-
-                if ('src' in place_by) {
-                    const [left, right] = area_of_halves(fork);
-                    place_by_keyboard(fork, place_by.src, left, right);
-                }
-
-                return fork;
+                fork.right = Node.Node.fork(split);
             }
-        } else if (fork.left.is_in_stack(onto_id)) {
-            const stack = fork.left.inner;
-            return this.attach_stack(tabs, stack, fork, new_window, stack_from_left);
-        } else if (fork.right) {
-            if (fork.right.is_window(onto_id)) {
-                return fork_and_place_on_right(fork, fork.right);
-            } else if (fork.right.is_in_stack(onto_id)) {
-                const stack = fork.right.inner;
-                return this.attach_stack(tabs, stack, fork, new_window, stack_from_left);
-            }
+            place(split, place_by);
         }
 
-        return null;
+        return fork;
     }
 
     create_fork(left: Node.Node, right: Node.Node | null, area: Mtk.Rectangle, tree: Tree): Fork.Fork {

@@ -1,8 +1,9 @@
-import type Mtk from 'gi://Mtk';
+import Mtk from 'gi://Mtk';
 
-import type { MoveByCursor } from './forest.js';
+import type { MoveBy, MoveByCursor } from './forest.js';
+import type { Fork } from './fork.js';
 
-import { nearest_side, Side } from './geom.js';
+import { nearest_side, shortest_side, Side } from './geom.js';
 import { Orientation } from './orientation.js';
 
 export enum Direction {
@@ -84,4 +85,35 @@ export function drop_action(drop: Drop): DropAction {
     }
 
     return { kind: 'attach', placement };
+}
+
+function halves(fork: Fork): [Mtk.Rectangle, Mtk.Rectangle] {
+    const { x, y, width, height } = fork.area;
+
+    return fork.is_horizontal()
+        ? [
+              new Mtk.Rectangle({ y, height, width: width / 2, x: x }),
+              new Mtk.Rectangle({ y, height, width: width / 2, x: x + width / 2 }),
+          ]
+        : [
+              new Mtk.Rectangle({ x, width, height: height / 2, y: y }),
+              new Mtk.Rectangle({ x, width, height: height / 2, y: y + height / 2 }),
+          ];
+}
+
+/** Place a window in a fork based on where the window was originally located */
+export function place_by_keyboard(fork: Fork, src: Mtk.Rectangle) {
+    const from: [number, number] = [src.x + src.width / 2, src.y + src.height / 2];
+    const [left, right] = halves(fork);
+
+    if (shortest_side(from, left) < shortest_side(from, right)) fork.swap_branches();
+}
+
+export function place(fork: Fork, place_by: MoveBy) {
+    if ('swap' in place_by) {
+        fork.set_orientation(place_by.orientation);
+        if (place_by.swap) fork.swap_branches();
+    } else if ('src' in place_by) {
+        place_by_keyboard(fork, place_by.src);
+    }
 }
