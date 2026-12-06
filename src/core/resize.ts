@@ -8,7 +8,6 @@ import * as movement from './movement.js';
 const { Movement } = movement;
 const { DOWN, UP, LEFT, RIGHT } = Movement;
 
-/** Resize a window from a given fork based on a supplied movement. */
 export function resize(
     layout: Layout,
     fork_c: Fork,
@@ -16,92 +15,24 @@ export function resize(
     movement: movement.Movement,
     crect: Mtk.Rectangle,
 ) {
+    const shrunk = (movement & Movement.SHRINK) !== 0;
+    const horizontal = fork_c.is_horizontal();
+
+    const across = horizontal ? UP | DOWN : LEFT | RIGHT;
+    const toward = horizontal ? (shrunk ? LEFT : RIGHT) : shrunk ? UP : DOWN;
+    const moves_split = (movement & toward) !== 0;
     const is_left = fork_c.left.has(window_id);
-    if ((movement & Movement.SHRINK) != 0) {
-        shrink_sibling(layout, fork_c, is_left, movement, crect);
-    } else {
-        grow_sibling(layout, fork_c, is_left, movement, crect);
+
+    if ((movement & across) !== 0 || is_left !== moves_split) {
+        resize_fork_(layout, fork_c, crect, movement, shrunk);
+        return;
     }
-}
 
-/** Grows a sibling a fork. */
-function grow_sibling(
-    layout: Layout,
-    fork_c: Fork,
-    is_left: boolean,
-    movement: movement.Movement,
-    crect: Mtk.Rectangle,
-) {
-    const resize_fork = () => resize_fork_(layout, fork_c, crect, movement, false);
-
-    if (fork_c.is_horizontal()) {
-        if ((movement & (DOWN | UP)) != 0) {
-            resize_fork();
-        } else if (is_left) {
-            if ((movement & RIGHT) != 0) {
-                readjust_fork_ratio_by_left(layout, crect.width, fork_c);
-            } else {
-                resize_fork();
-            }
-        } else if ((movement & RIGHT) != 0) {
-            resize_fork();
-        } else {
-            readjust_fork_ratio_by_right(layout, crect.width, fork_c, fork_c.area.width);
-        }
+    const length = horizontal ? crect.width : crect.height;
+    if (is_left) {
+        readjust_fork_ratio_by_left(layout, length, fork_c);
     } else {
-        if ((movement & (LEFT | RIGHT)) != 0) {
-            resize_fork();
-        } else if (is_left) {
-            if ((movement & DOWN) != 0) {
-                readjust_fork_ratio_by_left(layout, crect.height, fork_c);
-            } else {
-                resize_fork();
-            }
-        } else if ((movement & DOWN) != 0) {
-            resize_fork();
-        } else {
-            readjust_fork_ratio_by_right(layout, crect.height, fork_c, fork_c.area.height);
-        }
-    }
-}
-
-/** Shrinks the sibling of a fork, possibly shrinking the fork itself */
-function shrink_sibling(
-    layout: Layout,
-    fork_c: Fork,
-    is_left: boolean,
-    movement: movement.Movement,
-    crect: Mtk.Rectangle,
-) {
-    const resize_fork = () => resize_fork_(layout, fork_c, crect, movement, true);
-    if (fork_c.is_horizontal()) {
-        if ((movement & (DOWN | UP)) != 0) {
-            resize_fork();
-        } else if (is_left) {
-            if ((movement & LEFT) != 0) {
-                readjust_fork_ratio_by_left(layout, crect.width, fork_c);
-            } else {
-                resize_fork();
-            }
-        } else if ((movement & LEFT) != 0) {
-            resize_fork();
-        } else {
-            readjust_fork_ratio_by_right(layout, crect.width, fork_c, fork_c.area.width);
-        }
-    } else {
-        if ((movement & (LEFT | RIGHT)) != 0) {
-            resize_fork();
-        } else if (is_left) {
-            if ((movement & UP) != 0) {
-                readjust_fork_ratio_by_left(layout, crect.height, fork_c);
-            } else {
-                resize_fork();
-            }
-        } else if ((movement & UP) != 0) {
-            resize_fork();
-        } else {
-            readjust_fork_ratio_by_right(layout, crect.height, fork_c, fork_c.area.height);
-        }
+        readjust_fork_ratio_by_right(layout, length, fork_c, horizontal ? fork_c.area.width : fork_c.area.height);
     }
 }
 
