@@ -32,6 +32,12 @@ export namespace Mtk {
             return new Mtk.Rectangle(this);
         }
 
+        contains_point(x: number, y: number): boolean {
+            x = Math.trunc(x);
+            y = Math.trunc(y);
+            return x >= this.x && y >= this.y && x < this.x + this.width && y < this.y + this.height;
+        }
+
         equal(other: Mtk.Rectangle): boolean {
             return this.x == other.x && this.y == other.y && this.width == other.width && this.height == other.height;
         }
