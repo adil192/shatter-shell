@@ -1900,24 +1900,23 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         this.displays = [primary_display, new_monitors];
 
-        if (this.displays_updating !== null) {
-            GLib.source_remove(this.displays_updating);
-            this.displays_updating = null;
-        }
-
         if (this.workareas_update !== null) {
             GLib.source_remove(this.workareas_update);
             this.workareas_update = null;
         }
 
+        const DEBOUNCE_MS = 2000;
         if (movers.size === 0) {
+            // We don't cancel `this.displays_updating` here,
+            // to allow for multiple monitor change events during `DEBOUNCE_MS`.
+
             update_tiling();
             return;
         }
 
         // Delay actions in case of temporary connection loss
         if (this.displays_updating !== null) GLib.source_remove(this.displays_updating);
-        this.displays_updating = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2000, () => {
+        this.displays_updating = GLib.timeout_add(GLib.PRIORITY_DEFAULT, DEBOUNCE_MS, () => {
             const migrations = plan_migrations(new_monitors, occupied, movers);
             apply_migrations(migrations);
 
