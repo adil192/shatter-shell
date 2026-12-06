@@ -60,6 +60,42 @@ describe('Forest', () => {
         assert.equal(lone(inner, 'right'), 2);
     });
 
+    test('a window moved in by keyboard goes on the side of a lone window it came from', () => {
+        const from_left = forest_with_one();
+        from_left.forest.attach_window(
+            from_left.tabs,
+            from_left.win(1),
+            from_left.win(2),
+            { src: at(-400, 0, 300, 500) },
+            false,
+        );
+        assert.equal(lone(from_left.top, 'left'), 2);
+        assert.equal(lone(from_left.top, 'right'), 1);
+
+        const from_right = forest_with_one();
+        from_right.forest.attach_window(
+            from_right.tabs,
+            from_right.win(1),
+            from_right.win(2),
+            { src: at(1100, 0, 300, 500) },
+            false,
+        );
+        assert.equal(lone(from_right.top, 'left'), 1);
+        assert.equal(lone(from_right.top, 'right'), 2);
+    });
+
+    test('a window moved in by keyboard from above goes above the window in their new fork', () => {
+        const { forest, tabs, top, win } = forest_with_one();
+        forest.attach_window(tabs, win(1), win(2), AUTO, false);
+        forest.attach_window(tabs, win(1), win(3), { src: at(0, -400, 500, 300) }, false);
+
+        const inner = top.left.inner.kind === NodeKind.FORK ? top.left.inner.fork : null;
+        assert.ok(inner);
+        assert.equal(inner.orientation, Orientation.VERTICAL);
+        assert.equal(lone(inner, 'left'), 3);
+        assert.equal(lone(inner, 'right'), 1);
+    });
+
     test('nothing is attached to a window that is not in a tree', () => {
         const { forest, tabs, win } = forest_with_one();
         assert.equal(forest.attach_window(tabs, win(9), win(2), AUTO, false), null);
