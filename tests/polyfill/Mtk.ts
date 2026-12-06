@@ -14,10 +14,10 @@ export namespace Mtk {
                 height: number;
             }>,
         ) {
-            this.x = Math.floor(properties?.x ?? 0);
-            this.y = Math.floor(properties?.y ?? 0);
-            this.width = Math.floor(properties?.width ?? 0);
-            this.height = Math.floor(properties?.height ?? 0);
+            this.x = Math.trunc(properties?.x ?? 0);
+            this.y = Math.trunc(properties?.y ?? 0);
+            this.width = Math.trunc(properties?.width ?? 0);
+            this.height = Math.trunc(properties?.height ?? 0);
         }
 
         static new(x: number, y: number, width: number, height: number) {
