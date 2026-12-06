@@ -41,6 +41,15 @@ export namespace Mtk {
         equal(other: Mtk.Rectangle): boolean {
             return this.x == other.x && this.y == other.y && this.width == other.width && this.height == other.height;
         }
+
+        contains_rect(inner: Mtk.Rectangle): boolean {
+            return (
+                inner.x >= this.x
+                && inner.y >= this.y
+                && inner.x + inner.width <= this.x + this.width
+                && inner.y + inner.height <= this.y + this.height
+            );
+        }
     }
 }
 export default Mtk;
