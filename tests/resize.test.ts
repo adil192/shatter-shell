@@ -53,6 +53,32 @@ describe('resize', () => {
         assert.equal(forest.requested.get(2)?.rect.y, 704);
     });
 
+    test('the lower window grown up moves the split to its top edge', () => {
+        const { top, layout } = two(true);
+        resize(layout, top, 2, Movement.GROW | Movement.UP, at(0, 300, 500, 700));
+        assert.equal(top.length_left, 300);
+    });
+
+    test('the upper window shrunk from below moves the split to its bottom edge', () => {
+        const { top, layout } = two(true);
+        resize(layout, top, 1, Movement.SHRINK | Movement.UP, at(0, 0, 500, 300));
+        assert.equal(top.length_left, 300);
+    });
+
+    test('the lower window shrunk from above moves the split to its top edge', () => {
+        const { top, layout } = two(true);
+        resize(layout, top, 2, Movement.SHRINK | Movement.DOWN, at(0, 700, 500, 300));
+        assert.equal(top.length_left, 700);
+    });
+
+    test('an edge away from the split leaves the only fork of a tree as it was', () => {
+        const { top, layout } = two();
+        resize(layout, top, 1, Movement.GROW | Movement.LEFT, at(0, 0, 500, 500));
+        assert.equal(top.length_left, 500);
+        resize(layout, top, 2, Movement.GROW | Movement.RIGHT, at(500, 0, 500, 500));
+        assert.equal(top.length_left, 500);
+    });
+
     test('a window grown across the only fork of its tree changes no split', () => {
         const { forest, top, layout } = two();
         resize(layout, top, 1, Movement.GROW | Movement.DOWN, at(0, 0, 500, 600));
