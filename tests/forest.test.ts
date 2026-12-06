@@ -246,6 +246,102 @@ describe('Forest', () => {
         assert.equal(moved.get(1)?.width, 608);
     });
 
+    describe('resizing', () => {
+        function two(tall = false) {
+            const made = forest_of();
+            const area = tall ? at(0, 0, 500, 1000) : at(0, 0, 1000, 500);
+            const top = made.forest.add_tree(made.w.get(1)!, area, [monitorID(0), workspaceID(0)], true).root;
+            made.forest.attach_window(made.w.get(1)!, made.w.get(2)!, AUTO, false);
+            return { ...made, top, layout: layout_of() };
+        }
+
+        test('the right window grown to the left moves the split to its left edge', () => {
+            const { forest, top, layout } = two();
+            forest.resize(layout, top, 2, Movement.GROW | Movement.LEFT, at(300, 0, 700, 500));
+            assert.equal(top.length_left, 300);
+        });
+
+        test('the left window shrunk from the right moves the split to its right edge', () => {
+            const { forest, top, layout } = two();
+            forest.resize(layout, top, 1, Movement.SHRINK | Movement.LEFT, at(0, 0, 300, 500));
+            assert.equal(top.length_left, 300);
+        });
+
+        test('the right window shrunk from the left moves the split to its left edge', () => {
+            const { forest, top, layout } = two();
+            forest.resize(layout, top, 2, Movement.SHRINK | Movement.RIGHT, at(700, 0, 300, 500));
+            assert.equal(top.length_left, 700);
+        });
+
+        test('the upper window grown down moves the split of a vertical fork', () => {
+            const { forest, top, moved, layout } = two(true);
+            assert.equal(top.orientation, Orientation.VERTICAL);
+            forest.resize(layout, top, 1, Movement.GROW | Movement.DOWN, at(0, 0, 500, 700));
+            assert.equal(top.length_left, 700);
+            assert.equal(moved.get(2)?.y, 704);
+        });
+
+        test('a window grown across the only fork of its tree changes no split', () => {
+            const { forest, top, moved, layout } = two();
+            forest.resize(layout, top, 1, Movement.GROW | Movement.DOWN, at(0, 0, 500, 600));
+            assert.equal(top.length_left, 500);
+            assert.deepEqual(moved.get(1), at(0, 0, 500, 500));
+        });
+
+        test('a window grown across its fork moves the split of the fork above', () => {
+            const { forest, top, w, moved, layout } = two();
+            forest.attach_window(w.get(2)!, w.get(3)!, { side: Side.BOTTOM }, false);
+            const inner = fork_of(w.get(3)!)!;
+            assert.equal(inner.parent, top);
+
+            forest.resize(layout, inner, 3, Movement.GROW | Movement.LEFT, at(300, 250, 700, 250));
+
+            assert.equal(top.length_left, 300);
+            assert.equal(inner.length_left, 250);
+            assert.deepEqual(moved.get(3), at(288, 250, 712, 250));
+        });
+    });
+
+    describe('trees', () => {
+        test('a tree is found by its monitor and workspace', () => {
+            const { forest, w } = forest_of();
+            const a = forest.add_tree(w.get(1)!, at(0, 0, 100, 100), [monitorID(0), workspaceID(0)], true);
+            const b = forest.add_tree(w.get(2)!, at(0, 0, 100, 100), [monitorID(1), workspaceID(1)], false);
+
+            assert.equal(forest.find_tree([monitorID(0), workspaceID(0)]), a);
+            assert.equal(forest.find_tree([monitorID(1), workspaceID(1)]), b);
+            assert.equal(forest.find_tree([monitorID(1), workspaceID(0)]), null);
+            assert.equal(b.on_primary_display, false);
+        });
+
+        test('a tree on a workspace that does not exist is put on the active one', () => {
+            const { forest, w } = forest_of();
+            const tree = forest.add_tree(w.get(1)!, at(0, 0, 100, 100), [monitorID(0), workspaceID(5)], true);
+            assert.equal(tree.root.workspace, 0);
+        });
+
+        test('moving in shrinks every tree from each edge, except the smart-gapped ones', () => {
+            const { forest, w } = forest_of();
+            const a = forest.add_tree(w.get(1)!, at(0, 0, 100, 100), [monitorID(0), workspaceID(0)], true).root;
+            const b = forest.add_tree(w.get(2)!, at(0, 0, 100, 100), [monitorID(1), workspaceID(0)], false).root;
+            b.smart_gapped = true;
+
+            forest.move_in(8);
+
+            assert.deepEqual(a.area, at(8, 8, 84, 84));
+            assert.deepEqual(b.area, at(0, 0, 100, 100));
+        });
+
+        test('the lone trees are those of one window, with their monitors', () => {
+            const { forest, w } = forest_of();
+            forest.add_tree(w.get(1)!, at(0, 0, 100, 100), [monitorID(0), workspaceID(0)], true);
+            const b = forest.add_tree(w.get(2)!, at(0, 0, 100, 100), [monitorID(1), workspaceID(0)], false).root;
+            forest.attach_window(w.get(1)!, w.get(3)!, AUTO, false);
+
+            assert.deepEqual([...forest.lone_trees()], [[b, 1]]);
+        });
+    });
+
     describe('the links back up the trees', () => {
         const scan_fork_of = (forest: Forest, window: number) =>
             forest.forks().find(f => f.left.has(window) || f.right?.has(window)) ?? null;
