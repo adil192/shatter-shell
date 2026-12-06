@@ -10,6 +10,7 @@ import type { Ext } from '../extension.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
 import { NodeKind } from '../core/node.js';
+import { resize } from '../core/resize.js';
 import { Log } from '../log.js';
 import { TAB_HEIGHT_UNSCALED } from '../stack.js';
 
@@ -38,7 +39,7 @@ export class GnomeLayout {
 
     /** Resize a window from a given fork based on a supplied movement. */
     resize(forest: Forest, fork: Fork, window: WindowId, movement: Movement, rect: Mtk.Rectangle) {
-        forest.resize(this.layout(forest), fork, window, movement, rect);
+        resize(this.layout(forest), fork, window, movement, rect);
     }
 
     /** Place all windows into their calculated positions. */

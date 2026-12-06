@@ -12,6 +12,7 @@ import { LayoutSizes } from '../src/core/layout_sizes.js';
 import { Movement } from '../src/core/movement.js';
 import { NodeKind } from '../src/core/node.js';
 import { Orientation } from '../src/core/orientation.js';
+import { resize } from '../src/core/resize.js';
 
 class FakeTabBar implements TabBar {
     activated: Array<number> = [];
@@ -219,7 +220,7 @@ describe('Forest', () => {
         forest.attach_window(tabs, win(1), win(2), AUTO, false);
         const layout = forest.layout(source());
 
-        forest.resize(layout, top, 1, Movement.GROW | Movement.RIGHT, at(0, 0, 600, 500));
+        resize(layout, top, 1, Movement.GROW | Movement.RIGHT, at(0, 0, 600, 500));
 
         assert.equal(top.length_left, 600);
         assert.equal(forest.requested.get(1)?.rect.width, 608);
@@ -235,34 +236,34 @@ describe('Forest', () => {
         }
 
         test('the right window grown to the left moves the split to its left edge', () => {
-            const { forest, top, layout } = two();
-            forest.resize(layout, top, 2, Movement.GROW | Movement.LEFT, at(300, 0, 700, 500));
+            const { top, layout } = two();
+            resize(layout, top, 2, Movement.GROW | Movement.LEFT, at(300, 0, 700, 500));
             assert.equal(top.length_left, 300);
         });
 
         test('the left window shrunk from the right moves the split to its right edge', () => {
-            const { forest, top, layout } = two();
-            forest.resize(layout, top, 1, Movement.SHRINK | Movement.LEFT, at(0, 0, 300, 500));
+            const { top, layout } = two();
+            resize(layout, top, 1, Movement.SHRINK | Movement.LEFT, at(0, 0, 300, 500));
             assert.equal(top.length_left, 300);
         });
 
         test('the right window shrunk from the left moves the split to its left edge', () => {
-            const { forest, top, layout } = two();
-            forest.resize(layout, top, 2, Movement.SHRINK | Movement.RIGHT, at(700, 0, 300, 500));
+            const { top, layout } = two();
+            resize(layout, top, 2, Movement.SHRINK | Movement.RIGHT, at(700, 0, 300, 500));
             assert.equal(top.length_left, 700);
         });
 
         test('the upper window grown down moves the split of a vertical fork', () => {
             const { forest, top, layout } = two(true);
             assert.equal(top.orientation, Orientation.VERTICAL);
-            forest.resize(layout, top, 1, Movement.GROW | Movement.DOWN, at(0, 0, 500, 700));
+            resize(layout, top, 1, Movement.GROW | Movement.DOWN, at(0, 0, 500, 700));
             assert.equal(top.length_left, 700);
             assert.equal(forest.requested.get(2)?.rect.y, 704);
         });
 
         test('a window grown across the only fork of its tree changes no split', () => {
             const { forest, top, layout } = two();
-            forest.resize(layout, top, 1, Movement.GROW | Movement.DOWN, at(0, 0, 500, 600));
+            resize(layout, top, 1, Movement.GROW | Movement.DOWN, at(0, 0, 500, 600));
             assert.equal(top.length_left, 500);
             assert.deepEqual(forest.requested.get(1)?.rect, at(0, 0, 500, 500));
         });
@@ -274,7 +275,7 @@ describe('Forest', () => {
             const inner = fork_of(w.get(3)!)!;
             assert.equal(inner.parent, top);
 
-            forest.resize(layout, inner, 3, Movement.GROW | Movement.LEFT, at(300, 250, 700, 250));
+            resize(layout, inner, 3, Movement.GROW | Movement.LEFT, at(300, 250, 700, 250));
 
             assert.equal(top.length_left, 300);
             assert.equal(inner.length_left, 250);
