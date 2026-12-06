@@ -4,7 +4,8 @@ import { describe, test } from 'node:test';
 
 import type { ShatterWindow } from '../src/core/shatter_window.js';
 
-import { Grab, GrabKind, type Target } from '../src/core/grab.js';
+import { DropAction, Grab, GrabKind, type Target } from '../src/core/grab.js';
+import { Movement } from '../src/core/movement.js';
 
 class FakeWindow implements ShatterWindow {
     constructor(public rect: Mtk.Rectangle) {}
@@ -38,6 +39,53 @@ describe('Grab', () => {
             assert.equal(grab.window, window);
             grab.cancel();
             assert.equal(grab.window, null);
+        });
+    });
+
+    describe('dropped', () => {
+        test('a move that left the window where it was does nothing', () => {
+            const { window, grab } = grabbed();
+            assert.equal(grab.dropped(window, [50, 50], true), DropAction.None);
+            assert.equal(grab.dropped(window, [50, 50], false), DropAction.None);
+        });
+
+        test('a window dropped away from where it was is placed there', () => {
+            const { window, grab } = grabbed();
+            window.rect = at(300, 0);
+            assert.equal(grab.dropped(window, [350, 50], true), DropAction.Place);
+            assert.equal(grab.dropped(window, [350, 50], false), DropAction.Place);
+        });
+
+        test('dropped within where it was, a window that is not in a tree is reflowed', () => {
+            const { window, grab } = grabbed();
+            window.rect = at(10, 0);
+            assert.equal(grab.dropped(window, [50, 50], false), DropAction.Reflow);
+            assert.equal(grab.dropped(window, [50, 50], true), DropAction.Place);
+        });
+
+        test('a keyboard move counts as a move', () => {
+            const { window, grab } = grabbed(GrabKind.KeyboardMove);
+            window.rect = at(300, 0);
+            assert.equal(grab.dropped(window, [350, 50], true), DropAction.Place);
+        });
+
+        test('nothing happens without a grab', () => {
+            const window = new FakeWindow(at(300, 0));
+            assert.equal(new Grab().dropped(window, [350, 50], true), DropAction.None);
+        });
+    });
+
+    describe('resized', () => {
+        test('says how the frame changed since the grab started', () => {
+            const { window, grab } = grabbed(GrabKind.Resize);
+            window.rect = at(0, 0, 150);
+            assert.equal(grab.resized(window), Movement.GROW | Movement.RIGHT);
+        });
+
+        test('a resize that changed nothing, or no grab, is no movement', () => {
+            const { window, grab } = grabbed(GrabKind.Resize);
+            assert.equal(grab.resized(window), Movement.NONE);
+            assert.equal(new Grab().resized(window), Movement.NONE);
         });
     });
 

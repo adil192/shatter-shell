@@ -3,7 +3,6 @@ import type GObject from 'gi://GObject';
 
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
-import Mtk from 'gi://Mtk';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Grab, Target } from '../core/grab.js';
@@ -11,10 +10,11 @@ import type { EdgeSide } from '../core/movement.js';
 import type { Signals } from '../core/signals.js';
 import type { Ext } from '../extension.js';
 import type { GShatterWindow } from './g_shatter_window.js';
+import type { GnomeForest } from './gnome_forest.js';
 
 import * as geom from '../core/geom.js';
-import { GrabKind } from '../core/grab.js';
-import { calculate, Movement, movement_is_valid } from '../core/movement.js';
+import { DropAction, GrabKind } from '../core/grab.js';
+import { Movement, movement_is_valid } from '../core/movement.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
 import * as node from '../node.js';
@@ -105,6 +105,9 @@ export class GnomeGrab {
 
     private drop(win: GShatterWindow, op?: number) {
         const { ext } = this;
+        const at = ext.gnome_forest;
+        const kind = kind_of(op);
+
         ext.size_signals_unblock(win);
 
         if (win.meta.minimized) {
@@ -116,58 +119,63 @@ export class GnomeGrab {
             return;
         }
 
-        if (ext.gnome_forest && op == undefined) {
-            const mon = ext.monitors.get(win.entity);
-            if (mon) {
-                const rect = win.meta.get_work_area_for_monitor(mon[0]);
-                if (rect.contains_rect(lib.cursor_rect())) {
-                    ext.gnome_forest.reflow(win.entity);
-                } else {
-                    ext.gnome_forest.on_drop(win, true);
-                }
-            }
-
-            return;
-        }
-
-        const start = this.grab.start_frame;
-        if (start === null || !this.grab.holds(win)) {
+        const overview_drop = at !== null && kind === GrabKind.OverviewDrag;
+        if (!overview_drop && !this.grab.holds(win)) {
             Log.error(`grabbed entity is not the same as the one that was dropped`);
             return;
         }
 
-        if (ext.gnome_forest) {
-            const crect = win.frame();
-            if (lib.is_move_op(op!)) {
-                const cmon = win.monitor_id();
-                const prev_mon = ext.monitors.get(win.entity);
-                const mon_drop = prev_mon ? prev_mon[0] !== cmon : false;
+        if (at === null) {
+            if (ext.settings.get_snap_to_grid()) ext.gnome_tiling_mode.snap(win);
+            return;
+        }
 
-                ext.monitors.insert(win.entity, [win.monitor_id(), win.workspace_id()]);
-
-                if (start.x != crect.x || start.y != crect.y) {
-                    const at_start = Mtk.Rectangle.new(start.x, start.y, start.width, start.height);
-                    if (at_start.contains_rect(lib.cursor_rect())) {
-                        if (ext.gnome_forest.attached.contains(win.entity)) {
-                            ext.gnome_forest.on_drop(win, mon_drop);
-                        } else {
-                            ext.gnome_forest.reflow(win.entity);
-                        }
-                    } else {
-                        ext.gnome_forest.on_drop(win, mon_drop);
-                    }
-                }
-            } else {
-                const movement = calculate(start, crect);
-
-                // A click on a resize edge can begin and end a grab without
-                // changing the window. Do not turn that into a tree resize.
-                if (movement === Movement.NONE) return;
-
-                this.resize(win, movement);
+        switch (kind) {
+            case GrabKind.OverviewDrag:
+                this.overview_drag(win, at);
+                break;
+            case GrabKind.MouseMove:
+            case GrabKind.KeyboardMove:
+                this.move(win, at);
+                break;
+            case GrabKind.Resize: {
+                const movement = this.grab.resized(win);
+                if (movement !== Movement.NONE) this.resize(win, movement);
+                break;
             }
-        } else if (ext.settings.get_snap_to_grid()) {
-            ext.gnome_tiling_mode.snap(win);
+        }
+    }
+
+    private overview_drag(win: GShatterWindow, at: GnomeForest) {
+        const mon = this.ext.monitors.get(win.entity);
+        if (!mon) return;
+
+        const rect = win.meta.get_work_area_for_monitor(mon[0]);
+        if (rect.contains_rect(lib.cursor_rect())) {
+            at.reflow(win.entity);
+        } else {
+            at.on_drop(win, true);
+        }
+    }
+
+    private move(win: GShatterWindow, at: GnomeForest) {
+        const { ext } = this;
+
+        const prev_mon = ext.monitors.get(win.entity);
+        const mon_drop = prev_mon ? prev_mon[0] !== win.monitor_id() : false;
+
+        ext.monitors.insert(win.entity, [win.monitor_id(), win.workspace_id()]);
+
+        const cursor = lib.cursor_rect();
+        switch (this.grab.dropped(win, [cursor.x, cursor.y], at.attached.contains(win.entity))) {
+            case DropAction.None:
+                break;
+            case DropAction.Reflow:
+                at.reflow(win.entity);
+                break;
+            case DropAction.Place:
+                at.on_drop(win, mon_drop);
+                break;
         }
     }
 

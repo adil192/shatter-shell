@@ -3,12 +3,19 @@ import Mtk from 'gi://Mtk';
 import type { ShatterWindow } from './shatter_window.js';
 
 import { nearest_side, overlay_area, Side } from './geom.js';
+import { calculate, Movement } from './movement.js';
 
 export enum GrabKind {
     MouseMove,
     KeyboardMove,
     Resize,
     OverviewDrag,
+}
+
+export enum DropAction {
+    None,
+    Reflow,
+    Place,
 }
 
 export interface Target {
@@ -42,8 +49,20 @@ export class Grab {
         this.session = null;
     }
 
-    get start_frame(): Mtk.Rectangle | null {
-        return this.session?.rect ?? null;
+    dropped(window: ShatterWindow, pointer: [x: number, y: number], in_tree: boolean): DropAction {
+        const start = this.session?.rect;
+        if (start === undefined) return DropAction.None;
+
+        const { x, y } = window.frame();
+        if (start.x === x && start.y === y) return DropAction.None;
+
+        return contains(start, pointer) && !in_tree ? DropAction.Reflow : DropAction.Place;
+    }
+
+    /** NONE after a click on a resize edge, which begins and ends a grab */
+    resized(window: ShatterWindow): Movement {
+        const start = this.session?.rect;
+        return start === undefined ? Movement.NONE : calculate(start, window.frame());
     }
 
     overlay_for(
@@ -58,4 +77,8 @@ export class Grab {
         const area = target.sibling && !target.in_stack ? target.fork_area : target.frame;
         return overlay_area(area, nearest_side(pointer, area, stacking_with_mouse).side);
     }
+}
+
+function contains(rect: Mtk.Rectangle, [x, y]: [number, number]): boolean {
+    return x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height;
 }
