@@ -13,6 +13,7 @@ import * as movement from '../core/movement.js';
 import * as Node from '../core/node.js';
 import { Orientation } from '../core/orientation.js';
 import { Direction } from '../core/placement.js';
+import { resize } from '../core/resize.js';
 import * as exec from '../executor.js';
 import * as Lib from '../lib.js';
 import { Log } from '../log.js';
@@ -403,24 +404,18 @@ export class GnomeTilingMode {
 
                 const crect = before.copy();
 
-                const resize = (
+                const step = (
                     mov: Mtk.Rectangle,
                     func: (m: Mtk.Rectangle, a: Mtk.Rectangle, mov: Mtk.Rectangle) => boolean,
                 ) => {
                     if (func(toparea, crect, mov) || crect.equal(last)) return;
 
-                    this.ext.gnome_forest!.forest.resize(
-                        this.ext.gnome_layout.layout(),
-                        fork,
-                        this.window!,
-                        movement.calculate(last, crect),
-                        crect,
-                    );
+                    resize(this.ext.gnome_layout.layout(), fork, this.window!, movement.calculate(last, crect), crect);
                     last = crect.copy();
                 };
 
-                resize(mov1, callback);
-                resize(mov2, callback);
+                step(mov1, callback);
+                step(mov2, callback);
 
                 this.ext.register_fn(() => this.ext.set_overlay(window.frame()));
             }
