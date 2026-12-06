@@ -1,69 +1,14 @@
-import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import type { Fork } from '../src/core/fork.js';
-import type { NodeLeaf, TabBars } from '../src/core/node.js';
-import type { ShatterWindow } from '../src/core/shatter_window.js';
+import type { NodeLeaf } from '../src/core/node.js';
 
-import { Forest, type LayoutSource, type TabBar } from '../src/core/forest.js';
+import { Forest } from '../src/core/forest.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';
-import { LayoutSizes } from '../src/core/layout_sizes.js';
-import { Movement } from '../src/core/movement.js';
 import { NodeKind } from '../src/core/node.js';
 import { Orientation } from '../src/core/orientation.js';
-import { resize } from '../src/core/resize.js';
-
-class FakeTabBar implements TabBar {
-    activated: Array<number> = [];
-    destroyed = false;
-    activate(window: number) {
-        this.activated.push(window);
-    }
-    destroy() {
-        this.destroyed = true;
-    }
-}
-
-function windows(): Map<number, ShatterWindow> {
-    const all = new Map<number, ShatterWindow>();
-    for (let id = 1; id <= 24; id++)
-        all.set(id, { id, leaf: null, minimum_size: () => [0, 0], frame: () => Mtk.Rectangle.new(0, 0, 0, 0) });
-    return all;
-}
-
-function forest_of(focused: number | null = null) {
-    const workspaces: Array<object> = [{ name: 'A' }, { name: 'B' }];
-    const updated: Array<NodeLeaf> = [];
-    const warnings: Array<string> = [];
-    const tabs: TabBars = { update_stack: leaf => updated.push(leaf) };
-    const forest = new Forest<FakeTabBar>(
-        { index_of: w => workspaces.indexOf(w), at: i => workspaces[i] ?? null, active: () => workspaces[0]! },
-        new LayoutSizes(1),
-        { has_focus: window => window === focused },
-        message => warnings.push(message),
-    );
-    return { forest, tabs, updated, warnings, w: windows() };
-}
-
-const source = (tab_height = 0): LayoutSource => ({
-    gap_inner: 0,
-    gap_inner_half: 0,
-    tab_height: () => tab_height,
-    manually_moved: () => false,
-});
-
-const at = (x: number, y: number, width: number, height: number) => Mtk.Rectangle.new(x, y, width, height);
-const AUTO = { auto: 0 } as const;
-
-function forest_with_one(focused: number | null = null) {
-    const made = forest_of(focused);
-    const top = made.forest.add_tree(made.w.get(1)!, at(0, 0, 1000, 500), [monitorID(0), workspaceID(0)], true).root;
-    return { ...made, top, win: (id: number) => made.w.get(id)! };
-}
-
-const fork_of = (window: ShatterWindow) => window.leaf?.parent ?? null;
-const lone = (fork: Fork, side: 'left' | 'right') => fork[side]?.lone_window()?.id ?? null;
+import { AUTO, FakeTabBar, at, fork_of, forest_of, forest_with_one, lone, source } from './fake_tree.js';
 
 describe('Forest', () => {
     test('a new tree has one window, on its monitor and workspace', () => {
@@ -213,74 +158,6 @@ describe('Forest', () => {
         assert.deepEqual(forest.requested.get(1)?.rect, at(0, 0, 500, 500));
         assert.equal(forest.requested.get(2)?.parent, top);
         assert.deepEqual(forest.stack_updates, []);
-    });
-
-    test('resizing a window grows its side of the fork', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
-        const layout = forest.layout(source());
-
-        resize(layout, top, 1, Movement.GROW | Movement.RIGHT, at(0, 0, 600, 500));
-
-        assert.equal(top.length_left, 600);
-        assert.equal(forest.requested.get(1)?.rect.width, 608);
-    });
-
-    describe('resizing', () => {
-        function two(tall = false) {
-            const made = forest_of();
-            const area = tall ? at(0, 0, 500, 1000) : at(0, 0, 1000, 500);
-            const top = made.forest.add_tree(made.w.get(1)!, area, [monitorID(0), workspaceID(0)], true).root;
-            made.forest.attach_window(made.tabs, made.w.get(1)!, made.w.get(2)!, AUTO, false);
-            return { ...made, top, layout: made.forest.layout(source()) };
-        }
-
-        test('the right window grown to the left moves the split to its left edge', () => {
-            const { top, layout } = two();
-            resize(layout, top, 2, Movement.GROW | Movement.LEFT, at(300, 0, 700, 500));
-            assert.equal(top.length_left, 300);
-        });
-
-        test('the left window shrunk from the right moves the split to its right edge', () => {
-            const { top, layout } = two();
-            resize(layout, top, 1, Movement.SHRINK | Movement.LEFT, at(0, 0, 300, 500));
-            assert.equal(top.length_left, 300);
-        });
-
-        test('the right window shrunk from the left moves the split to its left edge', () => {
-            const { top, layout } = two();
-            resize(layout, top, 2, Movement.SHRINK | Movement.RIGHT, at(700, 0, 300, 500));
-            assert.equal(top.length_left, 700);
-        });
-
-        test('the upper window grown down moves the split of a vertical fork', () => {
-            const { forest, top, layout } = two(true);
-            assert.equal(top.orientation, Orientation.VERTICAL);
-            resize(layout, top, 1, Movement.GROW | Movement.DOWN, at(0, 0, 500, 700));
-            assert.equal(top.length_left, 700);
-            assert.equal(forest.requested.get(2)?.rect.y, 704);
-        });
-
-        test('a window grown across the only fork of its tree changes no split', () => {
-            const { forest, top, layout } = two();
-            resize(layout, top, 1, Movement.GROW | Movement.DOWN, at(0, 0, 500, 600));
-            assert.equal(top.length_left, 500);
-            assert.deepEqual(forest.requested.get(1)?.rect, at(0, 0, 500, 500));
-        });
-
-        test('a window grown across its fork moves the split of the fork above', () => {
-            const { forest, tabs, top, w, layout } = two();
-            const down = { orientation: Orientation.VERTICAL, swap: false };
-            forest.attach_window(tabs, w.get(2)!, w.get(3)!, down, false);
-            const inner = fork_of(w.get(3)!)!;
-            assert.equal(inner.parent, top);
-
-            resize(layout, inner, 3, Movement.GROW | Movement.LEFT, at(300, 250, 700, 250));
-
-            assert.equal(top.length_left, 300);
-            assert.equal(inner.length_left, 250);
-            assert.deepEqual(forest.requested.get(3)?.rect, at(288, 250, 712, 250));
-        });
     });
 
     describe('stacks', () => {
