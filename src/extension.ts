@@ -452,7 +452,7 @@ export class Ext extends Ecs.System<ExtEvent> {
             case 'global':
                 switch (event.event) {
                     case GlobalEvent.MonitorsChanged:
-                        this.update_display_configuration(false);
+                        this.update_display_configuration();
                         break;
 
                     case GlobalEvent.OverviewShown:
@@ -631,7 +631,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.injections.overrideMethod(ScreenShield.prototype, 'deactivate', originalMethod => {
             return (animate: boolean) => {
                 originalMethod.call(screenShield, animate);
-                this.update_display_configuration(true);
+                this.update_display_configuration();
             };
         });
     }
@@ -1450,7 +1450,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         this.signals.connect_with(display, () =>
             display.connect('workareas-changed', () => {
-                this.update_display_configuration(true);
+                this.update_display_configuration();
             }),
         );
 
@@ -1517,7 +1517,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         // We have to connect this signal in an idle_add; otherwise work areas stop being calculated
         this.register_fn(() => {
-            if (screenShield?.locked) this.update_display_configuration(false);
+            this.update_display_configuration();
 
             this.signals.connect_with(display, () =>
                 display.connect('notify::focus-window', () => {
@@ -1778,7 +1778,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.moved_by_mouse = false;
     }
 
-    update_display_configuration(workareas_only: boolean) {
+    update_display_configuration() {
         if (!this.gnome_forest || sessionMode.isLocked) return;
 
         if (this.ignore_display_update) {
@@ -1815,7 +1815,7 @@ export class Ext extends Ecs.System<ExtEvent> {
             if (this.workareas_update !== null) GLib.source_remove(this.workareas_update);
             this.workareas_update = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
                 this.register_fn(() => {
-                    this.update_display_configuration(workareas_only);
+                    this.update_display_configuration();
                 });
 
                 this.workareas_update = null;
