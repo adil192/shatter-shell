@@ -66,7 +66,7 @@ To get the latest bleeding edge changes, build Shatter Shell from source:
 
 1.  Install build dependencies, e.g.:
     ```bash
-    sudo dnf install make git npm
+    sudo dnf install make git npm gettext
     ```
 2.  Clone this repo:
     ```bash
@@ -101,6 +101,7 @@ Please install the following as dependencies when developing:
 
 - `make`
 - [`Node.js`](https://nodejs.org/en/) (22.18 or newer)
+- `gettext`
 - [`dart-sass`](https://sass-lang.com/install/) (optional, for faster builds)
 - `mutter-devkit` (optional, for testing)
 

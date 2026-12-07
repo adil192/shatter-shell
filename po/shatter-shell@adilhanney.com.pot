@@ -1,0 +1,931 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-07 00:54+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/dialog_add_exception.ts:14
+msgid "Add Floating Window Exception"
+msgstr ""
+
+#: src/dialog_add_exception.ts:18
+msgid "Float the selected window or all windows from the application."
+msgstr ""
+
+#: src/dialog_add_exception.ts:30
+msgid "Cancel"
+msgstr ""
+
+#: src/dialog_add_exception.ts:40
+msgid "This App's Windows"
+msgstr ""
+
+#: src/dialog_add_exception.ts:49
+msgid "Current Window Only"
+msgstr ""
+
+#: src/panel_settings.ts:36
+msgid "Shatter Shell Settings"
+msgstr ""
+
+#: src/panel_settings.ts:61
+msgid "Show active hint"
+msgstr ""
+
+#: src/panel_settings.ts:70 src/prefs.ts:138
+msgid "Gaps"
+msgstr ""
+
+#: src/panel_settings.ts:76
+msgid "Active border radius"
+msgstr ""
+
+#: src/panel_settings.ts:125
+msgid "Floating window exceptions"
+msgstr ""
+
+#: src/panel_settings.ts:140
+msgid "More settings"
+msgstr ""
+
+#: src/panel_settings.ts:166
+msgid "Shortcuts"
+msgstr ""
+
+#: src/panel_settings.ts:169 src/shortcuts_dialog/manipulate_window_page.ts:20
+msgid "Toggle tiling"
+msgstr ""
+
+#: src/panel_settings.ts:169
+msgid "Super Y"
+msgstr ""
+
+#: src/panel_settings.ts:170
+msgid "Navigate windows"
+msgstr ""
+
+#: src/panel_settings.ts:170
+msgid "Super ↑↓←→"
+msgstr ""
+
+#: src/panel_settings.ts:184
+msgid "View all..."
+msgstr ""
+
+#: src/panel_settings.ts:289
+msgid "Tile windows"
+msgstr ""
+
+#: src/panel_settings.ts:299
+msgid "Active hint color"
+msgstr ""
+
+#: src/prefs.ts:24
+msgid "General"
+msgstr ""
+
+#: src/prefs.ts:29
+msgid "Animate window movements"
+msgstr ""
+
+#: src/prefs.ts:30
+msgid "Smoothly transition tiled windows' sizes and positions"
+msgstr ""
+
+#: src/prefs.ts:31
+msgid "System default"
+msgstr ""
+
+#: src/prefs.ts:31
+msgid "On"
+msgstr ""
+
+#: src/prefs.ts:31
+msgid "Off"
+msgstr ""
+
+#: src/prefs.ts:44
+msgid "Allow stacking with mouse"
+msgstr ""
+
+#: src/prefs.ts:45
+msgid "Drag a window over another to stack them"
+msgstr ""
+
+#: src/prefs.ts:57
+msgid "Auto-dissolve stacks with a single window"
+msgstr ""
+
+#: src/prefs.ts:58
+msgid "Remove the tab bar once only one window is left in a stack"
+msgstr ""
+
+#: src/prefs.ts:70
+msgid "Max window width"
+msgstr ""
+
+#: src/prefs.ts:71 src/prefs.ts:243 src/prefs.ts:266
+msgid "0 to disable"
+msgstr ""
+
+#: src/prefs.ts:93
+msgid "Snap floating windows to grid"
+msgstr ""
+
+#: src/prefs.ts:94
+msgid "Move windows in discrete steps"
+msgstr ""
+
+#: src/prefs.ts:106
+msgid "Reset untiled window's position"
+msgstr ""
+
+#: src/prefs.ts:107
+msgid "Restore previous position if tiling is disabled"
+msgstr ""
+
+#: src/prefs.ts:119
+msgid "Log level"
+msgstr ""
+
+#: src/prefs.ts:120
+msgid "For developers"
+msgstr ""
+
+#: src/prefs.ts:143
+msgid "Inner gap"
+msgstr ""
+
+#: src/prefs.ts:144
+msgid "Gap between tiled windows"
+msgstr ""
+
+#: src/prefs.ts:166
+msgid "Outer gap"
+msgstr ""
+
+#: src/prefs.ts:167
+msgid "Gap around the monitor edge"
+msgstr ""
+
+#: src/prefs.ts:189
+msgid "Smart gaps"
+msgstr ""
+
+#: src/prefs.ts:190
+msgid "Remove outer gap when only one window"
+msgstr ""
+
+#: src/prefs.ts:202
+msgid "Mouse cursor"
+msgstr ""
+
+#: src/prefs.ts:207
+msgid "Mouse cursor follows active window"
+msgstr ""
+
+#: src/prefs.ts:208
+msgid "Automatically moves your mouse when switching windows"
+msgstr ""
+
+#: src/prefs.ts:220
+msgid "Mouse cursor focus position"
+msgstr ""
+
+#: src/prefs.ts:221
+msgid "Controls where the mouse moves if the above is enabled"
+msgstr ""
+
+#: src/prefs.ts:235
+msgid "Oversized windows"
+msgstr ""
+
+#: src/prefs.ts:236
+msgid "Some windows take too much space to be comfortably tiled."
+msgstr ""
+
+#: src/prefs.ts:242
+msgid "Oversized window width"
+msgstr ""
+
+#: src/prefs.ts:265
+msgid "Oversized window height"
+msgstr ""
+
+#: src/prefs.ts:294
+msgctxt "Log level"
+msgid "OFF"
+msgstr ""
+
+#: src/prefs.ts:296
+msgctxt "Log level"
+msgid "ERROR"
+msgstr ""
+
+#: src/prefs.ts:298
+msgctxt "Log level"
+msgid "WARN"
+msgstr ""
+
+#: src/prefs.ts:300
+msgctxt "Log level"
+msgid "INFO"
+msgstr ""
+
+#: src/prefs.ts:302
+msgctxt "Log level"
+msgid "DEBUG"
+msgstr ""
+
+#: src/prefs.ts:309
+msgctxt "Focus position"
+msgid "Top Left"
+msgstr ""
+
+#: src/prefs.ts:311
+msgctxt "Focus position"
+msgid "Top Right"
+msgstr ""
+
+#: src/prefs.ts:313
+msgctxt "Focus position"
+msgid "Bottom Left"
+msgstr ""
+
+#: src/prefs.ts:315
+msgctxt "Focus position"
+msgid "Bottom Right"
+msgstr ""
+
+#: src/prefs.ts:317
+msgctxt "Focus position"
+msgid "Center"
+msgstr ""
+
+#: src/color_dialog/main.ts:60 src/color_dialog/main.ts:70
+msgid "Choose Color"
+msgstr ""
+
+#: src/floating_exceptions/main.ts:40 src/floating_exceptions/main.ts:123
+msgid "System Exceptions"
+msgstr ""
+
+#: src/floating_exceptions/main.ts:41
+msgid "Updated based on validated user reports."
+msgstr ""
+
+#: src/floating_exceptions/main.ts:60 src/floating_exceptions/main.ts:172
+msgid "Floating Window Exceptions"
+msgstr ""
+
+#: src/floating_exceptions/main.ts:69
+msgid "Matching windows will not be tiled by Shatter Shell."
+msgstr ""
+
+#: src/floating_exceptions/main.ts:75
+msgid "Add an exception by selecting a currently open window."
+msgstr ""
+
+#: src/floating_exceptions/main.ts:81
+msgid "New exception"
+msgstr ""
+
+#: src/floating_exceptions/main.ts:87
+msgid "Your floating window exceptions"
+msgstr ""
+
+#: src/floating_exceptions/main.ts:98 src/floating_exceptions/main.ts:143
+#, javascript-format
+msgid "App: %s"
+msgstr ""
+
+#: src/floating_exceptions/main.ts:99 src/floating_exceptions/main.ts:144
+#, javascript-format
+msgid "Window: %s"
+msgstr ""
+
+#: src/floating_exceptions/main.ts:132
+msgid ""
+"Exceptions built into the extension,\n"
+"updated based on validated user reports."
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:16
+msgid "Activate additional keyboard control over the currently-focused window."
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:20
+msgid "Adjustment mode changes slightly based on whether the window is tiled."
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:44
+msgid "Floating windows"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:48
+msgid ""
+"An overlay will be displayed showing the\n"
+"future location and size of your window."
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:56
+#: src/shortcuts_dialog/adjustment_mode_page.ts:103
+#: src/shortcuts_dialog/manipulate_window_page.ts:19
+#: src/shortcuts_dialog/manipulate_window_page.ts:24
+#: src/shortcuts_dialog/manipulate_window_page.ts:29
+#: src/shortcuts_dialog/manipulate_window_page.ts:34
+#: src/shortcuts_dialog/manipulate_window_page.ts:39
+#: src/shortcuts_dialog/manipulate_window_page.ts:44
+#: src/shortcuts_dialog/manipulate_window_page.ts:49
+#: src/shortcuts_dialog/manipulate_window_page.ts:54
+#: src/shortcuts_dialog/manipulate_window_page.ts:59
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:24
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:34
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:39
+msgid "Super"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:56
+#: src/shortcuts_dialog/adjustment_mode_page.ts:72
+#: src/shortcuts_dialog/adjustment_mode_page.ts:103
+#: src/shortcuts_dialog/adjustment_mode_page.ts:127
+msgid "Enter"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:57
+#: src/shortcuts_dialog/adjustment_mode_page.ts:104
+msgid "Enter adjustment mode"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:61
+msgid "Move the overlay"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:64
+#: src/shortcuts_dialog/adjustment_mode_page.ts:115
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:29
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:34
+msgid "Shift"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:65
+msgid "Resize the overlay"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:68
+#: src/shortcuts_dialog/adjustment_mode_page.ts:111
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:19
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:29
+msgid "Ctrl"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:69
+msgid "Select another window"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:73
+#: src/shortcuts_dialog/adjustment_mode_page.ts:128
+#: keybindings/10-shatter-shell-move.xml:3
+msgid "Apply changes"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:76
+#: src/shortcuts_dialog/adjustment_mode_page.ts:131
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:39
+msgid "Esc"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:77
+#: src/shortcuts_dialog/adjustment_mode_page.ts:132
+#: keybindings/10-shatter-shell-move.xml:13
+msgid "Cancel changes"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:91
+msgid "Tiled windows"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:95
+msgid ""
+"Resizing is performed immediately and\n"
+"overlays are only shown when swapping windows."
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:108
+msgid "Move the window"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:112
+msgid "Swap tiled position"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:116
+msgid "Resize the window"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:120
+msgid "Switch tile orientation"
+msgstr ""
+
+#: src/shortcuts_dialog/adjustment_mode_page.ts:124
+msgid "Toggle stack"
+msgstr ""
+
+#: src/shortcuts_dialog/main.ts:21
+msgid "Shatter Shell Shortcuts"
+msgstr ""
+
+#: src/shortcuts_dialog/main.ts:51
+msgid "Keyboard shortcuts can be customized in Settings."
+msgstr ""
+
+#: src/shortcuts_dialog/main.ts:61
+msgid "Welcome"
+msgstr ""
+
+#: src/shortcuts_dialog/main.ts:67
+msgid "Manipulate windows"
+msgstr ""
+
+#: src/shortcuts_dialog/main.ts:70 keybindings/10-shatter-shell-move.xml:4
+msgid "Adjustment mode"
+msgstr ""
+
+#: src/shortcuts_dialog/main.ts:73
+msgid "Workspaces and displays"
+msgstr ""
+
+#: src/shortcuts_dialog/main.ts:87
+msgid "Prompt the user to setup keybinding overrides."
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:21
+msgid "Automatically arranges your windows"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:25
+msgid "Toggle tiling for a window"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:26
+msgid "Exclude/include window in tiling layout"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:30
+msgid "Toggle stacking"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:31
+msgid "Stack windows on top of each other"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:35
+msgid "Change tiling orientation"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:36
+msgid "Split windows horizontally or vertically"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:40
+msgid "Maximize window"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:41
+msgid "Toggle window maximization"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:45
+msgid "Close window"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:46
+msgid "(Or use Alt F4)"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:50
+msgid "Switch focus"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:51
+msgid "Move focus between windows"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:54
+msgid "Left click drag"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:55
+msgid "Move window"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:56
+msgid "Drag and drop windows from anywhere"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:59
+msgid "Right click drag"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:60
+msgid "Resize window"
+msgstr ""
+
+#: src/shortcuts_dialog/manipulate_window_page.ts:61
+msgid "Drag to resize windows from anywhere"
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:28
+msgid "Welcome to Shatter Shell"
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:34
+msgid ""
+"For full functionality of Shatter Shell, some of your system's default "
+"keybindings need updating."
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:38
+msgid "Click the button below to complete setup."
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:58
+msgid "Setup keyboard shortcuts (recommended)"
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:66
+msgid "No thanks"
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:74
+msgid "Close"
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:154
+msgid "Error"
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:156
+msgid ""
+"Something went wrong. Please try again or make a bug report with the "
+"following logs:"
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:171
+msgid "Success!"
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:173
+msgid ""
+"View available keyboard shortcuts in the other tabs,\n"
+"or click below to close this dialog."
+msgstr ""
+
+#: src/shortcuts_dialog/welcome_page.ts:190
+msgid "Some keybindings will conflict. Confirm skip?"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:19
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:29
+msgid "Alt"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:20
+msgid "Navigate between workspaces"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:21
+msgid "Switch to the previous/next workspace"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:24
+msgid "Home/End"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:25
+msgid "First/last workspace"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:26
+msgid "Switch to first/last workspace"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:30
+msgid "Move window between workspaces"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:31
+msgid "Move active window to previous/next workspace"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:35
+msgid "Move window between displays"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:36
+msgid "Move active window to another monitor"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:40
+msgid "Lock the screen"
+msgstr ""
+
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:41
+msgid "(Or use Super L)"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:14
+msgid "Show a hint around the active window"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:20
+msgid "Border radius for active window hint, in pixels, for GTK windows"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:26
+msgid "Border radius for active window hint, in pixels, for non-GTK windows"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:31
+msgid "Gap between tiled windows, in pixels"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:36
+msgid "Gap surrounding tiled windows, in pixels"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:41
+msgid ""
+"Move cursor to active window when navigating with keyboard shortcuts or "
+"touchpad gestures"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:46
+msgid "The location the mouse cursor focuses when selecting a window"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:52
+msgid "Size of a column in the display grid"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:57
+msgid "Size of a row in the display grid"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:62
+msgid "Hide the outer gap when a tree contains only one window"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:67
+msgid "Snaps windows to the tiling grid on drop"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:72
+msgid "Tile launched windows by default"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:77
+msgid "Reset windows to their previous position if tiling is disabled."
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:82
+msgid ""
+"Smoothly transition tiled windows' sizes and positions. Default obeys the "
+"system Reduce Motion setting."
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:87
+msgid "Allow for stacking windows as a result of dragging a window with mouse"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:92
+msgid "Dissolve a stack into a plain window when only one window is left in it"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:97
+msgid "Maximum width of tiled windows, in pixels (0 to disable)"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:102
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:107
+msgid ""
+"Windows which cannot be resized smaller than this will float. 0 to disable."
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:113
+msgid "Focus left window"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:118
+msgid "Focus down window"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:123
+msgid "Focus up window"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:128
+msgid "Focus right window"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:134
+#: keybindings/10-shatter-shell-tile.xml:6
+msgid "Toggle stacking mode inside management mode"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:139
+#: keybindings/10-shatter-shell-tile.xml:7
+msgid "Toggle stacking mode outside management mode"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:144
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:216
+msgid "Toggle tiling orientation"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:149
+msgid "Enter tiling mode"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:154
+msgid "Accept tiling changes"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:159
+msgid "Reject tiling changes"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:164
+#: keybindings/10-shatter-shell-tile.xml:4
+msgid "Toggles a window between floating and tiling"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:170
+msgid "Toggles auto-tiling on and off"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:176
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:196
+#: keybindings/10-shatter-shell-move.xml:6
+msgid "Move window left"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:181
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:201
+#: keybindings/10-shatter-shell-move.xml:5
+msgid "Move window down"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:186
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:206
+#: keybindings/10-shatter-shell-move.xml:8
+msgid "Move window up"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:191
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:211
+#: keybindings/10-shatter-shell-move.xml:7
+msgid "Move window right"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:222
+msgid "Resize window left"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:227
+msgid "Resize window down"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:232
+msgid "Resize window up"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:237
+msgid "Resize window right"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:243
+#: keybindings/10-shatter-shell-move.xml:19
+msgid "Swap window left"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:248
+#: keybindings/10-shatter-shell-move.xml:18
+msgid "Swap window down"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:253
+#: keybindings/10-shatter-shell-move.xml:21
+msgid "Swap window up"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:258
+#: keybindings/10-shatter-shell-move.xml:20
+msgid "Swap window right"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:263
+msgid ""
+"The current active-hint-color in the form 'rgb(r,g,b)' or 'rgba(r,g,b,a)'"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:267
+msgid ""
+"Derive some log4j level/order 0 - OFF 1 - ERROR 2 - WARN 3 - INFO 4 - DEBUG"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:279
+msgid ""
+"Whether the extension should prompt the user to setup keybinding overrides. "
+"This may be false if the user has already setup the overrides, has declined "
+"the prompt, or if the distro's package maintainer patches it out."
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:290
+msgid "Temporary data needed to restore state after unlocking"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:2
+msgid "Move, resize, and swap windows"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:9
+msgid "Move window down outside management mode"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:10
+msgid "Move window left outside management mode"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:11
+msgid "Move window right outside management mode"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:12
+msgid "Move window up outside management mode"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:14
+msgid "Resize window smaller"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:15
+msgid "Resize window larger"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:16
+msgid "Resize window shorter"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:17
+msgid "Resize window taller"
+msgstr ""
+
+#: keybindings/10-shatter-shell-move.xml:22
+msgid "Change current window orientation"
+msgstr ""
+
+#: keybindings/10-shatter-shell-navigate.xml:2
+msgid "Navigate applications and windows"
+msgstr ""
+
+#: keybindings/10-shatter-shell-navigate.xml:3
+msgid "Switch focus to window down"
+msgstr ""
+
+#: keybindings/10-shatter-shell-navigate.xml:4
+msgid "Switch focus to window left"
+msgstr ""
+
+#: keybindings/10-shatter-shell-navigate.xml:5
+msgid "Switch focus to window right"
+msgstr ""
+
+#: keybindings/10-shatter-shell-navigate.xml:6
+msgid "Switch focus to window up"
+msgstr ""
+
+#: keybindings/10-shatter-shell-tile.xml:2
+msgid "Tiling"
+msgstr ""
+
+#: keybindings/10-shatter-shell-tile.xml:3
+msgid "Change window orientation"
+msgstr ""
+
+#: keybindings/10-shatter-shell-tile.xml:5
+msgid "Toggles auto-tiling"
+msgstr ""

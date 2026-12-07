@@ -1,9 +1,20 @@
 #!@GJS@ -m
 
+import { gettext as _, bindtextdomain, textdomain } from 'gettext';
 import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
+
+import { get_current_path } from '../paths.js';
+
+const GETTEXT_DOMAIN = 'shatter-shell@adilhanney.com';
+bindtextdomain(GETTEXT_DOMAIN, `${get_current_path()}/../locale`);
+textdomain(GETTEXT_DOMAIN);
+
+// We have to use the legacy `imports` syntax instead of EMCAScript: https://github.com/GNOME/gjs/blob/master/doc/Format.md
+// oxlint-disable-next-line no-extend-native
+String.prototype.format = imports.format.format;
 
 const EXT_PATH_DEFAULTS = [
     GLib.get_home_dir() + '/.local/share/gnome-shell/extensions/',
@@ -56,16 +67,17 @@ function launch_color_dialog(application: Gtk.Application) {
 
     const win = new Gtk.ApplicationWindow({
         application,
-        title: 'Choose Color',
+        title: _('Choose Color'),
         modal: true,
         visible: false,
     });
 
     const rgba = new Gdk.RGBA();
-    const _ = rgba.parse(settings.get_string('hint-color-rgba')) || rgba.parse(DEFAULT_HINT_COLOR);
+    // oxlint-disable-next-line no-unused-expressions
+    rgba.parse(settings.get_string('hint-color-rgba')) || rgba.parse(DEFAULT_HINT_COLOR);
 
     const color_dialog = new Gtk.ColorDialog({
-        title: 'Choose Color',
+        title: _('Choose Color'),
         with_alpha: true,
     });
 

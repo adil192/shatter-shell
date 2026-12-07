@@ -1,3 +1,4 @@
+import { gettext as _ } from 'gettext';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
@@ -15,29 +16,29 @@ export const WorkspacesAndDisplaysPage = GObject.registerClass(class WorkspacesA
         const add_shortcut = (...args: unknown[]) => this.append(new LabelledShortcutLabel(...args));
 
         add_shortcut(
-            'Ctrl Alt ←→',
-            'Navigate between workspaces',
-            'Switch to the previous/next workspace',
+            [_('Ctrl'), _('Alt'), '←→'],
+            _('Navigate between workspaces'),
+            _('Switch to the previous/next workspace'),
         );
         add_shortcut(
-            'Super Home/End',
-            'First/last workspace',
-            'Switch to first/last workspace',
+            [_('Super'), _('Home/End')],
+            _('First/last workspace'),
+            _('Switch to first/last workspace'),
         );
         add_shortcut(
-            'Ctrl Shift Alt ←→',
-            'Move window between workspaces',
-            'Move active window to previous/next workspace',
+            [_('Ctrl'), _('Shift'), _('Alt'), '←→'],
+            _('Move window between workspaces'),
+            _('Move active window to previous/next workspace'),
         );
         add_shortcut(
-            'Super Shift ↑↓←→',
-            'Move window between displays',
-            'Move active window to another monitor',
+            [_('Super'), _('Shift'), '↑↓←→'],
+            _('Move window between displays'),
+            _('Move active window to another monitor'),
         );
         add_shortcut(
-            'Super Esc',
-            'Lock the screen',
-            '(Or use Super L)',
+            [_('Super'), _('Esc')],
+            _('Lock the screen'),
+            _('(Or use Super L)'),
         );
     }
 });

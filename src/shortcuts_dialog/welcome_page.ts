@@ -1,8 +1,12 @@
+import { gettext as _ } from 'gettext';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
 import { extSettings } from '../settings.js';
+
+const escape = (text: string) => GLib.markup_escape_text(text, -1);
 
 // oxfmt-ignore
 export const WelcomePage = GObject.registerClass({
@@ -24,17 +28,17 @@ export const WelcomePage = GObject.registerClass({
         });
 
         this.append(new Gtk.Label({
-            label: '<span size="xx-large">Welcome to Shatter Shell</span>',
+            label: `<span size="xx-large">${escape(_('Welcome to Shatter Shell'))}</span>`,
             use_markup: true,
             margin_bottom: 16,
         }));
 
         this.append(new Gtk.Label({
-            label: `For full functionality of Shatter Shell, some of your system's default keybindings need updating.`,
+            label: _("For full functionality of Shatter Shell, some of your system's default keybindings need updating."),
             justify: Gtk.Justification.CENTER,
         }));
         this.append(new Gtk.Label({
-            label: 'Click the button below to complete setup.',
+            label: _('Click the button below to complete setup.'),
             justify: Gtk.Justification.CENTER,
             margin_bottom: 16,
         }));
@@ -54,7 +58,7 @@ export const WelcomePage = GObject.registerClass({
         this.append(buttons_box);
 
         this.setup_button = new Gtk.Button();
-        this.setup_button.label = 'Setup keyboard shortcuts (recommended)';
+        this.setup_button.label = _('Setup keyboard shortcuts (recommended)');
         this.setup_button.add_css_class('suggested-action');
         this.setup_button.add_css_class('pill');
         this.setup_button.connect('clicked', () => this._setupKeybindings());
@@ -62,7 +66,7 @@ export const WelcomePage = GObject.registerClass({
 
         this.confirming_skip = false;
         this.skip_button = new Gtk.Button();
-        this.skip_button.label = 'No thanks';
+        this.skip_button.label = _('No thanks');
         this.skip_button.add_css_class('pill');
         this.skip_button.add_css_class('flat');
         this.skip_button.connect('clicked', () => this._skip());
@@ -70,7 +74,7 @@ export const WelcomePage = GObject.registerClass({
 
         this.close_button = new Gtk.Button();
         this.close_button.visible = false;
-        this.close_button.label = 'Close';
+        this.close_button.label = _('Close');
         this.close_button.add_css_class('suggested-action');
         this.close_button.add_css_class('pill');
         this.close_button.connect('clicked',
@@ -88,6 +92,7 @@ export const WelcomePage = GObject.registerClass({
         const set = (settings: Gio.Settings, key: string, value: string[]) => {
             const success = settings.set_strv(key, value);
             if (!success) {
+                // Errors are not translated because I can't debug non-english messages in bug reports.
                 errors.push(`Warning: Failed to set ${settings.schema_id} ${key} to ${value}.`);
             }
         };
@@ -149,12 +154,12 @@ export const WelcomePage = GObject.registerClass({
         }
 
         if (errors.length) {
-            let label = `<span size="x-large">Error</span>
+            let label = `<span size="x-large">${escape(_('Error'))}</span>
 
-Something went wrong. Please try again or make a bug report with the following logs:
+${escape(_('Something went wrong. Please try again or make a bug report with the following logs:'))}
 `;
             for (const error of errors) {
-                label += error + '\n';
+                label += escape(error + '') + '\n';
             }
             this.logs.label = label;
             this.logs.add_css_class('monospace');
@@ -166,10 +171,9 @@ Something went wrong. Please try again or make a bug report with the following l
             this.skip_button.visible = true;
             this.close_button.visible = false;
         } else {
-            this.logs.label = `<span size="x-large">Success!</span>
+            this.logs.label = `<span size="x-large">${escape(_('Success!'))}</span>
 
-View available keyboard shortcuts in the other tabs,
-or click below to close this dialog.
+${escape(_('View available keyboard shortcuts in the other tabs,\nor click below to close this dialog.'))}
 `;
             this.logs.remove_css_class('monospace');
             this.logs.justify = Gtk.Justification.CENTER;
@@ -186,7 +190,7 @@ or click below to close this dialog.
 
     _skip() {
         if (!this.confirming_skip) {
-            this.skip_button.label = 'Some keybindings will conflict. Confirm skip?';
+            this.skip_button.label = _('Some keybindings will conflict. Confirm skip?');
             this.confirming_skip = true;
             return;
         }

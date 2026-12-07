@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
 export class AddExceptionDialog {
@@ -10,11 +11,11 @@ export class AddExceptionDialog {
     });
 
     constructor(cancel: () => void, this_app: () => void, current_window: () => void, on_close: () => void) {
-        const title = St.Label.new('Add Floating Window Exception');
+        const title = St.Label.new(_('Add Floating Window Exception'));
         title.set_x_align(Clutter.ActorAlign.CENTER);
         title.set_style('font-weight: bold');
 
-        const desc = St.Label.new('Float the selected window or all windows from the application.');
+        const desc = St.Label.new(_('Float the selected window or all windows from the application.'));
         desc.set_x_align(Clutter.ActorAlign.CENTER);
 
         const l = this.dialog.contentLayout;
@@ -26,7 +27,7 @@ export class AddExceptionDialog {
         this.dialog.contentLayout.width = Math.max(mon_geom.width / 4, 640);
 
         this.dialog.addButton({
-            label: 'Cancel',
+            label: _('Cancel'),
             action: () => {
                 this.close();
                 cancel();
@@ -36,7 +37,7 @@ export class AddExceptionDialog {
         });
 
         this.dialog.addButton({
-            label: "This App's Windows",
+            label: _("This App's Windows"),
             action: () => {
                 this.close();
                 this_app();
@@ -45,7 +46,7 @@ export class AddExceptionDialog {
         });
 
         this.dialog.addButton({
-            label: 'Current Window Only',
+            label: _('Current Window Only'),
             action: () => {
                 this.close();
                 current_window();

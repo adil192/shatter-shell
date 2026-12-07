@@ -1,5 +1,6 @@
 #!@GJS@ -m
 
+import { gettext as _, bindtextdomain, textdomain } from 'gettext';
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import GioUnix from 'gi://GioUnix';
@@ -7,6 +8,15 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
 import * as Config from '../config.js';
+import { get_current_path } from '../paths.js';
+
+const GETTEXT_DOMAIN = 'shatter-shell@adilhanney.com';
+bindtextdomain(GETTEXT_DOMAIN, `${get_current_path()}/../locale`);
+textdomain(GETTEXT_DOMAIN);
+
+// We have to use the legacy `imports` syntax instead of EMCAScript: https://github.com/GNOME/gjs/blob/master/doc/Format.md
+// oxlint-disable-next-line no-extend-native
+String.prototype.format = imports.format.format;
 
 const WM_CLASS_ID = 'org.gnome.shell.extensions.shatter-shell.exceptions';
 
@@ -36,8 +46,8 @@ type Event = SelectWindow | SwitchPage | ToggleException | RemoveException;
 
 function new_system_exceptions_button(): Adw.ActionRow {
     const row = new Adw.ActionRow({
-        title: 'System Exceptions',
-        subtitle: 'Updated based on validated user reports.',
+        title: _('System Exceptions'),
+        subtitle: _('Updated based on validated user reports.'),
         activatable: true,
     });
 
@@ -56,7 +66,7 @@ const MainPage = GObject.registerClass(class MainPage extends Adw.NavigationPage
 
     constructor(callback: (event: Event) => void) {
         super({
-            title: 'Floating Window Exceptions',
+            title: _('Floating Window Exceptions'),
         });
         this.callback = callback;
 
@@ -65,25 +75,25 @@ const MainPage = GObject.registerClass(class MainPage extends Adw.NavigationPage
         this.child = toolbarView;
 
         const preferencesPage = new Adw.PreferencesPage({
-            description: 'Matching windows will not be tiled by Shatter Shell.',
+            description: _('Matching windows will not be tiled by Shatter Shell.'),
             description_centered: true,
         });
         toolbarView.content = preferencesPage;
 
         const selectGroup = new Adw.PreferencesGroup({
-            description: 'Add an exception by selecting a currently open window.',
+            description: _('Add an exception by selecting a currently open window.'),
         });
         preferencesPage.add(selectGroup);
 
         const selectButton = new Adw.ButtonRow({
             start_icon_name: 'list-add-symbolic',
-            title: 'New exception',
+            title: _('New exception'),
         });
         selectButton.connect('activated', () => callback({ tag: 'select' }));
         selectGroup.add(selectButton);
 
         this.preferencesGroup = new Adw.PreferencesGroup({
-            description: 'Your floating window exceptions',
+            description: _('Your floating window exceptions'),
         });
         preferencesPage.add(this.preferencesGroup);
 
@@ -94,8 +104,8 @@ const MainPage = GObject.registerClass(class MainPage extends Adw.NavigationPage
 
     add_rule(wmclass: string | undefined, wmtitle: string | undefined) {
         const row = new Adw.ActionRow({
-            title: `App: ${wmclass ?? '*'}`,
-            subtitle: `Window: ${wmtitle ?? '*'}`,
+            title: _('App: %s').format(wmclass ?? '*'),
+            subtitle: _('Window: %s').format(wmtitle ?? '*'),
             activatable: false,
         });
         this.preferencesGroup.add(row);
@@ -119,7 +129,7 @@ const ExceptionsPage = GObject.registerClass(class ExceptionsPage extends Adw.Na
 
     constructor(callback: (event: Event) => void) {
         super({
-            title: 'System Exceptions',
+            title: _('System Exceptions'),
         });
         this.callback = callback;
 
@@ -128,7 +138,7 @@ const ExceptionsPage = GObject.registerClass(class ExceptionsPage extends Adw.Na
         this.child = toolbarView;
 
         const preferencesPage = new Adw.PreferencesPage({
-            description: 'Exceptions built into the extension,\nupdated based on validated user reports.',
+            description: _('Exceptions built into the extension,\nupdated based on validated user reports.'),
             description_centered: true,
         });
         toolbarView.content = preferencesPage;
@@ -139,8 +149,8 @@ const ExceptionsPage = GObject.registerClass(class ExceptionsPage extends Adw.Na
 
     add_rule(wmclass: string | undefined, wmtitle: string | undefined, enabled: boolean) {
         const row = new Adw.SwitchRow({
-            title: `App: ${wmclass ?? '*'}`,
-            subtitle: `Window: ${wmtitle ?? '*'}`,
+            title: _('App: %s').format(wmclass ?? '*'),
+            subtitle: _('Window: %s').format(wmtitle ?? '*'),
             active: enabled,
         });
         row.connect('notify::active', () => {
@@ -168,7 +178,7 @@ class App {
 
         const win = new Adw.ApplicationWindow({
             application,
-            title: 'Floating Window Exceptions',
+            title: _('Floating Window Exceptions'),
             modal: true,
             default_width: 550,
             default_height: 700,
