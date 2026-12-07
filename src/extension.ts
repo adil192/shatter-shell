@@ -374,17 +374,7 @@ export class Ext {
                         if (this.gnome_forest) {
                             const attachment = win.leaf?.parent ?? null;
                             if (attachment) {
-                                if (!win.meta.is_fullscreen()) {
-                                    this.gnome_forest.reflow(win);
-                                    if (win.stack !== null) {
-                                        this.gnome_forest.forest.view_of(win.stack)?.set_visible(true);
-                                    }
-                                } else {
-                                    // not full screened
-                                    if (win.stack !== null) {
-                                        this.gnome_forest.forest.view_of(win.stack)?.set_visible(false);
-                                    }
-                                }
+                                if (!win.meta.is_fullscreen()) this.gnome_forest.reflow(win);
                             }
                         }
 
@@ -611,7 +601,6 @@ export class Ext {
     on_active_workspace_changed() {
         this.register_fn(() => {
             this.exit_modes();
-            this.restack();
 
             const activate_window = (window: Window.GShatterWindow) => {
                 this.on_focused(window);
@@ -746,7 +735,6 @@ export class Ext {
                     }
                 } else if (prev.stack != null) {
                     prev.meta.unmaximize();
-                    this.gnome_forest.forest.view_of(prev.stack)?.restack();
                 }
             }
         }
@@ -1004,8 +992,6 @@ export class Ext {
     }
 
     on_workspace_removed(_number: number) {
-        this.restack();
-
         // Fix phantom apps in dash
         const to_delete = [];
         for (const [window_id, window] of this.windows) {
@@ -1019,27 +1005,6 @@ export class Ext {
         }
 
         for (const window_id of to_delete) this.forget_window(window_id);
-    }
-
-    restack() {
-        // NOTE: Workaround for GNOME Shell showing our hidden windows on a workspace switch
-        let attempts = 0;
-        const source = GLib.timeout_add(GLib.PRIORITY_LOW, 50, () => {
-            if (this.gnome_forest) {
-                for (const container of this.gnome_forest.forest.stacks.values()) {
-                    container.restack();
-                }
-            }
-
-            if (attempts < 10) {
-                ++attempts;
-                return GLib.SOURCE_CONTINUE;
-            } else {
-                this.timeouts.delete(source);
-                return GLib.SOURCE_REMOVE;
-            }
-        });
-        this.timeouts.add(source);
     }
 
     set_overlay(rect: Mtk.Rectangle) {
