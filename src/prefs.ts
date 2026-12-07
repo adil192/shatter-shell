@@ -4,7 +4,7 @@ import Gtk from 'gi://Gtk?version=4.0';
 const Settings = Gio.Settings;
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import * as focus from './focus.js';
+import { FocusPosition } from './core/focus_position.js';
 import { LogLevel } from './log_level.js';
 import * as settings from './settings.js';
 
@@ -211,7 +211,7 @@ export default class ShatterShellPreferences extends ExtensionPreferences {
                 const row = new Adw.ComboRow({
                     title: 'Mouse cursor focus position',
                     subtitle: 'Controls where the mouse moves if the above is enabled',
-                    model: Gtk.StringList.new(Object.values(focus.FocusPosition)),
+                    model: Gtk.StringList.new(Object.values(FocusPosition)),
                     selected: ext.get_mouse_cursor_focus_location(),
                 });
                 row.connect('notify::selected', row => {

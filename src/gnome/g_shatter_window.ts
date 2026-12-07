@@ -9,10 +9,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
 
+import { FocusPosition } from '../core/focus_position.js';
 import { monitorID, workspaceID } from '../core/ids.js';
 import { ShatterWindow } from '../core/shatter_window.js';
 import * as Events from '../events.js';
-import * as focus from '../focus.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
 import { DEFAULT_HINT_COLOR } from '../settings.js';
@@ -727,28 +727,28 @@ function place_pointer_on(ext: Ext, win: Meta.Window) {
     let y = rect.y;
 
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const keys = Object.keys(focus.FocusPosition) as (keyof typeof focus.FocusPosition)[];
+    const keys = Object.keys(FocusPosition) as (keyof typeof FocusPosition)[];
     const key = keys[ext.settings.get_mouse_cursor_focus_location()]!;
-    const pointer_position_ = focus.FocusPosition[key];
+    const pointer_position_ = FocusPosition[key];
 
     switch (pointer_position_) {
-        case focus.FocusPosition.TopLeft:
+        case FocusPosition.TopLeft:
             x += 8;
             y += 8;
             break;
-        case focus.FocusPosition.BottomLeft:
+        case FocusPosition.BottomLeft:
             x += 8;
             y += rect.height - 16;
             break;
-        case focus.FocusPosition.TopRight:
+        case FocusPosition.TopRight:
             x += rect.width - 16;
             y += 8;
             break;
-        case focus.FocusPosition.BottomRight:
+        case FocusPosition.BottomRight:
             x += rect.width - 16;
             y += rect.height - 16;
             break;
-        case focus.FocusPosition.Center:
+        case FocusPosition.Center:
             x += rect.width / 2 + 8;
             y += rect.height / 2 + 8;
             break;
