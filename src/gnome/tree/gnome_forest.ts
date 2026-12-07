@@ -60,23 +60,17 @@ export class GnomeForest {
         if (!a_fork || !b_fork) return;
 
         if (a_win.stack !== null) {
-            const stack = this.forest.view_of(a_win.stack);
-            if (stack) {
-                const active = this.ext.windows.get(stack.active);
-                if (!active) return;
+            const active = this.ext.windows.get(a_win.stack.active.id);
+            if (!active) return;
 
-                a_win = active;
-            }
+            a_win = active;
         }
 
         if (b_win.stack !== null) {
-            const stack = this.forest.view_of(b_win.stack);
-            if (stack) {
-                const active = this.ext.windows.get(stack.active);
-                if (!active) return;
+            const active = this.ext.windows.get(b_win.stack.active.id);
+            if (!active) return;
 
-                b_win = active;
-            }
+            b_win = active;
         }
 
         const a_fn = a_fork.replace_window(this, a_win, b_win);

@@ -18,6 +18,7 @@ import * as Events from '../events.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
 import { DEFAULT_HINT_COLOR } from '../settings.js';
+import { TAB_HEIGHT_UNSCALED } from '../stack.js';
 import * as utils from '../utils.js';
 import { GVisibility } from './g_visibility.js';
 
@@ -576,11 +577,11 @@ export class GShatterWindow implements ShatterWindow {
         }
 
         // Expand to enclose tab bar
-        const stack = this.stack !== null ? this.ext.gnome_forest?.forest.view_of(this.stack) : null;
         const expand_for_tabs = !inset && !this.grab;
-        if (stack && expand_for_tabs) {
-            border_rect.y -= stack.tab_height;
-            border_rect.height += stack.tab_height;
+        if (this.stack !== null && this.ext.gnome_forest && expand_for_tabs) {
+            const tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
+            border_rect.y -= tab_height;
+            border_rect.height += tab_height;
         }
 
         this.border.set_position(border_rect.x, border_rect.y);

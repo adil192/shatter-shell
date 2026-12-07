@@ -18,7 +18,6 @@ import * as Keybindings from './keybindings.js';
 import * as Lib from './lib.js';
 import * as PanelSettings from './panel_settings.js';
 import * as Settings from './settings.js';
-import * as stack from './stack.js';
 
 const display = global.display;
 const wim = global.window_manager;
@@ -509,14 +508,14 @@ export class Ext {
 
     focus_left() {
         this.stack_select(
-            (id, stack) => (id === 0 ? null : stack.tabs[id - 1]?.id),
+            (id, stack) => (id === 0 ? null : stack.windows[id - 1]?.id),
             () => this.focus_selector.left(this, null)?.request_activate(),
         );
     }
 
     focus_right() {
         this.stack_select(
-            (id, stack) => (stack.tabs.length > id + 1 ? stack.tabs[id + 1]?.id : null),
+            (id, stack) => (stack.windows.length > id + 1 ? stack.windows[id + 1]?.id : null),
             () => this.focus_selector.right(this, null)?.request_activate(),
         );
     }
@@ -534,15 +533,14 @@ export class Ext {
         return meta ? this.get_window(meta) : null;
     }
 
-    stack_select(select: (id: number, stack: stack.Stack) => WindowId | null | undefined, focus_shift: () => void) {
+    stack_select(select: (id: number, stack: node.NodeLeaf) => WindowId | null | undefined, focus_shift: () => void) {
         const switched = this.stack_switch(stack => {
-            const stack_con = this.gnome_forest?.forest.view_of(stack);
-            if (stack_con) {
-                const id = stack_con.active_id;
-                if (id !== -1) {
-                    const next = select(id, stack_con);
+            if (stack.tabbed) {
+                const id = stack.find(stack.active.id);
+                if (id !== null) {
+                    const next = select(id, stack);
                     if (next !== null && next !== undefined) {
-                        stack_con.activate(next);
+                        stack.activate(this.gnome_forest, next);
                         const window = this.windows.get(next);
                         if (window) {
                             window.request_activate();
@@ -680,17 +678,17 @@ export class Ext {
         // If destroyed window belonged to a stack, ensure that the next window
         // to be focused is also a window in the same stack
         if (this.gnome_forest && stack !== null) {
-            const stack_object = this.gnome_forest.forest.view_of(stack);
+            const bar = this.gnome_forest.forest.view_of(stack);
             const prev = this.focus_history.current;
-            if (stack_object && prev !== null) {
+            if (bar && prev !== null) {
                 const prev_window = this.windows.get(prev);
                 if (prev_window) {
                     if (prev_window.stack !== stack) {
-                        this.focus_history.restart_from(stack_object.active);
-                        this.windows.get(stack_object.active)?.request_activate();
+                        this.focus_history.restart_from(stack.active.id);
+                        this.windows.get(stack.active.id)?.request_activate();
                     }
                 }
-            } else if (!stack_object && prev !== null && this.windows.has(prev) && stack_node !== undefined) {
+            } else if (!bar && prev !== null && this.windows.has(prev) && stack_node !== undefined) {
                 // The stack dissolved, leaving just this window
                 const remaining = stack_node.windows[0];
                 if (remaining !== undefined && remaining.id !== win && remaining.id !== prev) {
@@ -722,7 +720,7 @@ export class Ext {
 
         // Update the active tab in the stack.
         if (null !== this.gnome_forest && null !== win.stack) {
-            this.gnome_forest?.forest.view_of(win.stack)?.activate(win.id);
+            win.stack.activate(this.gnome_forest, win.id);
         }
 
         this.unmaximize_workspace(win);
@@ -907,16 +905,17 @@ export class Ext {
                             gnome_forest.tile(fork, fork.area);
                             return;
                         } else {
-                            const stack = gnome_forest.forest.view_of(attachment);
-                            const active = stack && this.windows.get(stack.active);
-                            if (stack && active) {
+                            const active = gnome_forest.forest.view_of(attachment)
+                                ? this.windows.get(attachment.active.id)
+                                : undefined;
+                            if (active) {
                                 const stack_info = gnome_forest.find_stack(active);
                                 if (stack_info) {
                                     const stack_node: node.NodeLeaf = stack_info[1];
 
                                     this.remember_place(win.id);
                                     stack_node.insert(gnome_forest, win, true);
-                                    stack.activate(win.id);
+                                    attachment.activate(gnome_forest, win.id);
                                     gnome_forest.tile(fork, fork.area);
                                     return;
                                 }
