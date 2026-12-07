@@ -16,6 +16,7 @@ INSTALLNAME = $(UUID)
 SOURCES = src/*.ts src/*/*.ts *.scss icons/*.svg schemas/*.gschema.xml metadata.json README.md
 
 .PHONY: help clean compile debug listen install local-install uninstall zip-file lint fmt fmt-check test
+.DEFAULT_GOAL := zip-file
 
 # We no longer call `glib-compile-schemas`. This flag now controls whether the .gschemas.xml file is included in _build.
 COMPILE_SCHEMAS = true
