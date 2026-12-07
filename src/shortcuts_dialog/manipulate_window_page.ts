@@ -1,3 +1,4 @@
+import { gettext as _ } from 'gettext';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
@@ -15,49 +16,49 @@ export const ManipulateWindowPage = GObject.registerClass(class ManipulateWindow
         const add_shortcut = (...args: unknown[]) => this.append(new LabelledShortcutLabel(...args));
 
         add_shortcut(
-            'Super Y',
-            'Toggle tiling',
-            'Automatically arranges your windows',
+            [_('Super'), 'Y'],
+            _('Toggle tiling'),
+            _('Automatically arranges your windows'),
         );
         add_shortcut(
-            'Super G',
-            'Toggle tiling for a window',
-            'Exclude/include window in tiling layout',
+            [_('Super'), 'G'],
+            _('Toggle tiling for a window'),
+            _('Exclude/include window in tiling layout'),
         );
         add_shortcut(
-            'Super S',
-            'Toggle stacking',
-            'Stack windows on top of each other',
+            [_('Super'), 'S'],
+            _('Toggle stacking'),
+            _('Stack windows on top of each other'),
         );
         add_shortcut(
-            'Super O',
-            'Change tiling orientation',
-            'Split windows horizontally or vertically',
+            [_('Super'), 'O'],
+            _('Change tiling orientation'),
+            _('Split windows horizontally or vertically'),
         );
         add_shortcut(
-            'Super M',
-            'Maximize window',
-            'Toggle window maximization',
+            [_('Super'), 'M'],
+            _('Maximize window'),
+            _('Toggle window maximization'),
         );
         add_shortcut(
-            'Super Q',
-            'Close window',
-            '(Or use Alt F4)',
+            [_('Super'), 'Q'],
+            _('Close window'),
+            _('(Or use Alt F4)'),
         );
         add_shortcut(
-            'Super ↑↓←→',
-            'Switch focus',
-            'Move focus between windows',
+            [_('Super'), '↑↓←→'],
+            _('Switch focus'),
+            _('Move focus between windows'),
         );
         add_shortcut(
-            ['Super', 'Left click drag'],
-            'Move window',
-            'Drag and drop windows from anywhere',
+            [_('Super'), _('Left click drag')],
+            _('Move window'),
+            _('Drag and drop windows from anywhere'),
         );
         add_shortcut(
-            ['Super', 'Right click drag'],
-            'Resize window',
-            'Drag to resize windows from anywhere',
+            [_('Super'), _('Right click drag')],
+            _('Resize window'),
+            _('Drag to resize windows from anywhere'),
         );
     }
 });

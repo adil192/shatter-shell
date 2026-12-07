@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE schemalist PUBLIC "org.gnome.shell.extensions.shatter-shell.gschema.dtd" "https://gitlab.gnome.org/GNOME/glib/-/raw/HEAD/gio/gschema.dtd">
-<schemalist gettext-domain="shatter-shell">
+<schemalist gettext-domain="shatter-shell@adilhanney.com">
     <enum id="org.gnome.shell.extensions.shatter-shell.animate-windows">
         <value nick="system-default" value="0" />
         <value nick="on" value="1" />

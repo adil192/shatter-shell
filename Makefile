@@ -13,9 +13,9 @@ INSTALLBASE = $(DESTDIR)/usr/share/gnome-shell/extensions
 endif
 INSTALLNAME = $(UUID)
 
-SOURCES = src/*.ts src/*/*.ts *.scss icons/*.svg schemas/*.gschema.xml metadata.json README.md
+SOURCES = src/*.ts src/*/*.ts *.scss icons/*.svg schemas/*.gschema.xml po/* metadata.json README.md
 
-.PHONY: help clean compile debug listen install local-install uninstall zip-file lint fmt fmt-check test
+.PHONY: help clean compile debug listen install local-install uninstall zip-file lint fmt fmt-check test i18n-rescan
 .DEFAULT_GOAL := zip-file
 
 # We no longer call `glib-compile-schemas`. This flag now controls whether the .gschemas.xml file is included in _build.
@@ -37,6 +37,7 @@ make targets:
   lint             Analyzes code with oxlint.
   fmt              Formats code with oxfmt.
   fmt-check        Checks code formatting with oxfmt.
+  i18n-rescan      Scans the codebase for translatable strings.
   help             Prints this help message.
 endef
 export HELP
@@ -95,3 +96,6 @@ test: node_modules/.package-lock.json
 	npx tsc -p tests --noEmit 
 #   Run tests
 	npx tsx --import ./tests/polyfill/loader.ts --test 'tests/**/*.test.ts'
+
+i18n-rescan:
+	xgettext --from-code=UTF-8 --output=po/shatter-shell@adilhanney.com.pot src/*.ts src/**/*.ts schemas/*.xml keybindings/*.xml

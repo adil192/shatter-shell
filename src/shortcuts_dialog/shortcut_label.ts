@@ -1,12 +1,13 @@
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
-type Keybinding = string | string[];
+const escape = (text: string) => GLib.markup_escape_text(text, -1);
 
 /** A shortcut with a title and subtitle. */
 // oxfmt-ignore
 export const LabelledShortcutLabel = GObject.registerClass(class LabelledShortcutLabel extends Gtk.Box {
-    constructor(keys: Keybinding, title: string, subtitle?: string) {
+    constructor(keys: string[], title: string, subtitle?: string) {
         super({
             spacing: 16,
             margin_bottom: 16,
@@ -31,7 +32,7 @@ export const LabelledShortcutLabel = GObject.registerClass(class LabelledShortcu
         this.append(details);
 
         details.append(new Gtk.Label({
-            label: `<span size="larger">${title}</span>`,
+            label: `<span size="larger">${escape(title)}</span>`,
             use_markup: true,
             halign: Gtk.Align.START,
             justify: Gtk.Justification.LEFT,
@@ -53,13 +54,12 @@ export const LabelledShortcutLabel = GObject.registerClass(class LabelledShortcu
  */
 // oxfmt-ignore
 const ShortcutLabel = GObject.registerClass(class ShortcutLabel extends Gtk.Box {
-    constructor(keys: Keybinding) {
+    constructor(keys: string[]) {
         super({
             css_name: 'shortcut-label',
             halign: Gtk.Align.END,
             valign: Gtk.Align.CENTER,
         });
-        keys = _normalize_keys(keys);
         for (const key of keys) {
             const keycap = Gtk.Label.new(key);
             keycap.add_css_class('keycap');
@@ -67,11 +67,3 @@ const ShortcutLabel = GObject.registerClass(class ShortcutLabel extends Gtk.Box 
         }
     }
 });
-
-const _normalize_keys = (keys: Keybinding) => {
-    if (Array.isArray(keys)) {
-        return keys;
-    } else {
-        return keys.split(' ');
-    }
-};

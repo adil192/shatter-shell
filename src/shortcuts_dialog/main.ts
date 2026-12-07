@@ -1,14 +1,24 @@
 #!@GJS@ -m
 
+import { gettext as _, bindtextdomain, textdomain } from 'gettext';
 import Adw from 'gi://Adw';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
+import { get_current_path } from '../paths.js';
 import { AdjustmentModePage } from './adjustment_mode_page.js';
 import { ManipulateWindowPage } from './manipulate_window_page.js';
 import { WelcomePage } from './welcome_page.js';
 import { WorkspacesAndDisplaysPage } from './workspaces_and_displays_page.js';
+
+const GETTEXT_DOMAIN = 'shatter-shell@adilhanney.com';
+bindtextdomain(GETTEXT_DOMAIN, `${get_current_path()}/../locale`);
+textdomain(GETTEXT_DOMAIN);
+
+// We have to use the legacy `imports` syntax instead of EMCAScript: https://github.com/GNOME/gjs/blob/master/doc/Format.md
+// oxlint-disable-next-line no-extend-native
+String.prototype.format = imports.format.format;
 
 const WM_CLASS_ID = 'org.gnome.shell.extensions.shatter-shell.shortcuts';
 
@@ -17,7 +27,7 @@ const AppWindow = GObject.registerClass(class AppWindow extends Adw.ApplicationW
     constructor(application: Adw.Application, need_overrides_setup: boolean) {
         super({
             application,
-            title: 'Shatter Shell Shortcuts',
+            title: _('Shatter Shell Shortcuts'),
             modal: true,
             default_width: 960,
             default_height: 720,
@@ -47,7 +57,7 @@ const AppWindow = GObject.registerClass(class AppWindow extends Adw.ApplicationW
         toolbar_view.add_top_bar(new Adw.HeaderBar({ title_widget: topSwitcher }));
 
         const settingsHint = new Gtk.Label({
-            label: 'Keyboard shortcuts can be customized in Settings.',
+            label: _('Keyboard shortcuts can be customized in Settings.'),
             margin_top: 16,
             margin_bottom: 16,
             margin_start: 16,
@@ -57,19 +67,19 @@ const AppWindow = GObject.registerClass(class AppWindow extends Adw.ApplicationW
 
         if (need_overrides_setup) {
             const welcomePage = new WelcomePage();
-            stack.add_titled_with_icon(welcomePage, 'welcome', 'Welcome', 'start-here-symbolic');
+            stack.add_titled_with_icon(welcomePage, 'welcome', _('Welcome'), 'start-here-symbolic');
             // @ts-expect-error `connect` expects Gtk.Box.SignalSignatures instead of ours
             welcomePage.connect('quit', () => this.close());
         }
 
         const manipulateWindowPage = new ManipulateWindowPage();
-        stack.add_titled_with_icon(manipulateWindowPage, 'manipulate_windows', 'Manipulate windows', 'window-symbolic');
+        stack.add_titled_with_icon(manipulateWindowPage, 'manipulate_windows', _('Manipulate windows'), 'window-symbolic');
 
         const adjustmentModePage = new AdjustmentModePage();
-        stack.add_titled_with_icon(adjustmentModePage, 'adjustment_mode', 'Adjustment mode', 'typing-symbolic');
+        stack.add_titled_with_icon(adjustmentModePage, 'adjustment_mode', _('Adjustment mode'), 'typing-symbolic');
 
         const workspacesAndDisplaysPage = new WorkspacesAndDisplaysPage();
-        stack.add_titled_with_icon(workspacesAndDisplaysPage, 'workspaces_and_displays', 'Workspaces and displays', 'video-joined-displays-symbolic');
+        stack.add_titled_with_icon(workspacesAndDisplaysPage, 'workspaces_and_displays', _('Workspaces and displays'), 'video-joined-displays-symbolic');
     }
 });
 
@@ -83,7 +93,7 @@ function main(argv: string[]) {
         'o'.charCodeAt(0),
         GLib.OptionFlags.NONE,
         GLib.OptionArg.NONE,
-        'Prompt the user to setup keybinding overrides.',
+        _('Prompt the user to setup keybinding overrides.'),
         null,
     );
 
