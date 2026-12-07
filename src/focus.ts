@@ -4,14 +4,6 @@ import type { GShatterWindow } from './gnome/g_shatter_window.js';
 
 import * as Geom from './core/geom.js';
 
-export enum FocusPosition {
-    TopLeft = 'Top Left',
-    TopRight = 'Top Right',
-    BottomLeft = 'Bottom Left',
-    BottomRight = 'Bottom Right',
-    Center = 'Center',
-}
-
 export class FocusSelector {
     select(
         ext: Ext,
