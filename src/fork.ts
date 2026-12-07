@@ -10,7 +10,6 @@ import * as Ecs from './ecs.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 import * as node from './node.js';
 import { TAB_HEIGHT_UNSCALED } from './stack.js';
-import { rectToJson, rectFromJson, type MtkRectangleJson } from './utils.js';
 const { NodeKind } = node;
 
 const XPOS = 'x' as const;
@@ -18,34 +17,15 @@ const YPOS = 'y' as const;
 const WIDTH = 'width' as const;
 const HEIGHT = 'height' as const;
 
-export type ForkJson = {
-    entity: Entity;
-    left: node.NodeJson;
-    right?: node.NodeJson;
-    area: MtkRectangleJson;
-    on_primary_display: boolean;
-    workspace: WorkspaceID;
-    length_left: number;
-    prev_length_left: number;
-    prev_ratio: number;
-    monitor: MonitorID;
-    minimum_ratio: number;
-    orientation: Clutter.Orientation;
-    orientation_changed: boolean;
-    is_toplevel: boolean;
-    smart_gapped: boolean;
-    n_toggled: number;
-};
-
 /** A tiling fork contains two children nodes.
  *
  * These nodes may either be windows, or sub-forks.
  */
 export class Fork {
-    entity: Entity;
     left: Node;
     right: Node | null;
     area: Mtk.Rectangle;
+    entity: Entity;
     on_primary_display: boolean;
     workspace: WorkspaceID;
     length_left: number;
@@ -71,60 +51,20 @@ export class Fork {
         workspace: WorkspaceID,
         monitor: MonitorID,
         orientation = Clutter.Orientation.HORIZONTAL,
+        ratio?: number,
     ) {
         this.on_primary_display = global.display.get_primary_monitor() === monitor;
         this.area = area;
         this.left = left;
         this.right = right;
         this.workspace = workspace;
-        this.length_left = orientation === Clutter.Orientation.HORIZONTAL ? this.area.width / 2 : this.area.height / 2;
+        const length = orientation === Clutter.Orientation.HORIZONTAL ? this.area.width : this.area.height;
+        this.length_left = ratio === undefined ? length / 2 : Math.round(ratio * length);
+        this.prev_ratio = ratio ?? this.prev_ratio;
         this.prev_length_left = this.length_left;
         this.entity = entity;
         this.orientation = orientation;
         this.monitor = monitor;
-    }
-
-    toJson(): ForkJson {
-        return {
-            entity: this.entity,
-            left: this.left.toJson(),
-            right: this.right?.toJson(),
-            area: rectToJson(this.area),
-            on_primary_display: this.on_primary_display,
-            workspace: this.workspace,
-            length_left: this.length_left,
-            prev_length_left: this.prev_length_left,
-            prev_ratio: this.prev_ratio,
-            monitor: this.monitor,
-            minimum_ratio: this.minimum_ratio,
-            orientation: this.orientation,
-            orientation_changed: this.orientation_changed,
-            is_toplevel: this.is_toplevel,
-            smart_gapped: this.smart_gapped,
-            n_toggled: this.n_toggled,
-        };
-    }
-
-    static fromJson(json: ForkJson) {
-        let fork = new Fork(
-            json.entity,
-            node.Node.fromJson(json.left),
-            json.right ? node.Node.fromJson(json.right) : null,
-            rectFromJson(json.area),
-            json.workspace,
-            json.monitor,
-            json.orientation,
-        );
-        fork.on_primary_display = json.on_primary_display;
-        fork.length_left = json.length_left;
-        fork.prev_length_left = json.prev_length_left;
-        fork.prev_ratio = json.prev_ratio;
-        fork.minimum_ratio = json.minimum_ratio;
-        fork.orientation_changed = json.orientation_changed;
-        fork.is_toplevel = json.is_toplevel;
-        fork.smart_gapped = json.smart_gapped;
-        fork.n_toggled = json.n_toggled;
-        return fork;
     }
 
     /** The calculated left area of this fork */

@@ -7,7 +7,6 @@ import type { Forest } from './forest.js';
 import * as Ecs from './ecs.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 import { TAB_HEIGHT_UNSCALED, type Stack } from './stack.js';
-import { MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
 
 /** A node is either a fork, a window, or a stack. */
 export enum NodeKind {
@@ -133,17 +132,6 @@ function stack_swap(node: NodeStack, from: number, to: number) {
 
 export type NodeADT = NodeFork | NodeWindow | NodeStack;
 
-export type NodeJson =
-    | NodeFork
-    | NodeWindow
-    | {
-          // serializable version of NodeStack
-          kind: NodeKind.STACK;
-          idx: number;
-          entities: Array<Entity>;
-          rect?: MtkRectangleJson;
-      };
-
 /** A tiling node may either refer to a window entity, or another fork entity */
 export class Node<T extends NodeADT = NodeADT> {
     /** The actual data for this node */
@@ -151,36 +139,6 @@ export class Node<T extends NodeADT = NodeADT> {
 
     constructor(inner: T) {
         this.inner = inner;
-    }
-
-    toJson(): NodeJson {
-        switch (this.inner.kind) {
-            case NodeKind.FORK:
-            case NodeKind.WINDOW:
-                return this.inner;
-            case NodeKind.STACK:
-                const rect = this.inner.rect;
-                return {
-                    ...this.inner,
-                    rect: rect ? rectToJson(rect) : undefined,
-                };
-        }
-    }
-
-    static fromJson(json: NodeJson) {
-        const kind = json.kind;
-        switch (kind) {
-            case NodeKind.FORK:
-                return new Node<NodeFork>(json);
-            case NodeKind.WINDOW:
-                return new Node<NodeWindow>(json);
-            case NodeKind.STACK:
-                const rect = json.rect;
-                return new Node<NodeStack>({
-                    ...json,
-                    rect: rect ? rectFromJson(rect) : null,
-                });
-        }
     }
 
     /** Create a fork variant of a `Node` */

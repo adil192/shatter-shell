@@ -2,6 +2,7 @@ import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensi
 
 import type { Entity } from './ecs.js';
 import type { ExtEvent } from './events.js';
+import type { GnomeForest } from './gnome/gnome_forest.js';
 
 import * as Config from './config.js';
 import * as Ecs from './ecs.js';
@@ -10,7 +11,6 @@ import * as exec from './executor.js';
 import * as Focus from './focus.js';
 import { Fork } from './fork.js';
 import * as Window from './gnome/g_shatter_window.js';
-import { GnomeForest, type GnomeForestJson } from './gnome/gnome_forest.js';
 import { GnomeGrab } from './gnome/gnome_grab.js';
 import { GnomeSizes } from './gnome/gnome_sizes.js';
 import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
@@ -20,7 +20,6 @@ import * as node from './node.js';
 import * as PanelSettings from './panel_settings.js';
 import * as Settings from './settings.js';
 import * as stack from './stack.js';
-import * as utils from './utils.js';
 
 const display = global.display;
 const wim = global.window_manager;
@@ -52,9 +51,11 @@ import {
     plan_migrations,
     snapshot_monitors,
 } from './core/monitor_changes.js';
+import { type SavedState, parse_saved_state } from './core/saved_state.js';
 import { Signals } from './core/signals.js';
 import { GnomeAutoTiling } from './gnome/gnome_auto_tiling.js';
 import { GnomeExceptions } from './gnome/gnome_exceptions.js';
+import { restore_state, save_state } from './gnome/gnome_saved_state.js';
 import { GnomeTheme } from './gnome/gnome_theme.js';
 import { Log } from './log.js';
 import { get_current_path } from './paths.js';
@@ -63,23 +64,6 @@ import { WindowAnimationController } from './window_animation_controller.js';
 
 type Migration = _Migration<Fork>;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
-
-type ExtJson = {
-    ids: Ecs.StorageStore<number>;
-    monitors: Ecs.StorageStore<MonitorWorkspaceID>;
-    names: Ecs.StorageStore<string>;
-    snapped: Ecs.StorageStore<boolean>;
-    entities: Entity[];
-    windows: Ecs.StorageStore<Window.GShatterWindowJson>;
-    gnome_forest: GnomeForestJson | undefined;
-    tags: Array<Array<Tags>>;
-    free_slots: number[];
-    displays: [primaryMonitor: MonitorID, monitors: Array<[monitorID: MonitorID, monitorInfo: MonitorInfoJson]>];
-};
-type MonitorInfoJson = {
-    area: utils.MtkRectangleJson;
-    ws: utils.MtkRectangleJson;
-};
 
 export class Ext extends Ecs.System<ExtEvent> {
     /** Mechanism for managing keybindings */
@@ -193,101 +177,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         this.gnome_exceptions = new GnomeExceptions(conf, this);
     }
 
-    toJson(): ExtJson {
-        return {
-            ids: this.ids.toJson(),
-            monitors: this.monitors.toJson(),
-            names: this.names.toJson(),
-            snapped: this.snapped.toJson(),
-            windows: this.windows.toJson(win => win.toJson()),
-            gnome_forest: this.gnome_forest?.toJson(),
-            entities: this.entities_,
-            tags: this.tags_.map(tags => Array.from(tags)),
-            free_slots: this.free_slots,
-            displays: [
-                this.displays[0],
-                Array.from(this.displays[1].entries()).map(([monitorID, monitorInfo]) => [
-                    monitorID,
-                    {
-                        area: utils.rectToJson(monitorInfo.area),
-                        ws: utils.rectToJson(monitorInfo.ws),
-                    },
-                ]),
-            ],
-        };
-    }
-
-    static fromJson(json: ExtJson, extension: ShatterShellExtension, config: Config.Config): Ext | undefined {
-        const all_windows: Meta.Window[] = [];
-        for (let i = 0; i < wom.get_n_workspaces(); ++i) {
-            const workspace = wom.get_workspace_by_index(i);
-            if (workspace) all_windows.push(...workspace.list_windows());
-        }
-        const get_window_by_id = (meta_id: number) => all_windows.find(window => window.get_id() == meta_id);
-
-        const ext = new Ext(extension, config);
-        try {
-            ext.unregister_storage(ext.ids);
-            ext.ids = ext.register_storage(Ecs.Storage.fromJson(json.ids));
-            ext.unregister_storage(ext.monitors);
-            ext.monitors = ext.register_storage(Ecs.Storage.fromJson(json.monitors));
-            ext.unregister_storage(ext.names);
-            ext.names = ext.register_storage(Ecs.Storage.fromJson(json.names));
-            ext.unregister_storage(ext.snapped);
-            ext.snapped = ext.register_storage(Ecs.Storage.fromJson(json.snapped));
-
-            const window_store = json.windows;
-            const dead_windows: Entity[] = [];
-            for (let i = 0; i < window_store.length; ++i) {
-                const slot = window_store[i];
-                if (!slot) continue;
-                const meta = get_window_by_id(slot[1].meta_id);
-                if (meta) {
-                    slot[1].meta = meta;
-                } else {
-                    // No matching window found, free this slot
-                    window_store[i] = null;
-                    dead_windows.push([i, slot[0]]);
-                }
-            }
-            ext.unregister_storage(ext.windows);
-            ext.windows = Ecs.Storage.fromJson(window_store, obj => Window.GShatterWindow.fromJson(ext, obj));
-
-            if (json.gnome_forest) ext.gnome_forest = GnomeForest.fromJson(ext, json.gnome_forest);
-
-            ext.entities_ = json.entities;
-            ext.tags_ = json.tags.map(tags => new Set(tags));
-            ext.free_slots = json.free_slots;
-
-            ext.displays = [
-                json.displays[0],
-                new Map(
-                    json.displays[1].map(([monitorID, { area, ws }]) => [
-                        monitorID,
-                        {
-                            area: utils.rectFromJson(area),
-                            ws: utils.rectFromJson(ws),
-                        },
-                    ]),
-                ),
-            ];
-
-            for (const entity of dead_windows) {
-                ext.gnome_forest?.detach_window(entity);
-                ext.delete_entity(entity);
-            }
-
-            Log.debug('Restored Ext state successfully');
-            return ext;
-        } catch (error) {
-            if (error instanceof Error) Log.debug(error.message);
-            Log.debug('Failed to restore Ext state.');
-            ext.destroy();
-            return undefined;
-        }
-    }
-
-    initialize() {
+    initialize(saved: SavedState | null) {
         this.register_fn(() => {
             if (this.gnome_forest) this.snap_windows();
         });
@@ -307,7 +197,18 @@ export class Ext extends Ecs.System<ExtEvent> {
             GLib.spawn_command_line_async(`gjs --module "${path}" -- --need-overrides-setup`);
         }
 
-        this.gnome_auto_tiling.restore();
+        if (!saved) {
+            this.gnome_auto_tiling.restore();
+            return;
+        }
+
+        try {
+            restore_state(this, saved);
+        } catch (error) {
+            if (error instanceof Error) Log.error(`Failed to restore the saved state: ${error.message}`);
+            this.gnome_auto_tiling.off({ persist: false });
+            this.gnome_auto_tiling.restore();
+        }
     }
 
     destroy() {
@@ -1712,7 +1613,8 @@ export class Ext extends Ecs.System<ExtEvent> {
                 grab_focus();
                 actor.disconnect(id);
             });
-        } else {
+        } else if (!this.init) {
+            // Windows that were open before the extension started aren't new: focusing them would unminimize them
             grab_focus();
         }
 
@@ -1772,26 +1674,12 @@ export default class ShatterShellExtension extends Extension {
         // If `disable` got called while awaiting config, exit early.
         if (this._disabled) return;
 
-        let json: ExtJson | undefined;
-        try {
-            const json_string = settings.get_string('ext-saved-state');
-            if (json_string) {
-                // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-                json = JSON.parse(json_string) as ExtJson;
-            }
-            settings.set_string('ext-saved-state', '');
-        } catch (error) {
-            if (error instanceof Error) Log.debug(error.message);
-            Log.debug('Failed to get saved state json from gsettings');
-        }
+        const saved = parse_saved_state(settings.get_string('ext-saved-state'));
+        settings.set_string('ext-saved-state', '');
 
-        if (json) {
-            this.ext = Ext.fromJson(json, this, config);
-        }
-        this.ext ??= new Ext(this, config);
-        const ext = this.ext;
-
-        ext.initialize();
+        const ext = new Ext(this, config);
+        this.ext = ext;
+        ext.initialize(saved);
 
         this.indicator = new PanelSettings.Indicator(ext);
         panel.addToStatusArea('shatter-shell', this.indicator.button);
@@ -1806,7 +1694,7 @@ export default class ShatterShellExtension extends Extension {
             // Extensions get disabled on lock. Save state to restore when unlocked.
             if (sessionMode.isLocked) {
                 try {
-                    const json = JSON.stringify(ext.toJson());
+                    const json = JSON.stringify(save_state(ext));
                     ext.settings.ext.set_string('ext-saved-state', json);
                     Log.debug('Saved Ext state successfully');
                 } catch (error) {

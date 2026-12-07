@@ -22,8 +22,6 @@ function entity_new(pos: number, gen: number): Entity {
     return [pos, gen];
 }
 
-export type StorageStore<T> = Array<[number, T] | null>;
-
 /** Storages hold components of a specific type, and define these associations on entities. */
 export class Storage<T> {
     /**
@@ -36,36 +34,6 @@ export class Storage<T> {
      * on component lookup.
      */
     private store: Array<[number, T] | null> = [];
-
-    toJson(): StorageStore<T>;
-    toJson<S>(transform: (obj: T) => S): StorageStore<S>;
-    toJson<S = T>(transform?: (obj: T) => S): StorageStore<S> {
-        if (transform) {
-            return this.store.map(slot => (slot ? [slot[0], transform(slot[1])] : null));
-        } else {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-            return this.store as StorageStore<S>;
-        }
-    }
-
-    /** You should wrap this in a call to {@link World.register_storage}. */
-    static fromJson<T>(store: StorageStore<T>): Storage<T>;
-    static fromJson<T, S>(store: StorageStore<S>, transform: (obj: S) => T): Storage<T>;
-    static fromJson<T, S = T>(store: StorageStore<S>, transform?: (obj: S) => T): Storage<T> {
-        const storage = new Storage<T>();
-        for (let i = 0; i < store.length; ++i) {
-            let gen_component = store[i];
-            if (gen_component !== undefined && gen_component !== null) {
-                const [gen, component] = gen_component;
-                const revived = transform
-                    ? transform(component)
-                    : // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-                      (component as unknown as T);
-                storage.insert([i, gen], revived);
-            }
-        }
-        return storage;
-    }
 
     /** Private method for iterating across allocated slots */
     *_iter(): Generator<[number, [number, T]], void> {
@@ -187,13 +155,13 @@ export class Storage<T> {
  */
 export class World {
     /** An array for storing entities */
-    protected entities_: Array<Entity> = [];
+    private entities_: Array<Entity> = [];
     /** An array of registered storages */
-    protected storages: Array<Storage<unknown>> = [];
+    private storages: Array<Storage<unknown>> = [];
     /** An array for storing tags associated with an entity */
-    protected tags_: Array<Set<Tags>> = [];
+    private tags_: Array<Set<Tags>> = [];
     /** An array of free slots to allocate */
-    protected free_slots: Array<number> = [];
+    private free_slots: Array<number> = [];
 
     /** The total capacity of the entity array */
     get capacity(): number {
@@ -274,8 +242,8 @@ export class World {
      *
      * This will be used to easily remove components when deleting an entity.
      */
-    register_storage<T>(storage?: Storage<T>): Storage<T> {
-        storage ??= new Storage<T>();
+    register_storage<T>(): Storage<T> {
+        const storage = new Storage<T>();
         this.storages.push(storage);
         return storage;
     }

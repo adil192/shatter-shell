@@ -26,23 +26,9 @@ export class GnomeAutoTiling {
         );
     }
 
-    /** Re-initializes auto-tiling after restoring from a saved state. */
-    restore() {
-        const { ext, settings } = this;
-        if (settings.get_tile_by_default()) {
-            if (ext.gnome_forest) {
-                settings.set_edge_tiling(false);
-                ext.gnome_forest.forest
-                    .connect_on_attach(ext.on_tile_attach.bind(ext))
-                    .connect_on_detach(ext.on_tile_detach.bind(ext));
-            } else {
-                this.on();
-            }
-        } else {
-            if (ext.gnome_forest) {
-                this.off();
-            }
-        }
+    /** Runs after `rebuild` puts back saved trees */
+    restore(rebuild?: (gnome_forest: GnomeForest) => void) {
+        if (this.settings.get_tile_by_default()) this.on(rebuild);
     }
 
     /** Switches auto-tiling off if it's on, and on if it's off */
@@ -77,8 +63,7 @@ export class GnomeAutoTiling {
         }
     }
 
-    /** Switches auto-tiling on and tiles the open windows */
-    on() {
+    on(rebuild?: (gnome_forest: GnomeForest) => void) {
         const { ext, settings } = this;
         settings.set_edge_tiling(false);
 
@@ -89,7 +74,10 @@ export class GnomeAutoTiling {
 
         settings.set_tile_by_default(true);
 
+        rebuild?.(gnome_forest);
+
         for (const window of ext.windows.values()) {
+            if (gnome_forest.attached.contains(window.entity)) continue;
             if (!window.is_tilable()) continue;
             if (!window.meta.get_compositor_private<Meta.WindowActor | null>()) continue;
             if (window.meta.minimized) continue;

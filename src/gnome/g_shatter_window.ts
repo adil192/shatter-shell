@@ -42,21 +42,6 @@ enum RESTACK_SPEED {
     NORMAL = 200,
 }
 
-export type GShatterWindowJson = {
-    entity: Entity;
-    grab: boolean;
-    activate_after_move: boolean;
-    ignore_detach: boolean;
-    was_attached_to: [Entity, number | boolean] | undefined;
-    smart_gapped: boolean;
-    prev_rect?: utils.MtkRectangleJson;
-
-    /** This is not serialized, but is provided from Ext.fromJson when deserializing. */
-    meta?: Meta.Window;
-    /** This is serialized in place of the real Meta.Window object. */
-    meta_id: number;
-};
-
 /**
  * The implementation of {@link ShatterWindow} for GNOME.
  * This is a wrapper around {@link Meta.Window}.
@@ -115,31 +100,6 @@ export class GShatterWindow implements ShatterWindow {
         // Block animations for a short delay while the extension is first enabling
         this.dont_animate_next_movement();
         this.maybe_animate_next_movement();
-    }
-
-    toJson(): GShatterWindowJson {
-        return {
-            entity: this.entity,
-            grab: this.grab,
-            activate_after_move: this.activate_after_move,
-            ignore_detach: this.ignore_detach,
-            was_attached_to: this.was_attached_to,
-            smart_gapped: this.smart_gapped,
-            prev_rect: this.prev_rect ? utils.rectToJson(this.prev_rect) : undefined,
-            meta_id: this.meta.get_id(),
-        };
-    }
-
-    static fromJson(ext: Ext, json: GShatterWindowJson): GShatterWindow {
-        const meta = json.meta!;
-        const win = new GShatterWindow(json.entity, meta, Shell.WindowTracker.get_default().get_window_app(meta), ext);
-        win.grab = json.grab;
-        win.activate_after_move = json.activate_after_move;
-        win.ignore_detach = json.ignore_detach;
-        win.was_attached_to = json.was_attached_to;
-        win.smart_gapped = json.smart_gapped;
-        if (json.prev_rect) win.prev_rect = utils.rectFromJson(json.prev_rect);
-        return win;
     }
 
     /** Activates a window, and moves the mouse pointer. */

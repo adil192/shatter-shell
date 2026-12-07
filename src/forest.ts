@@ -4,18 +4,17 @@ import Mtk from 'gi://Mtk';
 
 import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
-import type { Tags } from './tags.js';
+import type { GShatterWindow } from './gnome/g_shatter_window.js';
 
 import * as arena from './arena.js';
 import * as geom from './core/geom.js';
 import * as movement from './core/movement.js';
+import { type SavedFork, type SavedNode, type SavedTree, type WindowId } from './core/saved_state.js';
 import * as Ecs from './ecs.js';
 import * as Fork from './fork.js';
-import { GShatterWindow } from './gnome/g_shatter_window.js';
 import { Log } from './log.js';
 import * as Node from './node.js';
-import { Stack, StackJson } from './stack.js';
-import { rectFromJson, rectToJson, type MtkRectangleJson } from './utils.js';
+import { Stack } from './stack.js';
 
 const { Arena } = arena;
 const { Movement } = movement;
@@ -42,18 +41,6 @@ interface Request {
     parent: Entity;
     rect: Mtk.Rectangle;
 }
-
-export type ForestJson = {
-    toplevel: [string, [Entity, MonitorWorkspaceID]][];
-    requested: [Entity, { parent: Entity; rect: MtkRectangleJson }][];
-    forks: Ecs.StorageStore<Fork.ForkJson>;
-    parents: Ecs.StorageStore<Entity>;
-    string_reps: Ecs.StorageStore<string>;
-    stacks: Array<StackJson | null>;
-    entities: Entity[];
-    tags: Tags[][];
-    free_slots: number[];
-};
 
 /** A collection of forks separated into trees
  *
@@ -86,45 +73,6 @@ export class Forest extends Ecs.World {
     string_reps: Ecs.Storage<string> = this.register_storage();
 
     stacks: arena.Arena<Stack> = new Arena();
-
-    toJson(): ForestJson {
-        return {
-            toplevel: Array.from(this.toplevel),
-            requested: Array.from(this.requested).map(([entity, request]) => [
-                entity,
-                { ...request, rect: rectToJson(request.rect) },
-            ]),
-            forks: this.forks.toJson(fork => fork.toJson()),
-            parents: this.parents.toJson(),
-            string_reps: this.string_reps.toJson(),
-            stacks: this.stacks.toJson(stack => stack.toJson()),
-            entities: this.entities_,
-            tags: this.tags_.map(tags => Array.from(tags)),
-            free_slots: this.free_slots,
-        };
-    }
-
-    static fromJson(ext: Ext, json: ForestJson) {
-        let forest = new Forest();
-        forest.toplevel = new Map(json.toplevel);
-        forest.requested = new Map(
-            json.requested.map(([entity, request]) => [
-                entity,
-                { parent: request.parent, rect: rectFromJson(request.rect) },
-            ]),
-        );
-        forest.unregister_storage(forest.forks);
-        forest.forks = forest.register_storage(Ecs.Storage.fromJson(json.forks, obj => Fork.Fork.fromJson(obj)));
-        forest.unregister_storage(forest.parents);
-        forest.parents = forest.register_storage(Ecs.Storage.fromJson<Entity>(json.parents));
-        forest.unregister_storage(forest.string_reps);
-        forest.string_reps = forest.register_storage(Ecs.Storage.fromJson<string>(json.string_reps));
-        forest.stacks = Arena.fromJson(json.stacks, obj => Stack.fromJson(ext, obj));
-        forest.entities_ = json.entities;
-        forest.tags_ = json.tags.map(tags => new Set(tags));
-        forest.free_slots = json.free_slots;
-        return forest;
-    }
 
     /** The callback to execute when a window has been attached to a fork. */
     on_attach: (parent: Entity, child: Entity) => void = () => {};
@@ -435,6 +383,71 @@ export class Forest extends Ecs.World {
         });
 
         return [entity, fork];
+    }
+
+    restore_tree(
+        ext: Ext,
+        saved: SavedTree,
+        area: Mtk.Rectangle,
+        window_of: (id: WindowId) => GShatterWindow | null,
+    ): Fork.Fork {
+        const { monitor, workspace } = saved;
+
+        const window = (id: WindowId): GShatterWindow => {
+            const win = window_of(id);
+            if (!win) throw new Error(`the saved window ${id} is gone`);
+            return win;
+        };
+
+        const node = (parent: Entity, saved: SavedNode): Node.Node => {
+            if ('window' in saved) {
+                const win = window(saved.window);
+                this.on_attach(parent, win.entity);
+                return Node.Node.window(win.entity);
+            }
+
+            if ('stack' in saved) {
+                const tabs = saved.stack.map(window);
+                const stack = new Stack(ext, window(saved.active).entity, workspace, monitor);
+                stack.active_id = saved.stack.indexOf(saved.active);
+                const idx = this.stacks.insert(stack);
+                const leaf = Node.Node.stacked(tabs[0]!.entity, idx);
+                leaf.inner.entities = tabs.map(tab => tab.entity);
+                for (const tab of tabs) {
+                    tab.stack = idx;
+                    this.on_attach(parent, tab.entity);
+                }
+                return leaf;
+            }
+
+            const [child] = fork(saved.fork);
+            this.parents.insert(child, parent);
+            return Node.Node.fork(child);
+        };
+
+        const fork = (saved: SavedFork): [Entity, Fork.Fork] => {
+            const entity = this.create_entity();
+            const left = node(entity, saved.left);
+            const right = saved.right && node(entity, saved.right);
+            const orientation = saved.horizontal ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
+            // Forks below the root get their real areas from the first tile, which keeps their ratios
+            const fork = new Fork.Fork(entity, left, right, area.copy(), workspace, monitor, orientation, saved.ratio);
+            this.forks.insert(entity, fork);
+
+            for (const place of saved.places) {
+                const win = window_of(place.window);
+                const side = place.left ? left : right;
+                if (!win) continue;
+                if (!place.stacked) win.was_attached_to = [entity, place.left];
+                else if (side?.inner.kind === Node.NodeKind.STACK) win.was_attached_to = [entity, side.inner.idx];
+            }
+
+            return [entity, fork];
+        };
+
+        const [entity, root] = fork(saved.root);
+        this.string_reps.with(entity, sid => root.set_toplevel(this, entity, sid, [monitor, workspace]));
+        return root;
     }
 
     /** Deletes a fork entity from the world, performing any cleanup necessary */

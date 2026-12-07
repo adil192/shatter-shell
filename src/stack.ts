@@ -14,8 +14,6 @@ import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 
-import { MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
-
 enum TabActive {
     active,
     inactive,
@@ -140,14 +138,6 @@ const TabButton = GObject.registerClass(
     },
 );
 
-export type StackJson = {
-    active: Entity;
-    tabs: Entity[];
-    monitor: MonitorID;
-    workspace: WorkspaceID;
-    rect: MtkRectangleJson;
-};
-
 export class Stack {
     ext: Ext;
 
@@ -199,32 +189,6 @@ export class Stack {
         this.reposition();
 
         this.tabs_destroy = this.widgets.tabs.connect('destroy', () => this.recreate_widgets());
-    }
-
-    toJson(): StackJson {
-        return {
-            active: this.active,
-            monitor: this.monitor,
-            workspace: this.workspace,
-            rect: rectToJson(this.rect),
-            tabs: this.tabs.map(tab => tab.entity),
-        };
-    }
-
-    static fromJson(ext: Ext, json: StackJson): Stack {
-        const stack = new Stack(ext, json.active, json.workspace, json.monitor);
-        stack.update_positions(rectFromJson(json.rect));
-
-        for (const entity of json.tabs) {
-            const window = ext.windows.get(entity);
-            if (window) stack.add(window);
-        }
-
-        const maybe_active_id = stack.tabs.findIndex(tab => Ecs.entity_eq(stack.active, tab.entity));
-        stack.active_id = maybe_active_id === -1 ? 0 : maybe_active_id;
-        stack.activate(stack.active);
-
-        return stack;
     }
 
     /** Adds a new window to the stack */
