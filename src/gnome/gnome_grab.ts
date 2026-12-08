@@ -95,7 +95,7 @@ export class GnomeGrab {
             win.grab = false;
         }
 
-        if (null === win || !win.is_tilable()) {
+        if (win === null || !win.is_tilable()) {
             this.cancel();
             return;
         }

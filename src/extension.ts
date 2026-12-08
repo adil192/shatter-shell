@@ -767,7 +767,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
 
         // Update the active tab in the stack.
-        if (null !== this.gnome_forest && null !== win.stack) {
+        if (this.gnome_forest !== null && win.stack !== null) {
             this.gnome_forest?.forest.stacks.get(win.stack)?.activate(win.entity);
         }
 

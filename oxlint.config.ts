@@ -15,6 +15,13 @@ export default defineConfig({
     rules: {
         curly: 'off', // I like single-line if statements
         'eslint/no-underscore-dangle': 'off', // gnome-shell uses lots of underscore-prefixed names
+        'eslint/yoda': [
+            'warn',
+            'never',
+            {
+                exceptRange: true,
+            },
+        ],
         'one-var': 'off', // Why!
         'no-shadow': 'off', // Typically done on purpose
         'typescript/consistent-return': 'off', // prefer TypeScript's noImplicitReturns
