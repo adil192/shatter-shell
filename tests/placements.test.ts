@@ -7,8 +7,8 @@ import { AUTO, FakeTabBar, at, forest_with_one, source } from './fake_tree.js';
 
 describe('Placements', () => {
     test('keep where windows go, and which tab bars need placing', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
         const layout = new Placements(source());
 
         top.measure(layout, top.area);
@@ -18,8 +18,8 @@ describe('Placements', () => {
     });
 
     test('measuring again keeps each window in its first turn at its latest place, and queues tab bars each time', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
         const right = top.right;
         assert.ok(right instanceof Leaf);
         right.give_tabs(() => new FakeTabBar());

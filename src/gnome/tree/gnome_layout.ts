@@ -73,7 +73,7 @@ export class GnomeLayout {
         placements.windows.clear();
 
         for (const stack of placements.leaves.splice(0)) {
-            ext.gnome_forest?.update_stack(stack);
+            stack.bar?.update();
         }
     }
 

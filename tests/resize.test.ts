@@ -10,8 +10,8 @@ import { AUTO, at, fork_of, forest_of, forest_with_one, source } from './fake_tr
 
 describe('resize', () => {
     test('resizing a window grows its side of the fork', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
         const layout = new Placements(source());
 
         resize(layout, top, 1, Movement.GROW | Movement.RIGHT, at(0, 0, 600, 500));
@@ -24,7 +24,7 @@ describe('resize', () => {
         const made = forest_of();
         const area = tall ? at(0, 0, 500, 1000) : at(0, 0, 1000, 500);
         const top = made.forest.add_tree(made.w.get(1)!, area, [monitorID(0), workspaceID(0)], true).root;
-        made.forest.attach_window(made.tabs, made.w.get(1)!, made.w.get(2)!, AUTO, false);
+        made.forest.attach_window(made.w.get(1)!, made.w.get(2)!, AUTO, false);
         return { ...made, top, layout: new Placements(source()) };
     }
 
@@ -88,9 +88,9 @@ describe('resize', () => {
     });
 
     test('a window grown across its fork moves the split of the fork above', () => {
-        const { forest, tabs, top, w, layout } = two();
+        const { forest, top, w, layout } = two();
         const down = { orientation: Orientation.VERTICAL, swap: false };
-        forest.attach_window(tabs, w.get(2)!, w.get(3)!, down, false);
+        forest.attach_window(w.get(2)!, w.get(3)!, down, false);
         const inner = fork_of(w.get(3)!)!;
         assert.equal(inner.parent, top);
 

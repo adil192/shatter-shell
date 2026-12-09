@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import type { ShatterWindow } from '../src/core/shatter_window.js';
-import type { TabBars } from '../src/core/tree/leaf.js';
 import type { Layout, Node } from '../src/core/tree/node.js';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
@@ -79,7 +78,7 @@ const two_windows = (orientation = Orientation.HORIZONTAL) =>
 function stack_of(...windows: Array<ShatterWindow>): Leaf {
     const leaf = new Leaf(windows[0]!);
     leaf.give_tabs(() => new FakeTabBar());
-    for (const other of windows.slice(1)) leaf.insert(null, other, true);
+    for (const other of windows.slice(1)) leaf.insert(other, true);
     return leaf;
 }
 
@@ -260,16 +259,9 @@ describe('Fork', () => {
     });
 
     describe('replace_window', () => {
-        class FakeTabBars implements TabBars {
-            updated: Array<Leaf> = [];
-            update_stack(leaf: Leaf) {
-                this.updated.push(leaf);
-            }
-        }
-
         test('puts another window in the place of a lone one, once called', () => {
             const fork = two_windows();
-            const replace = fork.replace_window(new FakeTabBars(), window(2), window(9));
+            const replace = fork.replace_window(window(2), window(9));
             assert.ok(replace);
             assert.equal(fork.right?.lone_window()?.id === 2, true);
 
@@ -278,18 +270,21 @@ describe('Fork', () => {
         });
 
         test('in a stack, also draws its tab bar again', () => {
-            const stacked = stack_of(window(1), window(3));
+            const bar = new FakeTabBar();
+            const stacked = new Leaf(window(1));
+            stacked.give_tabs(() => bar);
+            stacked.insert(window(3), true);
             const fork = root(stacked, new Leaf(window(2)));
-            const tabs = new FakeTabBars();
+            const before = bar.updates;
 
-            fork.replace_window(tabs, window(3), window(9))?.();
+            fork.replace_window(window(3), window(9))?.();
 
             assert.deepEqual(ids(stacked), [1, 9]);
-            assert.deepEqual(tabs.updated, [stacked]);
+            assert.equal(bar.updates, before + 1);
         });
 
         test('nothing for a window that is in neither branch', () => {
-            assert.equal(two_windows().replace_window(new FakeTabBars(), window(9), window(8)), null);
+            assert.equal(two_windows().replace_window(window(9), window(8)), null);
         });
     });
 

@@ -257,7 +257,7 @@ export class Stack implements TabBar {
     }
 
     activate(window_id: WindowId) {
-        this.node.activate(this.ext.gnome_forest, window_id);
+        this.node.activate(window_id);
     }
 
     private show_active() {

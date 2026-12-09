@@ -6,10 +6,6 @@ import type { Layout } from './node.js';
 
 import { type MtkRectangleJson, rectFromJson, rectToJson } from '../geom.js';
 
-export interface TabBars {
-    update_stack(stack: Leaf): void;
-}
-
 /** The tab bar of a leaf with tabs */
 export interface TabBar {
     /** Draws the bar again, after its leaf changed */
@@ -79,8 +75,8 @@ export class Leaf {
         // Built around its active window, so it has no tab that was active before it
         const leaf = new Leaf(active);
         const at = windows.indexOf(active);
-        for (const window of windows.slice(0, at).toReversed()) leaf.insert(null, window, false);
-        for (const window of windows.slice(at + 1)) leaf.insert(null, window, true);
+        for (const window of windows.slice(0, at).toReversed()) leaf.insert(window, false);
+        for (const window of windows.slice(at + 1)) leaf.insert(window, true);
         leaf.rect = json.rect ? rectFromJson(json.rect) : null;
         return leaf;
     }
@@ -102,7 +98,7 @@ export class Leaf {
         return idx === -1 ? null : idx;
     }
 
-    activate(tabs: TabBars | null, window_id: WindowId) {
+    activate(window_id: WindowId) {
         const idx = this.find(window_id);
         const window = idx === null ? undefined : this._windows[idx];
         if (!window) return;
@@ -112,10 +108,10 @@ export class Leaf {
             this._active = window;
         }
 
-        tabs?.update_stack(this);
+        this._bar?.update();
     }
 
-    insert(tabs: TabBars | null, window: ShatterWindow, at_end: boolean) {
+    insert(window: ShatterWindow, at_end: boolean) {
         if (at_end) {
             this._windows.push(window);
         } else {
@@ -123,10 +119,10 @@ export class Leaf {
         }
         this.parent?.hold_window(this, window);
 
-        tabs?.update_stack(this);
+        this._bar?.update();
     }
 
-    remove(tabs: TabBars | null, window_id: WindowId): number | null {
+    remove(window_id: WindowId): number | null {
         const idx = this.find(window_id);
         if (idx === null) return null;
 
@@ -142,11 +138,11 @@ export class Leaf {
             this._prev_active = null;
         }
 
-        tabs?.update_stack(this);
+        this._bar?.update();
         return idx;
     }
 
-    replace(tabs: TabBars | null, old: WindowId, window: ShatterWindow) {
+    replace(old: WindowId, window: ShatterWindow) {
         const idx = this.find(old);
         const previous = idx === null ? undefined : this._windows[idx];
         if (idx === null || !previous) return;
@@ -158,32 +154,32 @@ export class Leaf {
         if (this._active === previous) this._active = window;
         if (this._prev_active === previous) this._prev_active = window;
 
-        tabs?.update_stack(this);
+        this._bar?.update();
     }
 
-    move_left(tabs: TabBars | null, window_id: WindowId): boolean {
+    move_left(window_id: WindowId): boolean {
         const idx = this.find(window_id);
         if (idx === null) return false;
 
         if (idx === 0) {
-            this.remove(tabs, window_id);
+            this.remove(window_id);
             return false;
         }
 
-        this.swap(tabs, idx - 1, idx);
+        this.swap(idx - 1, idx);
         return true;
     }
 
-    move_right(tabs: TabBars | null, window_id: WindowId): boolean {
+    move_right(window_id: WindowId): boolean {
         const idx = this.find(window_id);
         if (idx === null) return false;
 
         if (idx === this._windows.length - 1) {
-            this.remove(tabs, window_id);
+            this.remove(window_id);
             return false;
         }
 
-        this.swap(tabs, idx + 1, idx);
+        this.swap(idx + 1, idx);
         return true;
     }
 
@@ -226,13 +222,13 @@ export class Leaf {
         if (this.tabbed) layout.restack(this, parent);
     }
 
-    private swap(tabs: TabBars | null, from: number, to: number) {
+    private swap(from: number, to: number) {
         const a = this._windows[from];
         const b = this._windows[to];
         if (a === undefined || b === undefined) return;
 
         this._windows[from] = b;
         this._windows[to] = a;
-        tabs?.update_stack(this);
+        this._bar?.update();
     }
 }

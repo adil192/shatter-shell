@@ -26,16 +26,16 @@ describe('Forest', () => {
     });
 
     test('a window attached to a lone window takes the other branch of its fork', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        assert.equal(forest.attach_window(tabs, win(1), win(2), AUTO, false), top);
+        const { forest, top, win } = forest_with_one();
+        assert.equal(forest.attach_window(win(1), win(2), AUTO, false), top);
         assert.equal(lone(top, 'right'), 2);
         assert.equal(fork_of(win(2)), top);
     });
 
     test('a window attached to one of two windows gets a new fork with it', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
-        const fork = forest.attach_window(tabs, win(1), win(3), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
+        const fork = forest.attach_window(win(1), win(3), AUTO, false);
 
         assert.equal(fork, top);
         assert.ok(top.left instanceof Fork);
@@ -48,9 +48,9 @@ describe('Forest', () => {
     });
 
     test('a window dropped at the left side of another goes left of it, side by side', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
-        forest.attach_window(tabs, win(2), win(3), { orientation: Orientation.VERTICAL, swap: true }, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
+        forest.attach_window(win(2), win(3), { orientation: Orientation.VERTICAL, swap: true }, false);
 
         const inner = top.right instanceof Fork ? top.right : null;
         assert.ok(inner);
@@ -61,32 +61,20 @@ describe('Forest', () => {
 
     test('a window moved in by keyboard goes on the side of a lone window it came from', () => {
         const from_left = forest_with_one();
-        from_left.forest.attach_window(
-            from_left.tabs,
-            from_left.win(1),
-            from_left.win(2),
-            { src: at(-400, 0, 300, 500) },
-            false,
-        );
+        from_left.forest.attach_window(from_left.win(1), from_left.win(2), { src: at(-400, 0, 300, 500) }, false);
         assert.equal(lone(from_left.top, 'left'), 2);
         assert.equal(lone(from_left.top, 'right'), 1);
 
         const from_right = forest_with_one();
-        from_right.forest.attach_window(
-            from_right.tabs,
-            from_right.win(1),
-            from_right.win(2),
-            { src: at(1100, 0, 300, 500) },
-            false,
-        );
+        from_right.forest.attach_window(from_right.win(1), from_right.win(2), { src: at(1100, 0, 300, 500) }, false);
         assert.equal(lone(from_right.top, 'left'), 1);
         assert.equal(lone(from_right.top, 'right'), 2);
     });
 
     test('a window moved in by keyboard from above goes above the window in their new fork', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
-        forest.attach_window(tabs, win(1), win(3), { src: at(0, -400, 500, 300) }, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
+        forest.attach_window(win(1), win(3), { src: at(0, -400, 500, 300) }, false);
 
         const inner = top.left instanceof Fork ? top.left : null;
         assert.ok(inner);
@@ -96,43 +84,43 @@ describe('Forest', () => {
     });
 
     test('nothing is attached to a window that is not in a tree', () => {
-        const { forest, tabs, win } = forest_with_one();
-        assert.equal(forest.attach_window(tabs, win(9), win(2), AUTO, false), null);
+        const { forest, win } = forest_with_one();
+        assert.equal(forest.attach_window(win(9), win(2), AUTO, false), null);
     });
 
     test('detaching a window of two leaves the other', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
 
-        assert.equal(forest.detach(tabs, top, 2), top);
+        assert.equal(forest.detach(top, 2), top);
         assert.equal(top.right, null);
         assert.equal(fork_of(win(2)), null);
     });
 
     test('detaching from a nested fork puts the other window in its place, and removes the fork', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
-        forest.attach_window(tabs, win(1), win(3), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
+        forest.attach_window(win(1), win(3), AUTO, false);
         const inner = fork_of(win(3))!;
 
-        assert.equal(forest.detach(tabs, inner, 3), top);
+        assert.equal(forest.detach(inner, 3), top);
         assert.equal(lone(top, 'left'), 1);
         assert.equal(inner.detached, true);
         assert.equal(forest.forks.has(inner), false);
     });
 
     test('the last window leaving a tree removes it', () => {
-        const { forest, tabs, top } = forest_with_one();
-        assert.equal(forest.detach(tabs, top, 1), null);
+        const { forest, top } = forest_with_one();
+        assert.equal(forest.detach(top, 1), null);
         assert.equal(top.detached, true);
         assert.deepEqual([...forest.trees], []);
     });
 
     test('iter goes through both sides of a fork before the forks below it, and not into a fork that left', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
-        forest.attach_window(tabs, win(2), win(3), AUTO, false);
-        forest.attach_window(tabs, win(1), win(4), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
+        forest.attach_window(win(2), win(3), AUTO, false);
+        forest.attach_window(win(1), win(4), AUTO, false);
         const name = (n: ReturnType<typeof forest.iter> extends Iterable<infer N> ? N : never) =>
             n instanceof Leaf ? String(n.windows[0]?.id) : 'fork';
 
@@ -156,46 +144,46 @@ describe('Forest', () => {
         const ids = (leaf: Leaf) => leaf.windows.map(window => window.id);
 
         test('a window attached to a window in a stack joins the stack', () => {
-            const { forest, tabs, top, leaf, updated, win } = stacked();
-            assert.equal(forest.attach_window(tabs, win(1), win(2), AUTO, true), top);
+            const { forest, top, leaf, bar, win } = stacked();
+            assert.equal(forest.attach_window(win(1), win(2), AUTO, true), top);
             assert.deepEqual(ids(leaf), [1, 2]);
             assert.equal(fork_of(win(2)), top);
-            assert.equal(updated.length, 1);
+            assert.equal(bar.updates, 1);
         });
 
         test('its tab is shown if it has the focus', () => {
-            const { forest, leaf, tabs, win } = stacked(2);
-            forest.attach_window(tabs, win(1), win(2), AUTO, true);
+            const { forest, leaf, win } = stacked(2);
+            forest.attach_window(win(1), win(2), AUTO, true);
             assert.equal(leaf.active.id, 2);
         });
 
         test('its tab stays hidden if it lacks the focus', () => {
-            const { forest, leaf, tabs, win } = stacked();
-            forest.attach_window(tabs, win(1), win(2), AUTO, true);
+            const { forest, leaf, win } = stacked();
+            forest.attach_window(win(1), win(2), AUTO, true);
             assert.equal(leaf.active.id, 1);
         });
 
         test('a window leaves a stack of several, which keeps its place', () => {
-            const { forest, tabs, top, leaf, win } = stacked();
-            forest.attach_window(tabs, win(1), win(2), AUTO, true);
-            assert.equal(forest.detach(tabs, top, 2), top);
+            const { forest, top, leaf, win } = stacked();
+            forest.attach_window(win(1), win(2), AUTO, true);
+            assert.equal(forest.detach(top, 2), top);
             assert.deepEqual(ids(leaf), [1]);
             assert.equal(top.left, leaf);
         });
 
         test('the last window leaving a stack takes its tab bar with it', () => {
-            const { forest, tabs, top, bar, win } = stacked();
+            const { forest, top, bar, win } = stacked();
             forest.attach_fork(top, win(2), false);
-            forest.detach(tabs, top, 1);
+            forest.detach(top, 1);
             assert.equal(lone(top, 'left'), 2);
             assert.equal(bar.destroyed, true);
         });
     });
 
     test('iter walks every branch of the tree below a fork', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
-        forest.attach_window(tabs, win(1), win(3), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
+        forest.attach_window(win(1), win(3), AUTO, false);
         const found = [...forest.iter(top)].filter(n => n instanceof Leaf).map(n => n.windows[0]?.id ?? 0);
         assert.deepEqual(
             found.sort((a, b) => a - b),
@@ -234,10 +222,10 @@ describe('Forest', () => {
         });
 
         test('the lone trees are those of one window, with their monitors', () => {
-            const { forest, tabs, w } = forest_of();
+            const { forest, w } = forest_of();
             forest.add_tree(w.get(1)!, at(0, 0, 100, 100), [monitorID(0), workspaceID(0)], true);
             const b = forest.add_tree(w.get(2)!, at(0, 0, 100, 100), [monitorID(1), workspaceID(0)], false).root;
-            forest.attach_window(tabs, w.get(1)!, w.get(3)!, AUTO, false);
+            forest.attach_window(w.get(1)!, w.get(3)!, AUTO, false);
 
             assert.deepEqual([...forest.lone_trees()], [[b, 1]]);
         });
@@ -263,7 +251,7 @@ describe('Forest', () => {
             for (let seed = 1; seed <= 40; seed++) {
                 const next = random(seed);
                 const pick = <T>(items: Array<T>): T | undefined => items[Math.floor(next() * items.length)];
-                const { forest, tabs, w } = forest_of();
+                const { forest, w } = forest_of();
                 const all = [...w.values()];
                 const layout = new Placements(source(20));
 
@@ -283,12 +271,12 @@ describe('Forest', () => {
                                 if (!forest.find_tree(id)) forest.add_tree(add, at(0, 0, 1000, 500), id, true);
                             } else {
                                 const place = pick([AUTO, { orientation: Orientation.VERTICAL, swap: next() < 0.5 }])!;
-                                forest.attach_window(tabs, win, add, place, next() < 0.5);
+                                forest.attach_window(win, add, place, next() < 0.5);
                             }
                             break;
                         }
                         case 2:
-                            if (fork && win !== undefined) forest.detach(tabs, fork, win.id);
+                            if (fork && win !== undefined) forest.detach(fork, win.id);
                             break;
                         case 3: {
                             const side = fork && win !== undefined ? fork.find_branch(win.id) : null;
@@ -300,7 +288,7 @@ describe('Forest', () => {
                         case 4: {
                             const side = fork && win !== undefined ? fork.find_branch(win.id) : null;
                             if (!side || !side.tabbed || side.windows.length < 2) break;
-                            side.remove(tabs, win!.id);
+                            side.remove(win!.id);
                             break;
                         }
                         case 5:
@@ -315,8 +303,8 @@ describe('Forest', () => {
                             const other_fork = other === undefined ? null : scan_fork_of(forest, other.id);
                             if (!fork || !other_fork || win === undefined || other === undefined || win === other)
                                 break;
-                            const a = fork.replace_window(tabs, win, other);
-                            const b = other_fork.replace_window(tabs, other, win);
+                            const a = fork.replace_window(win, other);
+                            const b = other_fork.replace_window(other, win);
                             if (a && b) {
                                 a();
                                 b();

@@ -6,7 +6,7 @@ import type * as Node from './node.js';
 
 import { workspaceID } from '../ids.js';
 import * as Fork from './fork.js';
-import { Leaf, type TabBars } from './leaf.js';
+import { Leaf } from './leaf.js';
 import { Orientation } from './orientation.js';
 import { place, place_by_keyboard } from './placement.js';
 import { Tree, type WorkspaceList } from './tree.js';
@@ -149,22 +149,15 @@ export class Forest {
         }
     }
 
-    attach_stack(
-        tabs: TabBars | null,
-        stack: Leaf,
-        fork: Fork.Fork,
-        window: ShatterWindow,
-        stack_from_left: boolean,
-    ): Fork.Fork | null {
-        stack.insert(tabs, window, stack_from_left);
-        if (this.windows.has_focus(window.id)) stack.activate(tabs, window.id);
+    attach_stack(stack: Leaf, fork: Fork.Fork, window: ShatterWindow, stack_from_left: boolean): Fork.Fork | null {
+        stack.insert(window, stack_from_left);
+        if (this.windows.has_focus(window.id)) stack.activate(window.id);
 
         return fork;
     }
 
     /** Attaches a `new` window to the fork which `onto` is attached to. */
     attach_window(
-        tabs: TabBars | null,
         onto: ShatterWindow,
         new_window: ShatterWindow,
         place_by: MoveBy,
@@ -177,7 +170,7 @@ export class Forest {
         if (!side) return null;
         const on_left = side === fork.left;
 
-        if (side.tabbed) return this.attach_stack(tabs, side, fork, new_window, stack_from_left);
+        if (side.tabbed) return this.attach_stack(side, fork, new_window, stack_from_left);
 
         const leaf = new Leaf(new_window);
         if (on_left && !fork.right) {
@@ -243,7 +236,7 @@ export class Forest {
     }
 
     /** Detaches a window from its fork, re-arranging the fork's tree as necessary */
-    detach(tabs: TabBars | null, fork: Fork.Fork, window: WindowId): Fork.Fork | null {
+    detach(fork: Fork.Fork, window: WindowId): Fork.Fork | null {
         if (fork.detached) return null;
 
         // The fork which has been modified, and requires rebalancing
@@ -258,7 +251,7 @@ export class Forest {
         if (branch && branch.windows.length > 1) {
             reflow_fork = fork;
             stack_detach = true;
-            branch.remove(tabs, window);
+            branch.remove(window);
         } else if (branch) {
             branch.take_tabs();
 

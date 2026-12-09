@@ -27,8 +27,8 @@ describe('smart gaps', () => {
         assert.equal(lone.smart_gapped, true);
         assert.deepEqual(lone.area, WORK_AREA);
 
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
         top.smart_gapped = true;
         gaps.refit(top, true, sizes(), WORK_AREA);
         assert.equal(top.smart_gapped, false);
@@ -45,12 +45,12 @@ describe('smart gaps', () => {
     });
 
     test('a second window joining a gapped root brings its outer gaps back', () => {
-        const { forest, tabs, top, win } = forest_with_one();
+        const { forest, top, win } = forest_with_one();
         top.smart_gapped = true;
         gaps.after_join(top, sizes(), WORK_AREA);
         assert.equal(top.smart_gapped, true);
 
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
+        forest.attach_window(win(1), win(2), AUTO, false);
         gaps.after_join(top, sizes(), WORK_AREA);
         assert.equal(top.smart_gapped, false);
         assert.deepEqual(top.area, OUTER_AREA);
@@ -69,21 +69,21 @@ describe('smart gaps', () => {
         gaps.after_leave(off, false, WORK_AREA);
         assert.equal(off.smart_gapped, false);
 
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
         gaps.after_leave(top, true, WORK_AREA);
         assert.equal(top.smart_gapped, false);
 
-        forest.detach(tabs, top, 2);
+        forest.detach(top, 2);
         gaps.after_leave(top, true, WORK_AREA);
         assert.equal(top.smart_gapped, true);
         assert.deepEqual(top.area, WORK_AREA);
     });
 
     test('only a root changes its gaps', () => {
-        const { forest, tabs, top, win } = forest_with_one();
-        forest.attach_window(tabs, win(1), win(2), AUTO, false);
-        forest.attach_window(tabs, win(1), win(3), AUTO, false);
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
+        forest.attach_window(win(1), win(3), AUTO, false);
         const fork = top.left;
         assert.ok(fork instanceof Fork);
         fork.smart_gapped = true;
