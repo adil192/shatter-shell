@@ -106,7 +106,7 @@ export class GnomeDrop {
 
         const turn = (placement: MoveByCursor, direction: Direction) => {
             fork.set_orientation(placement.orientation);
-            if (swaps(fork.left.is_window(win.id), direction)) fork.swap_branches();
+            if (swaps(fork.left.lone_window()?.id === win.id, direction)) fork.swap_branches();
             at.tile(fork, fork.area);
         };
 

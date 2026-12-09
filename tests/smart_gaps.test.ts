@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { LayoutSizes } from '../src/core/layout_sizes.js';
-import { NodeKind } from '../src/core/tree/node.js';
+import { Fork } from '../src/core/tree/fork.js';
 import * as gaps from '../src/core/tree/smart_gaps.js';
 import { AUTO, at, forest_with_one } from './fake_tree.js';
 
@@ -84,9 +84,8 @@ describe('smart gaps', () => {
         const { forest, tabs, top, win } = forest_with_one();
         forest.attach_window(tabs, win(1), win(2), AUTO, false);
         forest.attach_window(tabs, win(1), win(3), AUTO, false);
-        const inner = top.left.inner;
-        assert.ok(inner.kind === NodeKind.FORK);
-        const fork = inner.fork;
+        const fork = top.left;
+        assert.ok(fork instanceof Fork);
         fork.smart_gapped = true;
         gaps.before_split(fork, sizes(), WORK_AREA);
         assert.equal(fork.smart_gapped, true);

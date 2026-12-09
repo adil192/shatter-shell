@@ -5,15 +5,8 @@ import type { Fork, ForkJson } from './fork.js';
 
 import { type MtkRectangleJson, rectFromJson, rectToJson } from '../geom.js';
 
-export enum NodeKind {
-    FORK = 1,
-    LEAF = 3,
-}
-
-export interface NodeFork {
-    kind: NodeKind.FORK;
-    fork: Fork;
-}
+/** A node of a tree: a fork, which splits its area between two nodes, or a leaf, which holds windows */
+export type Node = Fork | NodeLeaf;
 
 export interface TabBars {
     update_stack(stack: NodeLeaf): void;
@@ -34,7 +27,6 @@ export interface Layout {
 }
 
 export class NodeLeaf {
-    readonly kind: NodeKind.LEAF = NodeKind.LEAF;
     tabbed = false;
     idx: number | null = null;
     rect: Mtk.Rectangle | null = null;
@@ -47,6 +39,34 @@ export class NodeLeaf {
     constructor(window: ShatterWindow) {
         this._windows = [window];
         this._active = window;
+    }
+
+    toJson(): LeafJson {
+        return {
+            kind: 'leaf',
+            tabbed: this.tabbed,
+            idx: this.idx,
+            ids: this.windows.map(window => window.id),
+            active: this.active.id,
+            rect: this.rect ? rectToJson(this.rect) : undefined,
+        };
+    }
+
+    /** null once none of its windows are open any more */
+    static fromJson(json: LeafJson, window_of: (id: WindowId) => ShatterWindow | null): NodeLeaf | null {
+        const windows = json.ids.map(window_of).filter(window => window !== null);
+        const active = window_of(json.active) ?? windows[0];
+        if (!active) return null;
+
+        // Built around its active window, so it has no tab that was active before it
+        const leaf = new NodeLeaf(active);
+        const at = windows.indexOf(active);
+        for (const window of windows.slice(0, at).toReversed()) leaf.insert(null, window, false);
+        for (const window of windows.slice(at + 1)) leaf.insert(null, window, true);
+        leaf.tabbed = json.tabbed;
+        leaf.idx = json.idx;
+        leaf.rect = json.rect ? rectFromJson(json.rect) : null;
+        return leaf;
     }
 
     get windows(): ReadonlyArray<ShatterWindow> {
@@ -151,6 +171,45 @@ export class NodeLeaf {
         return true;
     }
 
+    has(window_id: WindowId): boolean {
+        return this._windows.some(other => window_id === other.id);
+    }
+
+    /** The window of a leaf without tabs, which holds only that one */
+    lone_window(): ShatterWindow | null {
+        return this.tabbed ? null : (this._windows[0] ?? null);
+    }
+
+    /** The smallest size this leaf can have: its windows' largest, and its tab bar's height */
+    minimum_size(layout: Layout): [number, number] {
+        if (!this.tabbed) return this._windows[0]!.minimum_size();
+
+        let width = 0;
+        let height = 0;
+        for (const window of this._windows) {
+            const [window_width, window_height] = window.minimum_size();
+            width = Math.max(width, window_width);
+            height = Math.max(height, window_height);
+        }
+        return [width, height + layout.tab_height()];
+    }
+
+    /** Calculates the future arrangement of the windows in this leaf */
+    measure(layout: Layout, parent: Fork, area: Mtk.Rectangle) {
+        this.rect = area.copy();
+        if (this.tabbed) {
+            const tab_height = layout.tab_height();
+            this.rect.y = Math.trunc(this.rect.y + tab_height);
+            this.rect.height = Math.trunc(this.rect.height - tab_height);
+        }
+
+        for (const window of this._windows) {
+            layout.place(window.id, parent, this.tabbed ? this.rect : this.rect.copy());
+        }
+
+        if (this.tabbed) layout.restack(this, parent);
+    }
+
     private swap(tabs: TabBars | null, from: number, to: number) {
         const a = this._windows[from];
         const b = this._windows[to];
@@ -162,10 +221,8 @@ export class NodeLeaf {
     }
 }
 
-export type NodeADT = NodeFork | NodeLeaf;
-
 export type LeafJson = {
-    kind: NodeKind.LEAF;
+    kind: 'leaf';
     tabbed: boolean;
     idx: number | null;
     ids: Array<WindowId>;
@@ -173,104 +230,4 @@ export type LeafJson = {
     rect?: MtkRectangleJson;
 };
 
-export type NodeJson = { kind: NodeKind.FORK; fork: ForkJson } | LeafJson;
-
-export class Node<T extends NodeADT = NodeADT> {
-    /** The actual data for this node */
-    inner: T;
-
-    constructor(inner: T) {
-        this.inner = inner;
-    }
-
-    toJson(): NodeJson {
-        if (this.inner.kind === NodeKind.FORK) return { kind: NodeKind.FORK, fork: this.inner.fork.toJson() };
-
-        const { tabbed, idx, windows, active, rect } = this.inner;
-        return {
-            kind: NodeKind.LEAF,
-            tabbed,
-            idx,
-            ids: windows.map(window => window.id),
-            active: active.id,
-            rect: rect ? rectToJson(rect) : undefined,
-        };
-    }
-
-    /** null once none of its windows are open any more */
-    static fromJson(json: LeafJson, window_of: (id: WindowId) => ShatterWindow | null): Node<NodeLeaf> | null {
-        const windows = json.ids.map(window_of).filter(window => window !== null);
-        const active = window_of(json.active) ?? windows[0];
-        if (!active) return null;
-
-        // Built around its active window, so it has no tab that was active before it
-        const leaf = new NodeLeaf(active);
-        const at = windows.indexOf(active);
-        for (const window of windows.slice(0, at).toReversed()) leaf.insert(null, window, false);
-        for (const window of windows.slice(at + 1)) leaf.insert(null, window, true);
-        leaf.tabbed = json.tabbed;
-        leaf.idx = json.idx;
-        leaf.rect = json.rect ? rectFromJson(json.rect) : null;
-        return new Node(leaf);
-    }
-
-    /** Create a fork variant of a `Node` */
-    static fork(fork: Fork): Node<NodeFork> {
-        return new Node({ kind: NodeKind.FORK, fork });
-    }
-
-    static window(window: ShatterWindow): Node<NodeLeaf> {
-        return new Node(new NodeLeaf(window));
-    }
-
-    is_leaf(): this is Node<NodeLeaf> {
-        return this.inner.kind === NodeKind.LEAF;
-    }
-
-    has(window_id: WindowId): this is Node<NodeLeaf> {
-        return this.is_leaf() && this.inner.windows.some(other => window_id === other.id);
-    }
-
-    is_in_stack(window_id: WindowId): this is Node<NodeLeaf> {
-        return this.has(window_id) && this.inner.tabbed;
-    }
-
-    /** Asks if this fork is the fork we are looking for */
-    is_fork(fork: Fork): boolean {
-        return this.inner.kind === NodeKind.FORK && this.inner.fork === fork;
-    }
-
-    is_window(window_id: WindowId): this is Node<NodeLeaf> {
-        return this.has(window_id) && !this.inner.tabbed;
-    }
-
-    lone_window(): ShatterWindow | null {
-        return this.is_leaf() && !this.inner.tabbed ? (this.inner.windows[0] ?? null) : null;
-    }
-
-    /** Calculates the future arrangement of windows in this node */
-    measure(layout: Layout, parent: Fork, area: Mtk.Rectangle) {
-        switch (this.inner.kind) {
-            case NodeKind.FORK:
-                const fork = this.inner.fork;
-                if (!fork.detached) {
-                    fork.measure(layout, area);
-                }
-
-                break;
-            case NodeKind.LEAF:
-                this.inner.rect = area.copy();
-                if (this.inner.tabbed) {
-                    const tab_height = layout.tab_height();
-                    this.inner.rect.y = Math.trunc(this.inner.rect.y + tab_height);
-                    this.inner.rect.height = Math.trunc(this.inner.rect.height - tab_height);
-                }
-
-                for (const window of this.inner.windows) {
-                    layout.place(window.id, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
-                }
-
-                if (this.inner.tabbed) layout.restack(this.inner, parent);
-        }
-    }
-}
+export type NodeJson = ForkJson | LeafJson;

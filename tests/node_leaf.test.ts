@@ -5,7 +5,7 @@ import { describe, test } from 'node:test';
 import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { TabBars } from '../src/core/tree/node.js';
 
-import { Node, NodeLeaf } from '../src/core/tree/node.js';
+import { NodeLeaf } from '../src/core/tree/node.js';
 
 function window(id: number): ShatterWindow {
     return { id, leaf: null, minimum_size: () => [0, 0], frame: () => Mtk.Rectangle.new(0, 0, 0, 0) };
@@ -36,19 +36,18 @@ const ids = (leaf: NodeLeaf) => leaf.windows.map(window => window.id);
 
 describe('Node', () => {
     test('a window is a leaf of one window, without tabs', () => {
-        const leaf = Node.window(a);
-        assert.equal(leaf.is_leaf(), true);
+        const leaf = new NodeLeaf(a);
         assert.equal(leaf.has(a.id), true);
         assert.equal(leaf.has(b.id), false);
-        assert.equal(leaf.is_in_stack(a.id), false);
+        assert.equal(leaf.tabbed, false);
         assert.equal(leaf.lone_window(), a);
     });
 
     test('a tabbed leaf holds its windows in a stack, and has no lone window', () => {
-        const leaf = Node.window(a);
-        leaf.inner.tabbed = true;
-        leaf.inner.insert(null, b, true);
-        assert.equal(leaf.is_in_stack(b.id), true);
+        const leaf = new NodeLeaf(a);
+        leaf.tabbed = true;
+        leaf.insert(null, b, true);
+        assert.equal(leaf.has(b.id) && leaf.tabbed, true);
         assert.equal(leaf.lone_window(), null);
     });
 });

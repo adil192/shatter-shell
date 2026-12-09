@@ -8,7 +8,7 @@ import type { Fork } from '../../core/tree/fork.js';
 import type { Ext } from '../../extension.js';
 import type { GShatterWindow } from '../g_shatter_window.js';
 
-import { NodeKind } from '../../core/tree/node.js';
+import { NodeLeaf } from '../../core/tree/node.js';
 import { Placements } from '../../core/tree/placements.js';
 import { resize } from '../../core/tree/resize.js';
 import { Log } from '../../log.js';
@@ -89,18 +89,15 @@ export class GnomeLayout {
             const blocked = [];
 
             for (const child of forest.iter(fork)) {
-                switch (child.inner.kind) {
-                    case NodeKind.FORK:
-                        // Its monitor and workspace are the tree's, which have already changed
-                        break;
-                    case NodeKind.LEAF:
-                        for (const { id } of child.inner.windows) {
-                            const window = ext.windows.get(id);
-                            if (!window) continue;
-                            ext.size_signals_block(window);
-                            window.meta.change_workspace_by_index(workspace, true);
-                            blocked.push(window);
-                        }
+                // A fork's monitor and workspace are the tree's, which have already changed
+                if (!(child instanceof NodeLeaf)) continue;
+
+                for (const { id } of child.windows) {
+                    const window = ext.windows.get(id);
+                    if (!window) continue;
+                    ext.size_signals_block(window);
+                    window.meta.change_workspace_by_index(workspace, true);
+                    blocked.push(window);
                 }
             }
 

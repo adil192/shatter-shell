@@ -21,7 +21,7 @@ export function resize(
     const across = horizontal ? UP | DOWN : LEFT | RIGHT;
     const toward = horizontal ? (shrunk ? LEFT : RIGHT) : shrunk ? UP : DOWN;
     const moves_split = (movement & toward) !== 0;
-    const is_left = fork_c.left.has(window_id);
+    const is_left = fork_c.find_branch(window_id) === fork_c.left;
 
     if ((movement & across) !== 0 || is_left !== moves_split) {
         resize_fork_(layout, fork_c, crect, movement, shrunk);
@@ -49,12 +49,12 @@ function resize_fork_(layout: Layout, child_fork: Fork, crect: Mtk.Rectangle, mo
     if (child_fork.detached) return;
     const src_node = child_fork;
 
-    let is_left: boolean = child.left.is_fork(child_fork),
+    let is_left: boolean = child.left === child_fork,
         length: number;
 
     while (parent !== null) {
         child = parent;
-        is_left = child.left.is_fork(child_fork);
+        is_left = child.left === child_fork;
 
         if (child.area.contains_rect(crect)) {
             if ((mov & UP) !== 0) {
