@@ -5,47 +5,51 @@ import Meta from 'gi://Meta';
 import type { Movement } from '../../core/movement.js';
 import type { Forest } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
-import type { Layout } from '../../core/tree/node.js';
 import type { Ext } from '../../extension.js';
 import type { GShatterWindow } from '../g_shatter_window.js';
 
 import { NodeKind } from '../../core/tree/node.js';
+import { Placements } from '../../core/tree/placements.js';
 import { resize } from '../../core/tree/resize.js';
 import { Log } from '../../log.js';
 import { TAB_HEIGHT_UNSCALED } from '../../stack.js';
 
 export class GnomeLayout {
-    constructor(private readonly ext: Ext) {}
+    /** What was measured since the last arrange. */
+    private readonly placements: Placements;
 
-    layout(forest: Forest): Layout {
-        const { ext } = this;
-        return forest.layout({
-            gap_inner: ext.sizes.gap_inner,
-            gap_inner_half: ext.sizes.gap_inner_half,
+    constructor(private readonly ext: Ext) {
+        this.placements = new Placements({
+            get gap_inner() {
+                return ext.sizes.gap_inner;
+            },
+            get gap_inner_half() {
+                return ext.sizes.gap_inner_half;
+            },
             tab_height: () => ext.sizes.scale * TAB_HEIGHT_UNSCALED,
             manually_moved: () => ext.grab.window !== null || ext.gnome_tiling_mode.resizing_window,
         });
     }
 
-    measure(forest: Forest, fork: Fork, area: Mtk.Rectangle) {
-        fork.measure(this.layout(forest), area);
+    measure(fork: Fork, area: Mtk.Rectangle) {
+        fork.measure(this.placements, area);
     }
 
     /** Measures and arranges windows in the tree from the given fork to the specified area. */
-    tile(forest: Forest, fork: Fork, area: Mtk.Rectangle) {
-        this.measure(forest, fork, area);
-        this.arrange(forest);
+    tile(fork: Fork, area: Mtk.Rectangle) {
+        this.measure(fork, area);
+        this.arrange();
     }
 
     /** Resize a window from a given fork based on a supplied movement. */
-    resize(forest: Forest, fork: Fork, window: WindowId, movement: Movement, rect: Mtk.Rectangle) {
-        resize(this.layout(forest), fork, window, movement, rect);
+    resize(fork: Fork, window: WindowId, movement: Movement, rect: Mtk.Rectangle) {
+        resize(this.placements, fork, window, movement, rect);
     }
 
     /** Place all windows into their calculated positions. */
-    arrange(forest: Forest) {
-        const { ext } = this;
-        for (const [window_id, r] of forest.requested) {
+    arrange() {
+        const { ext, placements } = this;
+        for (const [window_id, rect] of placements.windows) {
             const window = ext.windows.get(window_id);
             if (!window) continue;
 
@@ -63,12 +67,12 @@ export class GnomeLayout {
                 }
             }
 
-            this.move(window, r.rect, on_complete);
+            this.move(window, rect, on_complete);
         }
 
-        forest.requested.clear();
+        placements.windows.clear();
 
-        for (const [stack] of forest.stack_updates.splice(0)) {
+        for (const stack of placements.leaves.splice(0)) {
             ext.gnome_forest?.update_stack(stack);
         }
     }
@@ -106,8 +110,7 @@ export class GnomeLayout {
             area.height -= ext.sizes.gap_outer * 2;
 
             fork.set_area(area.copy());
-            fork.measure(this.layout(forest), area);
-            this.arrange(forest);
+            this.tile(fork, area);
 
             for (const window of blocked) {
                 ext.size_signals_unblock(window);

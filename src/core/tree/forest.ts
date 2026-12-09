@@ -4,7 +4,6 @@ import type { LayoutSizes } from '../layout_sizes.js';
 import type { ShatterWindow } from '../shatter_window.js';
 
 import * as arena from '../arena.js';
-import * as geom from '../geom.js';
 import { workspaceID } from '../ids.js';
 import * as Fork from './fork.js';
 import * as Node from './node.js';
@@ -29,15 +28,8 @@ interface MoveByAuto {
 
 export type MoveBy = MoveByCursor | MoveByKeyboard | MoveByAuto;
 
-/** A request to move a window into a new location. */
-interface Request {
-    parent: Fork.Fork;
-    rect: Mtk.Rectangle;
-}
-
 export type ForestJson = {
     trees: Array<[Fork.ForkJson, MonitorWorkspaceID, on_primary_display: boolean]>;
-    requested: Array<[WindowId, { parent: number; rect: geom.MtkRectangleJson }]>;
 };
 
 /** A collection of forks separated into trees
@@ -60,8 +52,6 @@ export interface WindowStates {
     has_focus(window: WindowId): boolean;
 }
 
-export type LayoutSource = Omit<Node.Layout, 'place' | 'restack'>;
-
 export class Forest<B extends TabBar = TabBar> {
     constructor(
         private readonly workspaces: WorkspaceList,
@@ -71,12 +61,6 @@ export class Forest<B extends TabBar = TabBar> {
     ) {}
 
     private readonly _trees = new Set<Tree>();
-
-    /** Stores window positions that have been requested. */
-    requested: Map<WindowId, Request> = new Map();
-
-    /** Stores stacks which must have their containers redrawn */
-    stack_updates: Array<[Node.NodeLeaf, Fork.Fork]> = [];
 
     forks: Set<Fork.Fork> = new Set();
 
@@ -88,10 +72,6 @@ export class Forest<B extends TabBar = TabBar> {
                 tree.root.toJson(),
                 [tree.monitor, workspaceID(tree.index())],
                 tree.on_primary_display,
-            ]),
-            requested: Array.from(this.requested).map(([window, { parent, rect }]) => [
-                window,
-                { parent: parent.id, rect: geom.rectToJson(rect) },
             ]),
         };
     }
@@ -155,12 +135,6 @@ export class Forest<B extends TabBar = TabBar> {
                 return root.inner.fork;
             });
             this._trees.add(tree);
-        }
-
-        this.requested = new Map();
-        for (const [window, { parent, rect }] of json.requested) {
-            const fork = revived.get(parent);
-            if (fork) this.requested.set(window, { parent: fork, rect: geom.rectFromJson(rect) });
         }
 
         return stacks;
@@ -396,25 +370,6 @@ export class Forest<B extends TabBar = TabBar> {
 
             fork = forks.pop()!;
         }
-    }
-
-    layout(source: LayoutSource): Node.Layout {
-        return {
-            gap_inner: source.gap_inner,
-            gap_inner_half: source.gap_inner_half,
-            tab_height: () => source.tab_height(),
-            manually_moved: () => source.manually_moved(),
-            place: (window, parent, rect) => this.record(window, parent, rect),
-            restack: (leaf, parent) => this.stack_updates.push([leaf, parent]),
-        };
-    }
-
-    /** Records window movements which have been queued. */
-    private record(window_id: WindowId, parent: Fork.Fork, rect: Mtk.Rectangle) {
-        this.requested.set(window_id, {
-            parent: parent,
-            rect: rect,
-        });
     }
 
     /**

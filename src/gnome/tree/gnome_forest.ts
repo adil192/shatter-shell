@@ -458,7 +458,7 @@ export class GnomeForest {
     }
 
     tile(fork: Fork, area: Mtk.Rectangle) {
-        this.ext.gnome_layout.tile(this.forest, fork, area);
+        this.ext.gnome_layout.tile(fork, area);
     }
 
     toggle_floating() {
@@ -505,20 +505,20 @@ export class GnomeForest {
     unstack(fork: Fork, win: GShatterWindow, toggled: boolean = false) {
         if (toggled && fork.left.is_window(win.id)) {
             this.add_tabs(fork.left);
-            this.ext.gnome_layout.measure(this.forest, fork, fork.area);
+            this.ext.gnome_layout.measure(fork, fork.area);
         } else if (fork.left.is_in_stack(win.id)) {
             if (fork.left.inner.windows.length === 1) {
                 this.remove_tabs(fork.left);
-                this.ext.gnome_layout.measure(this.forest, fork, fork.area);
+                this.ext.gnome_layout.measure(fork, fork.area);
                 if (!fork.right) this.forest.reassign_to_parent(fork, fork.left);
             }
         } else if (toggled && fork.right && fork.right.is_window(win.id)) {
             this.add_tabs(fork.right);
-            this.ext.gnome_layout.measure(this.forest, fork, fork.area);
+            this.ext.gnome_layout.measure(fork, fork.area);
         } else if (fork.right && fork.right.is_in_stack(win.id)) {
             if (fork.right.inner.windows.length === 1) {
                 this.remove_tabs(fork.right);
-                this.ext.gnome_layout.measure(this.forest, fork, fork.area);
+                this.ext.gnome_layout.measure(fork, fork.area);
             }
         }
 
@@ -547,7 +547,7 @@ export class GnomeForest {
         if (!leaf) return;
 
         this.add_tabs(leaf);
-        this.ext.gnome_layout.measure(this.forest, fork, fork.area);
+        this.ext.gnome_layout.measure(fork, fork.area);
     }
 
     update_stack(stack: node.NodeLeaf) {
@@ -620,7 +620,7 @@ export class GnomeForest {
         if (!fork.right) return Ok(void 0);
 
         fork.toggle_orientation();
-        this.ext.gnome_layout.measure(this.forest, fork, fork.area);
+        this.ext.gnome_layout.measure(fork, fork.area);
 
         for (const child of this.forest.iter(fork)) {
             if (child.inner.kind != NodeKind.FORK) continue;
@@ -628,13 +628,13 @@ export class GnomeForest {
             const child_fork = child.inner.fork;
             if (!child_fork.detached) {
                 child_fork.rebalance_orientation();
-                this.ext.gnome_layout.measure(this.forest, child_fork, child_fork.area);
+                this.ext.gnome_layout.measure(child_fork, child_fork.area);
             } else {
                 Log.error(`toggle_orientation: Fork(${child_fork.id}) does not exist to have its orientation toggled`);
             }
         }
 
-        this.ext.gnome_layout.arrange(this.forest);
+        this.ext.gnome_layout.arrange();
 
         return Ok(void 0);
     }
