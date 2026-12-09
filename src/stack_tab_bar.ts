@@ -1,5 +1,5 @@
-import type { Leaf } from './core/leaf.js';
-import type { TabBar } from './core/tab_bar.js';
+import type { Leaf } from './core/tree/leaf.js';
+import type { TabBar } from './core/tree/tab_bar.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
 import type * as Settings from './settings.js';

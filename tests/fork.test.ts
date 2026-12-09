@@ -2,18 +2,18 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
-import type { Layout } from '../src/core/layout.js';
-import type { Leaf } from '../src/core/leaf.js';
 import type { ShatterWindow } from '../src/core/shatter_window.js';
-import type { TabBar } from '../src/core/tab_bar.js';
-import type { Workspace, WorkspaceList } from '../src/core/workspace_list.js';
+import type { Layout } from '../src/core/tree/layout.js';
+import type { Leaf } from '../src/core/tree/leaf.js';
+import type { TabBar } from '../src/core/tree/tab_bar.js';
+import type { Workspace, WorkspaceList } from '../src/core/tree/workspace_list.js';
 
-import { Fork } from '../src/core/fork.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
-import { Node } from '../src/core/node.js';
-import { Orientation } from '../src/core/orientation.js';
-import { Tree } from '../src/core/tree.js';
+import { Fork } from '../src/core/tree/fork.js';
+import { Node } from '../src/core/tree/node.js';
+import { Orientation } from '../src/core/tree/orientation.js';
+import { Tree } from '../src/core/tree/tree.js';
 
 /** A workspace whose index only the WorkspaceList may know */
 const workspace = (): Workspace => ({

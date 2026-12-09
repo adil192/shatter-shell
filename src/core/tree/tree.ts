@@ -1,8 +1,8 @@
 import type Mtk from 'gi://Mtk';
 
+import type { ShatterWindow } from '../shatter_window.js';
 import type { Fork } from './fork.js';
 import type { Layout } from './layout.js';
-import type { ShatterWindow } from './shatter_window.js';
 import type { Workspace, WorkspaceList } from './workspace_list.js';
 
 import { NodeKind } from './node.js';

@@ -1,18 +1,18 @@
 import Mtk from 'gi://Mtk';
 
-import type { Forest, ForestJson, MoveBy } from '../core/forest.js';
-import type { Fork } from '../core/fork.js';
-import type { Leaf } from '../core/leaf.js';
-import type { Ext } from '../extension.js';
-import type { GShatterWindow } from './g_shatter_window.js';
+import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
+import type { Fork } from '../../core/tree/fork.js';
+import type { Leaf } from '../../core/tree/leaf.js';
+import type { Ext } from '../../extension.js';
+import type { GShatterWindow } from '../g_shatter_window.js';
 
-import * as node from '../core/node.js';
-import * as lib from '../lib.js';
-import { Result, Ok, Err } from '../result.js';
-import { StackTabBar } from '../stack_tab_bar.js';
+import * as node from '../../core/tree/node.js';
+import * as lib from '../../lib.js';
+import { Result, Ok, Err } from '../../result.js';
+import { StackTabBar } from '../../stack_tab_bar.js';
 
 const { NodeKind } = node;
-import { Log } from '../log.js';
+import { Log } from '../../log.js';
 
 export type GnomeForestJson = {
     forest: ForestJson;

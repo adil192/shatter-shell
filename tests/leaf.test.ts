@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import type { ShatterWindow } from '../src/core/shatter_window.js';
-import type { TabBar } from '../src/core/tab_bar.js';
+import type { TabBar } from '../src/core/tree/tab_bar.js';
 
-import { Leaf } from '../src/core/leaf.js';
-import { Node } from '../src/core/node.js';
+import { Leaf } from '../src/core/tree/leaf.js';
+import { Node } from '../src/core/tree/node.js';
 
 function window(id: number): ShatterWindow {
     return {

@@ -2,21 +2,21 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { MoveBy } from '../src/core/forest.js';
-import type { Fork } from '../src/core/fork.js';
-import type { Layout } from '../src/core/layout.js';
-import type { Leaf } from '../src/core/leaf.js';
 import type { ShatterWindow } from '../src/core/shatter_window.js';
-import type { TabBar } from '../src/core/tab_bar.js';
-import type { Workspace } from '../src/core/workspace_list.js';
+import type { MoveBy } from '../src/core/tree/forest.js';
+import type { Fork } from '../src/core/tree/fork.js';
+import type { Layout } from '../src/core/tree/layout.js';
+import type { Leaf } from '../src/core/tree/leaf.js';
+import type { TabBar } from '../src/core/tree/tab_bar.js';
+import type { Workspace } from '../src/core/tree/workspace_list.js';
 
-import { Drop, type DropPort } from '../src/core/drop.js';
-import { Forest } from '../src/core/forest.js';
 import { Side } from '../src/core/geom.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
-import { Orientation } from '../src/core/orientation.js';
-import { Direction, direction_of, orientation_of, should_swap } from '../src/core/placement.js';
+import { Drop, type DropPort } from '../src/core/tree/drop.js';
+import { Forest } from '../src/core/tree/forest.js';
+import { Orientation } from '../src/core/tree/orientation.js';
+import { Direction, direction_of, orientation_of, should_swap } from '../src/core/tree/placement.js';
 
 const AUTO = { auto: 0 } as const;
 const PLACE: MonitorWorkspaceID = [monitorID(0), workspaceID(0)];

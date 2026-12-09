@@ -1,7 +1,7 @@
 import Mtk from 'gi://Mtk';
 
+import type { ShatterWindow } from '../shatter_window.js';
 import type { Fork } from './fork.js';
-import type { ShatterWindow } from './shatter_window.js';
 import type { TabBar } from './tab_bar.js';
 
 import { NodeKind } from './node.js';

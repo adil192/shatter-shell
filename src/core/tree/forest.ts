@@ -1,14 +1,14 @@
 import Mtk from 'gi://Mtk';
 
-import type { LayoutSizes } from './layout_sizes.js';
+import type { LayoutSizes } from '../layout_sizes.js';
+import type { Logger } from '../logger.js';
+import type { EdgeSide } from '../movement.js';
+import type { ShatterWindow } from '../shatter_window.js';
 import type { Leaf } from './leaf.js';
-import type { Logger } from './logger.js';
-import type { EdgeSide } from './movement.js';
-import type { ShatterWindow } from './shatter_window.js';
 import type { TabBar } from './tab_bar.js';
 import type { WorkspaceList } from './workspace_list.js';
 
-import * as arena from './arena.js';
+import * as arena from '../arena.js';
 import { Fork, type ForkJson } from './fork.js';
 import * as Node from './node.js';
 import { Orientation } from './orientation.js';

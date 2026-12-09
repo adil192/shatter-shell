@@ -1,11 +1,11 @@
 import Mtk from 'gi://Mtk';
 
+import type { EdgeSide } from '../movement.js';
 import type { MoveBy } from './forest.js';
 import type { Fork } from './fork.js';
 import type { Leaf } from './leaf.js';
-import type { EdgeSide } from './movement.js';
 
-import { shortest_side, Side } from './geom.js';
+import { shortest_side, Side } from '../geom.js';
 import { Orientation } from './orientation.js';
 
 export enum Direction {

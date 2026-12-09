@@ -1,14 +1,14 @@
 import type Meta from 'gi://Meta';
 
-import type { Fork } from '../core/fork.js';
+import type { Fork } from '../core/tree/fork.js';
 import type { Ext } from '../extension.js';
 import type { ExtensionSettings } from '../settings.js';
 import type { StackTabBar } from '../stack_tab_bar.js';
 
-import { Forest } from '../core/forest.js';
+import { Forest } from '../core/tree/forest.js';
 import { Log } from '../log.js';
-import { GnomeForest, type GnomeForestJson } from './gnome_forest.js';
 import { MutterWorkspaces } from './mutter_workspaces.js';
+import { GnomeForest, type GnomeForestJson } from './tree/gnome_forest.js';
 
 /** Switches auto-tiling on and off, keeping the setting and GNOME's edge tiling in step */
 export class GnomeAutoTiling {

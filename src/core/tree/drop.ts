@@ -1,8 +1,8 @@
+import type { ShatterWindow } from '../shatter_window.js';
 import type { MoveBy } from './forest.js';
 import type { Layout } from './layout.js';
-import type { ShatterWindow } from './shatter_window.js';
 
-import { nearest_side, Side } from './geom.js';
+import { nearest_side, Side } from '../geom.js';
 import { type Direction, direction_of, orientation_of, should_swap } from './placement.js';
 
 export interface DropPort {

@@ -4,8 +4,8 @@ import { describe, test } from 'node:test';
 import { Side } from '../src/core/geom.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { Movement } from '../src/core/movement.js';
-import { Orientation } from '../src/core/orientation.js';
-import { resize } from '../src/core/resize.js';
+import { Orientation } from '../src/core/tree/orientation.js';
+import { resize } from '../src/core/tree/resize.js';
 import { AUTO, at, fork_of, forest_of, forest_with_one, layout_of } from './fake_tree.js';
 
 describe('resize', () => {

@@ -1,11 +1,11 @@
-import type { MoveBy } from '../core/forest.js';
-import type { Direction } from '../core/placement.js';
-import type { ShatterWindow } from '../core/shatter_window.js';
-import type { Ext } from '../extension.js';
+import type { ShatterWindow } from '../../core/shatter_window.js';
+import type { MoveBy } from '../../core/tree/forest.js';
+import type { Direction } from '../../core/tree/placement.js';
+import type { Ext } from '../../extension.js';
 import type { GnomeForest } from './gnome_forest.js';
 
-import { Drop, type DropPort } from '../core/drop.js';
-import { GShatterWindow } from './g_shatter_window.js';
+import { Drop, type DropPort } from '../../core/tree/drop.js';
+import { GShatterWindow } from '../g_shatter_window.js';
 
 export class GnomeDrop implements DropPort {
     private readonly drop = new Drop(this);

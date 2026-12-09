@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { MoveBy } from '../src/core/forest.js';
-import type { Fork } from '../src/core/fork.js';
-import type { Leaf } from '../src/core/leaf.js';
+import type { MoveBy } from '../src/core/tree/forest.js';
+import type { Fork } from '../src/core/tree/fork.js';
+import type { Leaf } from '../src/core/tree/leaf.js';
 
-import { Forest } from '../src/core/forest.js';
 import { Side } from '../src/core/geom.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';
-import { NodeKind } from '../src/core/node.js';
-import { Orientation } from '../src/core/orientation.js';
+import { Forest } from '../src/core/tree/forest.js';
+import { NodeKind } from '../src/core/tree/node.js';
+import { Orientation } from '../src/core/tree/orientation.js';
 import { AUTO, at, fork_of, forest_of, forest_with_one, layout_of, lone, FakeTabBar } from './fake_tree.js';
 
 describe('Forest', () => {
