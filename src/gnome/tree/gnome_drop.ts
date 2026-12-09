@@ -46,12 +46,11 @@ export class GnomeDrop implements DropPort {
 
     leave_stack(window: ShatterWindow, direction: Direction) {
         const win = GShatterWindow.of(window);
-        const stack = this.gnome_forest.find_stack(win);
-        if (stack) this.ext.gnome_tiling_mode.move_from_stack(stack, win, direction, true);
+        if (win.stack) this.ext.gnome_tiling_mode.move_from_stack(win.stack, win, direction, true);
     }
 
     beside_stack(window: ShatterWindow, target: ShatterWindow, direction: Direction) {
-        const stack = this.gnome_forest.find_stack(GShatterWindow.of(target));
+        const stack = GShatterWindow.of(target).stack;
         if (stack) this.ext.gnome_tiling_mode.move_alongside_stack(stack, GShatterWindow.of(window), direction);
     }
 
