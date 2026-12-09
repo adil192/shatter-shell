@@ -149,8 +149,7 @@ describe('Forest', () => {
             const leaf = made.top.left;
             assert.ok(leaf instanceof NodeLeaf);
             const bar = new FakeTabBar();
-            leaf.tabbed = true;
-            leaf.idx = made.forest.stacks.insert(bar);
+            leaf.give_tabs(() => bar);
             return { ...made, leaf, bar };
         }
 
@@ -165,15 +164,15 @@ describe('Forest', () => {
         });
 
         test('its tab is shown if it has the focus', () => {
-            const { forest, tabs, bar, win } = stacked(2);
+            const { forest, leaf, tabs, win } = stacked(2);
             forest.attach_window(tabs, win(1), win(2), AUTO, true);
-            assert.deepEqual(bar.activated, [2]);
+            assert.equal(leaf.active.id, 2);
         });
 
         test('its tab stays hidden if it lacks the focus', () => {
-            const { forest, tabs, bar, win } = stacked();
+            const { forest, leaf, tabs, win } = stacked();
             forest.attach_window(tabs, win(1), win(2), AUTO, true);
-            assert.deepEqual(bar.activated, []);
+            assert.equal(leaf.active.id, 1);
         });
 
         test('a window leaves a stack of several, which keeps its place', () => {
@@ -202,22 +201,6 @@ describe('Forest', () => {
             found.sort((a, b) => a - b),
             [1, 2, 3],
         );
-    });
-
-    describe('stacks', () => {
-        test('a window attached into a stack without a tab bar is warned about, and not attached', () => {
-            const { forest, tabs, top, warnings, win } = forest_with_one();
-            const leaf = top.left;
-            assert.ok(leaf instanceof NodeLeaf);
-            leaf.tabbed = true;
-
-            assert.equal(forest.attach_window(tabs, win(1), win(2), AUTO, true), null);
-            assert.equal(warnings.length, 1);
-            assert.deepEqual(
-                leaf.windows.map(window => window.id),
-                [1],
-            );
-        });
     });
 
     describe('trees', () => {
@@ -310,8 +293,7 @@ describe('Forest', () => {
                         case 3: {
                             const side = fork && win !== undefined ? fork.find_branch(win.id) : null;
                             if (!side || side.tabbed) break;
-                            side.tabbed = true;
-                            side.idx = forest.stacks.insert(new FakeTabBar());
+                            side.give_tabs(() => new FakeTabBar());
                             fork!.measure(layout, fork!.area);
                             break;
                         }

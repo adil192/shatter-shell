@@ -1,4 +1,4 @@
-import type { NodeLeaf } from './core/tree/node.js';
+import type { NodeLeaf, TabBar } from './core/tree/node.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
 import type * as Settings from './settings.js';
@@ -13,8 +13,6 @@ import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import St from 'gi://St';
-
-import { type MtkRectangleJson, rectFromJson, rectToJson } from './core/geom.js';
 
 enum TabActive {
     active,
@@ -139,11 +137,7 @@ const TabButton = GObject.registerClass(
     },
 );
 
-export type StackJson = {
-    rect: MtkRectangleJson;
-};
-
-export class Stack {
+export class Stack implements TabBar {
     ext: Ext;
 
     widgets: StackWidgets | null = null;
@@ -193,17 +187,6 @@ export class Stack {
         this.tabs_destroy = this.widgets.tabs.connect('destroy', () => this.recreate_widgets());
     }
 
-    toJson(): StackJson {
-        return { rect: rectToJson(this.rect) };
-    }
-
-    static fromJson(ext: Ext, json: StackJson, node: NodeLeaf): Stack {
-        const stack = new Stack(ext, node);
-        stack.sync();
-        stack.update_positions(rectFromJson(json.rect));
-        return stack;
-    }
-
     get active(): WindowId {
         return this.node.active.id;
     }
@@ -214,6 +197,11 @@ export class Stack {
 
     get active_id(): number {
         return this.tabs.findIndex(tab => tab.id === this.active);
+    }
+
+    update() {
+        this.sync();
+        if (this.node.rect) this.update_positions(this.node.rect);
     }
 
     sync() {

@@ -12,6 +12,14 @@ export interface TabBars {
     update_stack(stack: NodeLeaf): void;
 }
 
+/** The tab bar of a leaf with tabs */
+export interface TabBar {
+    /** Draws the bar again, after its leaf changed */
+    update(): void;
+
+    destroy(): void;
+}
+
 export interface Layout {
     readonly gap_inner: number;
 
@@ -27,14 +35,13 @@ export interface Layout {
 }
 
 export class NodeLeaf {
-    tabbed = false;
-    idx: number | null = null;
     rect: Mtk.Rectangle | null = null;
     parent: Fork | null = null;
 
     private readonly _windows: Array<ShatterWindow>;
     private _active: ShatterWindow;
     private _prev_active: ShatterWindow | null = null;
+    private _bar: TabBar | null = null;
 
     constructor(window: ShatterWindow) {
         this._windows = [window];
@@ -45,14 +52,13 @@ export class NodeLeaf {
         return {
             kind: 'leaf',
             tabbed: this.tabbed,
-            idx: this.idx,
             ids: this.windows.map(window => window.id),
             active: this.active.id,
             rect: this.rect ? rectToJson(this.rect) : undefined,
         };
     }
 
-    /** null once none of its windows are open any more */
+    /** Without its tabs; null once none of its windows are open any more */
     static fromJson(json: LeafJson, window_of: (id: WindowId) => ShatterWindow | null): NodeLeaf | null {
         const windows = json.ids.map(window_of).filter(window => window !== null);
         const active = window_of(json.active) ?? windows[0];
@@ -63,10 +69,28 @@ export class NodeLeaf {
         const at = windows.indexOf(active);
         for (const window of windows.slice(0, at).toReversed()) leaf.insert(null, window, false);
         for (const window of windows.slice(at + 1)) leaf.insert(null, window, true);
-        leaf.tabbed = json.tabbed;
-        leaf.idx = json.idx;
         leaf.rect = json.rect ? rectFromJson(json.rect) : null;
         return leaf;
+    }
+
+    /** The tab bar, which the leaf has exactly while it has tabs */
+    get bar(): TabBar | null {
+        return this._bar;
+    }
+
+    get tabbed(): boolean {
+        return this._bar !== null;
+    }
+
+    /** Gives the leaf tabs, and a bar made for it, unless it has them */
+    give_tabs(make_bar: (leaf: NodeLeaf) => TabBar) {
+        if (!this._bar) this._bar = make_bar(this);
+    }
+
+    /** Takes the leaf's tabs, and destroys its bar */
+    take_tabs() {
+        this._bar?.destroy();
+        this._bar = null;
     }
 
     get windows(): ReadonlyArray<ShatterWindow> {
@@ -224,7 +248,6 @@ export class NodeLeaf {
 export type LeafJson = {
     kind: 'leaf';
     tabbed: boolean;
-    idx: number | null;
     ids: Array<WindowId>;
     active: WindowId;
     rect?: MtkRectangleJson;

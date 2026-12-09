@@ -2,18 +2,18 @@ import Mtk from 'gi://Mtk';
 
 import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { Fork } from '../src/core/tree/fork.js';
-import type { NodeLeaf, TabBars } from '../src/core/tree/node.js';
+import type { NodeLeaf, TabBar, TabBars } from '../src/core/tree/node.js';
 import type { LayoutSource } from '../src/core/tree/placements.js';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
-import { Forest, type TabBar } from '../src/core/tree/forest.js';
+import { Forest } from '../src/core/tree/forest.js';
 
 export class FakeTabBar implements TabBar {
-    activated: Array<number> = [];
+    updates = 0;
     destroyed = false;
-    activate(window: number) {
-        this.activated.push(window);
+    update() {
+        this.updates++;
     }
     destroy() {
         this.destroyed = true;
@@ -32,7 +32,7 @@ export function forest_of(focused: number | null = null) {
     const updated: Array<NodeLeaf> = [];
     const warnings: Array<string> = [];
     const tabs: TabBars = { update_stack: leaf => updated.push(leaf) };
-    const forest = new Forest<FakeTabBar>(
+    const forest = new Forest(
         { index_of: w => workspaces.indexOf(w), at: i => workspaces[i] ?? null, active: () => workspaces[0]! },
         new LayoutSizes(1),
         { has_focus: window => window === focused },

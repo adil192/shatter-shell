@@ -49,8 +49,8 @@ export type GShatterWindowJson = {
     grab: boolean;
     activate_after_move: boolean;
     ignore_detach: boolean;
-    /** The saved id of the fork it was minimized from, and its side or its stack's slot */
-    was_attached_to: [number, number | boolean] | undefined;
+    /** The saved id of the fork it was minimized from, and its side or a window of its stack */
+    was_attached_to: [number, boolean | WindowId] | undefined;
     smart_gapped: boolean;
     floating: boolean;
     force_tile: boolean;
@@ -151,11 +151,10 @@ export class GShatterWindow implements ShatterWindow {
         };
     }
 
-    private saved_attachment(): [number, number | boolean] | undefined {
+    private saved_attachment(): [number, boolean | WindowId] | undefined {
         if (!this.was_attached_to) return undefined;
         const [fork, at] = this.was_attached_to;
-        if (typeof at === 'boolean') return [fork.id, at];
-        return at.idx === null ? undefined : [fork.id, at.idx];
+        return [fork.id, typeof at === 'boolean' ? at : at.active.id];
     }
 
     static fromJson(ext: Ext, json: GShatterWindowJson, meta: Meta.Window): GShatterWindow {

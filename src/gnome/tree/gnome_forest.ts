@@ -5,25 +5,23 @@ import type { Fork } from '../../core/tree/fork.js';
 import type { Ext } from '../../extension.js';
 import type { GShatterWindow } from '../g_shatter_window.js';
 
-import { Arena } from '../../core/arena.js';
 import { NodeLeaf } from '../../core/tree/node.js';
 import * as gaps from '../../core/tree/smart_gaps.js';
 import { Log } from '../../log.js';
 import { Result, Ok, Err } from '../../result.js';
-import { Stack, type StackJson } from '../../stack.js';
+import { Stack } from '../../stack.js';
 
 export type GnomeForestJson = {
     forest: ForestJson;
-    stacks: Array<StackJson | null>;
 };
 
 /** The GNOME side of the Forest: tiles windows into its trees and lays them out, while auto-tiling is on */
 export class GnomeForest {
-    forest: Forest<Stack>;
+    forest: Forest;
 
     constructor(
         private readonly ext: Ext,
-        forest: Forest<Stack>,
+        forest: Forest,
     ) {
         this.forest = forest;
     }
@@ -31,20 +29,13 @@ export class GnomeForest {
     toJson(): GnomeForestJson {
         return {
             forest: this.forest.toJson(),
-            stacks: this.forest.stacks.toJson(stack => stack.toJson()),
         };
     }
 
     /** Revives into `forest`, a new, empty one; fills `revived` with each revived fork by the id it was saved with */
-    static fromJson(ext: Ext, json: GnomeForestJson, forest: Forest<Stack>, revived: Map<number, Fork>): GnomeForest {
+    static fromJson(ext: Ext, json: GnomeForestJson, forest: Forest, revived: Map<number, Fork>): GnomeForest {
         const tabbed = forest.revive(json.forest, id => ext.windows.get(id) ?? null, revived);
-
-        // Each stack keeps its slot, which minimized windows remember it by
-        const slots = json.stacks.map((saved, idx) => {
-            const leaf = tabbed.get(idx);
-            return saved && leaf ? { saved, leaf } : null;
-        });
-        forest.stacks = Arena.fromJson(slots, ({ saved, leaf }) => Stack.fromJson(ext, saved, leaf));
+        for (const leaf of tabbed) leaf.give_tabs(leaf => new Stack(ext, leaf));
         return new GnomeForest(ext, forest);
     }
 
@@ -179,14 +170,13 @@ export class GnomeForest {
                     for (const window of node.windows) {
                         this.ext.restore_place(window.id);
                     }
+                    node.take_tabs();
                 }
             }
         }
 
-        for (const stack of this.forest.stacks.values()) stack.destroy();
         for (const fork of this.forest.forks.values()) fork.leave();
 
-        this.forest.stacks.truncate(0);
         this.ext.show_border_on_focused();
     }
 
@@ -340,17 +330,11 @@ export class GnomeForest {
     }
 
     private add_tabs(leaf: NodeLeaf) {
-        if (leaf.tabbed) return;
-
-        leaf.tabbed = true;
-        leaf.idx = this.forest.stacks.insert(new Stack(this.ext, leaf));
+        leaf.give_tabs(leaf => new Stack(this.ext, leaf));
     }
 
     private remove_tabs(leaf: NodeLeaf) {
-        if (leaf.idx !== null) this.forest.stacks.remove(leaf.idx)?.destroy();
-
-        leaf.tabbed = false;
-        leaf.idx = null;
+        leaf.take_tabs();
     }
 
     create_stack(window: GShatterWindow) {
@@ -365,11 +349,7 @@ export class GnomeForest {
     }
 
     update_stack(stack: NodeLeaf) {
-        const container = this.forest.view_of(stack);
-        if (!container) return;
-
-        container.sync();
-        if (stack.rect) container.update_positions(stack.rect);
+        stack.bar?.update();
     }
 
     windows_are_siblings(a: GShatterWindow, b: GShatterWindow): Fork | null {

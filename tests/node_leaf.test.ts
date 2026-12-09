@@ -6,6 +6,7 @@ import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { TabBars } from '../src/core/tree/node.js';
 
 import { NodeLeaf } from '../src/core/tree/node.js';
+import { FakeTabBar } from './fake_tree.js';
 
 function window(id: number): ShatterWindow {
     return { id, leaf: null, minimum_size: () => [0, 0], frame: () => Mtk.Rectangle.new(0, 0, 0, 0) };
@@ -45,10 +46,23 @@ describe('Node', () => {
 
     test('a tabbed leaf holds its windows in a stack, and has no lone window', () => {
         const leaf = new NodeLeaf(a);
-        leaf.tabbed = true;
+        leaf.give_tabs(() => new FakeTabBar());
         leaf.insert(null, b, true);
         assert.equal(leaf.has(b.id) && leaf.tabbed, true);
         assert.equal(leaf.lone_window(), null);
+    });
+
+    test('has tabs exactly while it has a bar, which goes with its tabs', () => {
+        const leaf = new NodeLeaf(a);
+        const bar = new FakeTabBar();
+        leaf.give_tabs(() => bar);
+        leaf.give_tabs(() => new FakeTabBar());
+        assert.equal(leaf.bar, bar);
+
+        leaf.take_tabs();
+        assert.equal(leaf.tabbed, false);
+        assert.equal(leaf.bar, null);
+        assert.equal(bar.destroyed, true);
     });
 });
 

@@ -11,6 +11,7 @@ import { Fork } from '../src/core/tree/fork.js';
 import { NodeLeaf } from '../src/core/tree/node.js';
 import { Orientation } from '../src/core/tree/orientation.js';
 import { Tree, type WorkspaceList } from '../src/core/tree/tree.js';
+import { FakeTabBar } from './fake_tree.js';
 
 class FakeWorkspaces implements WorkspaceList {
     all: Array<object> = [{ name: 'A' }, { name: 'B' }];
@@ -76,7 +77,7 @@ const two_windows = (orientation = Orientation.HORIZONTAL) =>
 
 function stack_of(...windows: Array<ShatterWindow>): NodeLeaf {
     const leaf = new NodeLeaf(windows[0]!);
-    leaf.tabbed = true;
+    leaf.give_tabs(() => new FakeTabBar());
     for (const other of windows.slice(1)) leaf.insert(null, other, true);
     return leaf;
 }
