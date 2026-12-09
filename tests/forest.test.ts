@@ -156,6 +156,12 @@ describe('Forest', () => {
             assert.equal(leaf.active.id, 2);
         });
 
+        test('its tab stays hidden if it lacks the focus', () => {
+            const { forest, leaf, win } = stacked();
+            forest.attach_window(win(1), win(2), AUTO, true);
+            assert.equal(leaf.active.id, 1);
+        });
+
         test('a window leaves a stack of several, which keeps its place', () => {
             const { forest, top, leaf, win } = stacked();
             forest.attach_window(win(1), win(2), AUTO, true);
