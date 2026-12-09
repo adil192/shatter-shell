@@ -18,9 +18,9 @@ import * as Events from '../events.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
 import { DEFAULT_HINT_COLOR } from '../settings.js';
-import { TAB_HEIGHT_UNSCALED } from '../stack.js';
 import * as utils from '../utils.js';
 import { GVisibility } from './g_visibility.js';
+import { TAB_HEIGHT_UNSCALED } from './tree/tab_button.js';
 
 const wom = global.workspace_manager;
 

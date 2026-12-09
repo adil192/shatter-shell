@@ -9,7 +9,7 @@ import { Leaf } from '../../core/tree/leaf.js';
 import * as gaps from '../../core/tree/smart_gaps.js';
 import { Log } from '../../log.js';
 import { Result, Ok, Err } from '../../result.js';
-import { Stack } from '../../stack.js';
+import { GnomeTabBar } from './gnome_tab_bar.js';
 
 export type GnomeForestJson = {
     forest: ForestJson;
@@ -19,7 +19,7 @@ export type GnomeForestJson = {
 export class GnomeForest {
     forest: Forest;
 
-    private readonly make_bar = (leaf: Leaf) => new Stack(this.ext, leaf);
+    private readonly make_bar = (leaf: Leaf) => new GnomeTabBar(this.ext, leaf);
 
     constructor(
         private readonly ext: Ext,
@@ -37,8 +37,9 @@ export class GnomeForest {
     /** Revives into `forest`, a new, empty one; fills `revived` with each revived fork by the id it was saved with */
     static fromJson(ext: Ext, json: GnomeForestJson, forest: Forest, revived: Map<number, Fork>): GnomeForest {
         const tabbed = forest.revive(json.forest, id => ext.windows.get(id) ?? null, revived);
-        for (const leaf of tabbed) leaf.give_tabs(leaf => new Stack(ext, leaf));
-        return new GnomeForest(ext, forest);
+        const gnome_forest = new GnomeForest(ext, forest);
+        for (const leaf of tabbed) leaf.give_tabs(gnome_forest.make_bar);
+        return gnome_forest;
     }
 
     /** Swap window associations in the auto-tiler

@@ -12,7 +12,7 @@ import { Leaf } from '../../core/tree/leaf.js';
 import { Placements } from '../../core/tree/placements.js';
 import { resize } from '../../core/tree/resize.js';
 import { Log } from '../../log.js';
-import { TAB_HEIGHT_UNSCALED } from '../../stack.js';
+import { TAB_HEIGHT_UNSCALED } from './tab_button.js';
 
 export class GnomeLayout {
     /** What was measured since the last arrange. */

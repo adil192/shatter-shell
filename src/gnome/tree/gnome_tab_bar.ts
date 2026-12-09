@@ -1,29 +1,17 @@
-import type { Leaf, TabBar } from './core/tree/leaf.js';
-import type { Ext } from './extension.js';
-import type { GShatterWindow } from './gnome/g_shatter_window.js';
-import type * as Settings from './settings.js';
+import type { Leaf, TabBar } from '../../core/tree/leaf.js';
+import type { Ext } from '../../extension.js';
+import type { GShatterWindow } from '../g_shatter_window.js';
 
-import * as a from './core/arena.js';
+import * as a from '../../core/arena.js';
 
 const Arena = a.Arena;
 import Atk from 'gi://Atk';
-import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
-import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 
-enum TabActive {
-    active,
-    inactive,
-    urgent,
-}
-
-export const TAB_HEIGHT_UNSCALED = 43 as const;
-
-/** Space between the tab bar and the window. This is already included in {@link TAB_HEIGHT_UNSCALED}. */
-const TAB_SEPARATION_UNSCALED = 3 as const;
+import { TAB_HEIGHT_UNSCALED, TAB_SEPARATION_UNSCALED, TabActive, TabButton } from './tab_button.js';
 
 interface Tab {
     id: WindowId;
@@ -48,96 +36,8 @@ function stack_widgets_new(): StackWidgets {
     return { tabs };
 }
 
-const TabButton = GObject.registerClass(
-    {
-        Signals: { activate: {} },
-    },
-    class TabButton extends St.Button {
-        declare _title: St.Label;
-        declare _settings: Settings.ExtensionSettings;
-
-        override _init(window: GShatterWindow, settings: Settings.ExtensionSettings) {
-            this._settings = settings;
-
-            const icon = window.icon(Math.floor(TAB_HEIGHT_UNSCALED * 0.4));
-            icon.set_x_align(Clutter.ActorAlign.START);
-            icon.set_style('padding: 4px; margin-left: 4px;');
-
-            const title = (this._title = new St.Label({
-                y_expand: true,
-                x_expand: true,
-                x_align: Clutter.ActorAlign.CENTER,
-                y_align: Clutter.ActorAlign.CENTER,
-                style: 'padding-left: 4px; padding-right: 4px;',
-                text: window.title(),
-            }));
-
-            const close_button = new St.Button({
-                child: new St.Icon({
-                    icon_name: 'window-close-symbolic',
-                    icon_size: Math.floor(TAB_HEIGHT_UNSCALED * 0.4),
-                    y_align: Clutter.ActorAlign.CENTER,
-                }),
-                y_expand: true,
-                x_align: Clutter.ActorAlign.END,
-                y_align: Clutter.ActorAlign.CENTER,
-                style_class: 'shatter-shell-window-close',
-            });
-            const on_close = close_button.connect('clicked', () => {
-                window.meta.delete(global.get_current_time());
-                close_button.disconnect(on_close);
-            });
-
-            const container = new St.BoxLayout({
-                y_expand: true,
-                y_align: Clutter.ActorAlign.CENTER,
-                style_class: 'shatter-shell-tab-inner',
-            });
-            container.add_child(icon);
-            container.add_child(title);
-            container.add_child(close_button);
-
-            super._init({
-                x_expand: true,
-                y_expand: true,
-                y_align: Clutter.ActorAlign.CENTER,
-                toggle_mode: true,
-                child: container,
-                accessible_role: Atk.Role.PAGE_TAB,
-            });
-        }
-
-        set_title(text: string) {
-            this._title.text = text;
-        }
-
-        set_active(tabActive: TabActive) {
-            const hint_color_rgba = this._settings.get_hint_color_rgba();
-            this.style = `--accent-color: ${hint_color_rgba};`;
-
-            switch (tabActive) {
-                case TabActive.active:
-                    this.style_class = 'shatter-shell-tab';
-                    this.checked = true;
-                    break;
-                case TabActive.inactive:
-                    // Don't dismiss urgent state
-                    const wasUrgent = this.has_style_class_name('shatter-shell-tab-urgent');
-                    if (!wasUrgent) {
-                        this.style_class = 'shatter-shell-tab';
-                        this.checked = false;
-                    }
-                    break;
-                case TabActive.urgent:
-                    this.style_class = 'shatter-shell-tab shatter-shell-tab-urgent';
-                    this.checked = true;
-                    break;
-            }
-        }
-    },
-);
-
-export class Stack implements TabBar {
+/** The GNOME tab bar of a leaf with tabs */
+export class GnomeTabBar implements TabBar {
     ext: Ext;
 
     widgets: StackWidgets | null = null;
