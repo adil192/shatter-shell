@@ -208,6 +208,41 @@ describe('Fork.measure', () => {
     });
 });
 
+describe('minimum sizes', () => {
+    test("a nested fork needs its sides' minimum sizes, plus the gap between them", () => {
+        const inner = below(
+            Node.window(window(2, [300, 0])),
+            stack_of(window(3, [200, 100]), window(4, [250, 80])),
+            at(0, 0, 1, 1),
+            Orientation.VERTICAL,
+        );
+        const fork = root(Node.window(window(1, [100, 50])), Node.fork(inner));
+        fork.length_left = 900;
+        fork.measure(new FakeLayout(), fork.area);
+        assert.equal(fork.length_left, 1000 - 300 - 4);
+    });
+
+    test('a stack needs the largest minimum size of its windows, plus its tab bar', () => {
+        const fork = root(
+            Node.window(window(1)),
+            stack_of(window(2, [0, 300]), window(3, [0, 350])),
+            Orientation.VERTICAL,
+        );
+        fork.length_left = 400;
+        fork.measure(new FakeLayout(), fork.area);
+        assert.equal(fork.length_left, 500 - 370 - 4);
+    });
+
+    test('a fork that has left the tree needs no room', () => {
+        const gone = below(Node.window(window(2, [900, 0])), null, at(0, 0, 1, 1));
+        gone.detached = true;
+        const fork = root(Node.window(window(1)), Node.fork(gone));
+        fork.length_left = 900;
+        fork.measure(new FakeLayout(), fork.area);
+        assert.equal(fork.length_left, 900);
+    });
+});
+
 describe('Fork', () => {
     test('finds the branch that holds a window, alone or in a stack', () => {
         const fork = root(Node.window(window(1)), stack_of(window(2), window(3)));
