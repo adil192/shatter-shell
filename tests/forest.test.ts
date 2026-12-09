@@ -121,6 +121,21 @@ describe('Forest', () => {
         assert.equal(forest.forks.has(inner), false);
     });
 
+    test('a root fork keeps its only leaf when asked to hand it to a parent', () => {
+        const { forest, top } = forest_with_one();
+        const leaf = top.left;
+
+        forest.reassign_to_parent(top, leaf);
+
+        assert.equal(top.left, leaf);
+        assert.equal(top.right, null);
+        assert.equal(top.detached, false);
+        assert.deepEqual(
+            [...forest.trees].map(tree => tree.root),
+            [top],
+        );
+    });
+
     test('the last window leaving a tree removes it', () => {
         const { forest, tabs, top } = forest_with_one();
         assert.equal(forest.detach(tabs, top, 1), null);
