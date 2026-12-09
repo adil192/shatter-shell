@@ -1,15 +1,13 @@
 import Mtk from 'gi://Mtk';
 
-import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../../core/tree/forest.js';
+import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Ext } from '../../extension.js';
 import type { GShatterWindow } from '../g_shatter_window.js';
 
 import { Arena } from '../../core/arena.js';
 import * as node from '../../core/tree/node.js';
-import { Direction, drop_action, drop_placement, swaps } from '../../core/tree/placement.js';
 import * as gaps from '../../core/tree/smart_gaps.js';
-import * as lib from '../../lib.js';
 import { Result, Ok, Err } from '../../result.js';
 import { Stack, type StackJson } from '../../stack.js';
 
@@ -232,36 +230,6 @@ export class GnomeForest {
         if (window && fork) this.unstack(fork, window);
     }
 
-    /** Swaps the location of two windows if the dropped window was dropped onto its sibling */
-    dropped_on_sibling(win: GShatterWindow, swap: boolean = true): boolean {
-        const fork = win.leaf?.parent ?? null;
-
-        if (fork) {
-            const cursor = lib.cursor_rect();
-            const left = fork.left.lone_window();
-            const right = fork.right?.lone_window() ?? null;
-
-            if (left && right && fork.right) {
-                const sibling = left.id === win.id ? right : left;
-                if (left.id === win.id || right.id === win.id) {
-                    if (this.ext.windows.get(sibling.id)?.frame().contains_rect(cursor)) {
-                        if (swap) {
-                            const temp = fork.left;
-                            fork.left = fork.right;
-                            fork.right = temp;
-
-                            this.tile(fork, fork.area);
-                        }
-
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
-    }
-
     find_stack(win: GShatterWindow): [Fork, node.Node<node.NodeLeaf>, boolean] | null {
         const fork = win.leaf?.parent ?? null;
         if (fork) {
@@ -313,126 +281,6 @@ export class GnomeForest {
         }
 
         return null;
-    }
-
-    /** Performed when a window that has been dropped is destined to be tiled
-     *
-     * ## Implementation Notes
-     *
-     * - If the window is dropped onto a window, tile onto it
-     * - If no window is present, tile onto the monitor
-     */
-    on_drop(win: GShatterWindow, via_overview: boolean = false) {
-        const [cursor, monitor] = this.ext.cursor_status();
-        const workspace = this.ext.active_workspace();
-
-        if (win.frame().contains_rect(cursor)) {
-            via_overview = false;
-        }
-
-        const attach_mon = () => {
-            const attach_to = this.largest_on_workspace(monitor, workspace);
-            if (attach_to) {
-                this.attach_to_window(attach_to, win, { auto: 0 });
-            } else {
-                this.attach_to_monitor(win, [monitor, workspace], this.ext.settings.get_smart_gaps());
-            }
-        };
-
-        if (via_overview) {
-            this.detach_window(win);
-            attach_mon();
-            return;
-        }
-
-        let attach_to = null;
-        for (const found of this.ext.windows_at_pointer(cursor, monitor, workspace)) {
-            if (found != win && found.leaf !== null) {
-                attach_to = found;
-                break;
-            }
-        }
-
-        const fork = this.get_parent_fork(win);
-        if (!fork) return;
-
-        const windowless = this.largest_on_workspace(monitor, workspace) === null;
-
-        // If it appears to not be attaching to anything, assume we are attaching to its sibling
-        if (attach_to === null) {
-            const left = fork.left.lone_window();
-            const right = fork.right?.lone_window() ?? null;
-            if (left && right) {
-                attach_to = this.ext.windows.get((left.id === win.id ? right : left).id) ?? null;
-            } else if (!windowless) {
-                this.tile(fork, fork.area);
-            }
-        }
-
-        if (windowless) {
-            this.detach_window(win);
-            this.attach_to_monitor(win, [monitor, workspace], this.ext.settings.get_smart_gaps());
-        } else if (attach_to) {
-            this.place_or_stack(win, attach_to, cursor);
-        } else {
-            this.detach_window(win);
-            attach_mon();
-        }
-    }
-
-    place_or_stack(win: GShatterWindow, attach_to: GShatterWindow, cursor: Mtk.Rectangle): boolean {
-        const fork = this.get_parent_fork(attach_to);
-        if (!fork) return true;
-
-        const sibling = this.windows_are_siblings(win, attach_to) !== null;
-
-        // Beside its sibling, a window that isn't stacked takes a side of their fork
-        const area: Mtk.Rectangle = win.stack === null && sibling ? fork.area : attach_to.meta.get_frame_rect();
-        const placement = drop_placement(area, [cursor.x, cursor.y], this.ext.settings.get_stacking_with_mouse());
-        const stack = this.find_stack(attach_to);
-
-        const action = drop_action({
-            placement,
-            target_stacked: stack !== null,
-            target_in_stack: attach_to.stack !== null,
-            same_stack: win.stack !== null && win.stack === attach_to.stack,
-            in_stack: win.stack !== null,
-            sibling,
-            lone_tree: fork.is_root && fork.right === null,
-        });
-
-        const turn = (placement: MoveByCursor, direction: Direction) => {
-            fork.set_orientation(placement.orientation);
-            if (swaps(fork.left.is_window(win.id), direction)) fork.swap_branches();
-            this.tile(fork, fork.area);
-        };
-
-        switch (action.kind) {
-            case 'move_from_stack':
-                if (stack) this.ext.gnome_tiling_mode.move_from_stack(stack, win, action.direction, true);
-                return true;
-            case 'move_alongside_stack':
-                if (stack) this.ext.gnome_tiling_mode.move_alongside_stack(stack, win, action.direction);
-                return true;
-            case 'swap':
-                turn(action.placement, action.direction);
-                return true;
-            case 'attach_and_swap':
-                this.detach_window(win);
-                this.attach_to_window(attach_to, win, action.placement);
-                turn(action.placement, action.direction);
-                return true;
-            case 'retile':
-                this.tile(fork, fork.area);
-                return true;
-            case 'stack':
-                if (attach_to.stack === null) this.create_stack(attach_to);
-                this.detach_window(win);
-                return this.attach_to_window(attach_to, win, { auto: 0 });
-            case 'attach':
-                this.detach_window(win);
-                return this.attach_to_window(attach_to, win, action.placement);
-        }
     }
 
     /** Schedules a fork to be reflowed */

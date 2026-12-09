@@ -18,6 +18,7 @@ import { Movement, movement_is_valid } from '../core/movement.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
 import * as stack from '../stack.js';
+import { GnomeDrop } from './tree/gnome_drop.js';
 
 const { overview } = Main;
 
@@ -27,10 +28,14 @@ export class GnomeGrab {
     /** The window whose size signals the grab blocked */
     private blocked: GShatterWindow | null = null;
 
+    private readonly gnome_drop: GnomeDrop;
+
     constructor(
         private readonly ext: Ext,
         private readonly grab: Grab,
-    ) {}
+    ) {
+        this.gnome_drop = new GnomeDrop(ext);
+    }
 
     attach(signals: Signals<GObject.Object | Misc.signals.EventEmitter>) {
         const { ext } = this;
@@ -150,7 +155,7 @@ export class GnomeGrab {
         if (rect.contains_rect(lib.cursor_rect())) {
             at.reflow(win);
         } else {
-            at.on_drop(win, true);
+            this.gnome_drop.on_drop(at, win, true);
         }
     }
 
@@ -167,7 +172,7 @@ export class GnomeGrab {
                 at.reflow(win);
                 break;
             case DropAction.Place:
-                at.on_drop(win, mon_drop);
+                this.gnome_drop.on_drop(at, win, mon_drop);
                 break;
         }
     }
