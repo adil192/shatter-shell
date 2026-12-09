@@ -10,7 +10,7 @@ import type { EdgeSide } from '../core/movement.js';
 import type { Signals } from '../core/signals.js';
 import type { Ext } from '../extension.js';
 import type { GShatterWindow } from './g_shatter_window.js';
-import type { GnomeForest } from './gnome_forest.js';
+import type { GnomeForest } from './tree/gnome_forest.js';
 
 import * as geom from '../core/geom.js';
 import { DropAction, GrabKind } from '../core/grab.js';

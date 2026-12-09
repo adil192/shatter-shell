@@ -1,4 +1,4 @@
-import type { NodeLeaf } from './core/node.js';
+import type { NodeLeaf } from './core/tree/node.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
 import type * as Settings from './settings.js';

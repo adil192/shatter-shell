@@ -3,16 +3,16 @@ import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { NodeLeaf } from '../core/node.js';
+import type { NodeLeaf } from '../core/tree/node.js';
 import type { Ext } from '../extension.js';
 
-import { Fork } from '../core/fork.js';
 import * as geom from '../core/geom.js';
 import { monitorID } from '../core/ids.js';
 import * as movement from '../core/movement.js';
-import * as Node from '../core/node.js';
-import { Orientation } from '../core/orientation.js';
-import { Direction } from '../core/placement.js';
+import { Fork } from '../core/tree/fork.js';
+import * as Node from '../core/tree/node.js';
+import { Orientation } from '../core/tree/orientation.js';
+import { Direction } from '../core/tree/placement.js';
 import * as exec from '../executor.js';
 import * as Lib from '../lib.js';
 import { Log } from '../log.js';

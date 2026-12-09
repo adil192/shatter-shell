@@ -1,12 +1,12 @@
 import Mtk from 'gi://Mtk';
 
-import type { LayoutSizes } from './layout_sizes.js';
-import type { ShatterWindow } from './shatter_window.js';
+import type { LayoutSizes } from '../layout_sizes.js';
+import type { ShatterWindow } from '../shatter_window.js';
 
-import * as arena from './arena.js';
+import * as arena from '../arena.js';
+import * as geom from '../geom.js';
+import { workspaceID } from '../ids.js';
 import * as Fork from './fork.js';
-import * as geom from './geom.js';
-import { workspaceID } from './ids.js';
 import * as Node from './node.js';
 import { Orientation } from './orientation.js';
 import { place, place_by_keyboard } from './placement.js';

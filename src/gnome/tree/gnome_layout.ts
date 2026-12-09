@@ -2,17 +2,17 @@ import type Mtk from 'gi://Mtk';
 
 import Meta from 'gi://Meta';
 
-import type { Forest } from '../core/forest.js';
-import type { Fork } from '../core/fork.js';
-import type { Movement } from '../core/movement.js';
-import type { Layout } from '../core/node.js';
-import type { Ext } from '../extension.js';
-import type { GShatterWindow } from './g_shatter_window.js';
+import type { Movement } from '../../core/movement.js';
+import type { Forest } from '../../core/tree/forest.js';
+import type { Fork } from '../../core/tree/fork.js';
+import type { Layout } from '../../core/tree/node.js';
+import type { Ext } from '../../extension.js';
+import type { GShatterWindow } from '../g_shatter_window.js';
 
-import { NodeKind } from '../core/node.js';
-import { resize } from '../core/resize.js';
-import { Log } from '../log.js';
-import { TAB_HEIGHT_UNSCALED } from '../stack.js';
+import { NodeKind } from '../../core/tree/node.js';
+import { resize } from '../../core/tree/resize.js';
+import { Log } from '../../log.js';
+import { TAB_HEIGHT_UNSCALED } from '../../stack.js';
 
 export class GnomeLayout {
     constructor(private readonly ext: Ext) {}

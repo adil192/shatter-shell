@@ -6,15 +6,15 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Fork } from '../core/fork.js';
-import type { NodeLeaf } from '../core/node.js';
+import type { Fork } from '../core/tree/fork.js';
+import type { NodeLeaf } from '../core/tree/node.js';
 import type { Ext } from '../extension.js';
 
 import { FocusPosition } from '../core/focus_position.js';
 import * as geom from '../core/geom.js';
 import { monitorID, workspaceID } from '../core/ids.js';
-import { NodeKind } from '../core/node.js';
 import { ShatterWindow } from '../core/shatter_window.js';
+import { NodeKind } from '../core/tree/node.js';
 import * as Events from '../events.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';

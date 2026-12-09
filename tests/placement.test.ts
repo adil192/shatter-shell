@@ -2,8 +2,8 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Orientation } from '../src/core/orientation.js';
-import { Direction, type Drop, direction_of, drop_action, drop_placement, swaps } from '../src/core/placement.js';
+import { Orientation } from '../src/core/tree/orientation.js';
+import { Direction, type Drop, direction_of, drop_action, drop_placement, swaps } from '../src/core/tree/placement.js';
 
 const area = Mtk.Rectangle.new(0, 0, 100, 100);
 const LEFT = { orientation: Orientation.HORIZONTAL, swap: true };

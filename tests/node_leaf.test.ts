@@ -2,10 +2,10 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { TabBars } from '../src/core/node.js';
 import type { ShatterWindow } from '../src/core/shatter_window.js';
+import type { TabBars } from '../src/core/tree/node.js';
 
-import { Node, NodeLeaf } from '../src/core/node.js';
+import { Node, NodeLeaf } from '../src/core/tree/node.js';
 
 function window(id: number): ShatterWindow {
     return { id, leaf: null, minimum_size: () => [0, 0], frame: () => Mtk.Rectangle.new(0, 0, 0, 0) };

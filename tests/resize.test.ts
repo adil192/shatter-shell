@@ -3,8 +3,8 @@ import { describe, test } from 'node:test';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { Movement } from '../src/core/movement.js';
-import { Orientation } from '../src/core/orientation.js';
-import { resize } from '../src/core/resize.js';
+import { Orientation } from '../src/core/tree/orientation.js';
+import { resize } from '../src/core/tree/resize.js';
 import { AUTO, at, fork_of, forest_of, forest_with_one, source } from './fake_tree.js';
 
 describe('resize', () => {

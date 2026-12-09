@@ -3,7 +3,7 @@ import type Mtk from 'gi://Mtk';
 import type { Fork } from './fork.js';
 import type { Layout } from './node.js';
 
-import * as movement from './movement.js';
+import * as movement from '../movement.js';
 
 const { Movement } = movement;
 const { DOWN, UP, LEFT, RIGHT } = Movement;

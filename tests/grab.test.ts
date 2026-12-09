@@ -2,8 +2,8 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { NodeLeaf } from '../src/core/node.js';
 import type { ShatterWindow } from '../src/core/shatter_window.js';
+import type { NodeLeaf } from '../src/core/tree/node.js';
 
 import { DropAction, Grab, GrabKind, type Target } from '../src/core/grab.js';
 import { Movement } from '../src/core/movement.js';

@@ -4,10 +4,10 @@ import type { Ext } from '../extension.js';
 import type { ExtensionSettings } from '../settings.js';
 import type { Stack } from '../stack.js';
 
-import { Forest } from '../core/forest.js';
+import { Forest } from '../core/tree/forest.js';
 import { Log } from '../log.js';
-import { GnomeForest } from './gnome_forest.js';
 import { MutterWorkspaces } from './mutter_workspaces.js';
+import { GnomeForest } from './tree/gnome_forest.js';
 
 /** Switches auto-tiling on and off, keeping the setting and GNOME's edge tiling in step */
 export class GnomeAutoTiling {

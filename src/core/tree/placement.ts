@@ -3,7 +3,7 @@ import Mtk from 'gi://Mtk';
 import type { MoveBy, MoveByCursor } from './forest.js';
 import type { Fork } from './fork.js';
 
-import { nearest_side, shortest_side, Side } from './geom.js';
+import { nearest_side, shortest_side, Side } from '../geom.js';
 import { Orientation } from './orientation.js';
 
 export enum Direction {

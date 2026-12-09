@@ -1,6 +1,6 @@
 import type Mtk from 'gi://Mtk';
 
-import type { NodeLeaf } from './node.js';
+import type { NodeLeaf } from './tree/node.js';
 
 /**
  * An interface for a window.

@@ -1,12 +1,12 @@
 import Mtk from 'gi://Mtk';
 
-import type { LayoutSizes } from './layout_sizes.js';
+import type { LayoutSizes } from '../layout_sizes.js';
+import type { ShatterWindow } from '../shatter_window.js';
 import type { Layout, Node, NodeLeaf, TabBars } from './node.js';
-import type { ShatterWindow } from './shatter_window.js';
 import type { Tree } from './tree.js';
 
-import { rectToJson, rectFromJson, type MtkRectangleJson } from './geom.js';
-import { workspaceID } from './ids.js';
+import { rectToJson, rectFromJson, type MtkRectangleJson } from '../geom.js';
+import { workspaceID } from '../ids.js';
 import * as node from './node.js';
 import { Orientation } from './orientation.js';
 const { NodeKind } = node;

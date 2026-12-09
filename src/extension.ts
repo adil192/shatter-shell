@@ -1,19 +1,19 @@
 import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import type { Fork } from './core/fork.js';
+import type { Fork } from './core/tree/fork.js';
 import type { ExtEvent } from './events.js';
 
 import * as Config from './config.js';
-import * as node from './core/node.js';
+import * as node from './core/tree/node.js';
 import * as Events from './events.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
 import * as Window from './gnome/g_shatter_window.js';
-import { GnomeForest, type GnomeForestJson } from './gnome/gnome_forest.js';
 import { GnomeGrab } from './gnome/gnome_grab.js';
-import { GnomeLayout } from './gnome/gnome_layout.js';
 import { GnomeSizes } from './gnome/gnome_sizes.js';
 import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
+import { GnomeForest, type GnomeForestJson } from './gnome/tree/gnome_forest.js';
+import { GnomeLayout } from './gnome/tree/gnome_layout.js';
 import * as Keybindings from './keybindings.js';
 import * as Lib from './lib.js';
 import * as PanelSettings from './panel_settings.js';

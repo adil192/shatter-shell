@@ -2,15 +2,15 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { Layout, NodeLeaf, TabBars } from '../src/core/node.js';
 import type { ShatterWindow } from '../src/core/shatter_window.js';
+import type { Layout, NodeLeaf, TabBars } from '../src/core/tree/node.js';
 
-import { Fork } from '../src/core/fork.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
-import { Node } from '../src/core/node.js';
-import { Orientation } from '../src/core/orientation.js';
-import { Tree, type WorkspaceList } from '../src/core/tree.js';
+import { Fork } from '../src/core/tree/fork.js';
+import { Node } from '../src/core/tree/node.js';
+import { Orientation } from '../src/core/tree/orientation.js';
+import { Tree, type WorkspaceList } from '../src/core/tree/tree.js';
 
 class FakeWorkspaces implements WorkspaceList {
     all: Array<object> = [{ name: 'A' }, { name: 'B' }];

@@ -1,19 +1,19 @@
 import Mtk from 'gi://Mtk';
 
-import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../core/forest.js';
-import type { Fork } from '../core/fork.js';
-import type { Ext } from '../extension.js';
-import type { GShatterWindow } from './g_shatter_window.js';
+import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../../core/tree/forest.js';
+import type { Fork } from '../../core/tree/fork.js';
+import type { Ext } from '../../extension.js';
+import type { GShatterWindow } from '../g_shatter_window.js';
 
-import { Arena } from '../core/arena.js';
-import * as node from '../core/node.js';
-import { Direction, drop_action, drop_placement, swaps } from '../core/placement.js';
-import * as lib from '../lib.js';
-import { Result, Ok, Err } from '../result.js';
-import { Stack, type StackJson } from '../stack.js';
+import { Arena } from '../../core/arena.js';
+import * as node from '../../core/tree/node.js';
+import { Direction, drop_action, drop_placement, swaps } from '../../core/tree/placement.js';
+import * as lib from '../../lib.js';
+import { Result, Ok, Err } from '../../result.js';
+import { Stack, type StackJson } from '../../stack.js';
 
 const { NodeKind } = node;
-import { Log } from '../log.js';
+import { Log } from '../../log.js';
 
 export type GnomeForestJson = {
     forest: ForestJson;

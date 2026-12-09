@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { Fork } from '../src/core/fork.js';
-import type { NodeLeaf } from '../src/core/node.js';
+import type { Fork } from '../src/core/tree/fork.js';
+import type { NodeLeaf } from '../src/core/tree/node.js';
 
-import { Forest } from '../src/core/forest.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';
-import { NodeKind } from '../src/core/node.js';
-import { Orientation } from '../src/core/orientation.js';
+import { Forest } from '../src/core/tree/forest.js';
+import { NodeKind } from '../src/core/tree/node.js';
+import { Orientation } from '../src/core/tree/orientation.js';
 import { AUTO, FakeTabBar, at, fork_of, forest_of, forest_with_one, lone, source } from './fake_tree.js';
 
 describe('Forest', () => {
