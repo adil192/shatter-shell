@@ -196,6 +196,26 @@ describe('Forest', () => {
         assert.deepEqual(forest.stack_updates, []);
     });
 
+    test('measuring again keeps each window in its first turn at its latest place, and queues tab bars each time', () => {
+        const { forest, tabs, top, win } = forest_with_one();
+        forest.attach_window(tabs, win(1), win(2), AUTO, false);
+        const right = top.right!.inner;
+        assert.ok(right.kind === NodeKind.LEAF);
+        right.tabbed = true;
+        const layout = forest.layout(source());
+
+        top.measure(layout, top.area);
+        top.set_ratio(600).measure(layout, top.area);
+
+        assert.deepEqual([...forest.requested.keys()], [1, 2]);
+        assert.deepEqual(forest.requested.get(1)?.rect, at(0, 0, 608, 500));
+        assert.deepEqual(forest.requested.get(2)?.rect, at(608, 0, 392, 500));
+        assert.deepEqual(
+            forest.stack_updates.map(([leaf]) => leaf),
+            [right, right],
+        );
+    });
+
     describe('stacks', () => {
         test('a window attached into a stack without a tab bar is warned about, and not attached', () => {
             const { forest, tabs, top, warnings, win } = forest_with_one();
