@@ -334,3 +334,81 @@ describe('Fork', () => {
         assert.equal(fork.orientation_changed, true);
     });
 });
+
+describe('Fork tabs', () => {
+    const ids = (leaf: NodeLeaf) => leaf.windows.map(each => each.id);
+
+    test('toggling a lone window gives its leaf tabs and a tab bar', () => {
+        const fork = two_windows();
+        const bar = new FakeTabBar();
+        assert.equal(
+            fork.unstack(1, true, () => bar),
+            true,
+        );
+        const leaf = fork.left;
+        assert.ok(leaf instanceof NodeLeaf);
+        assert.equal(leaf.bar, bar);
+    });
+
+    test('a lone window only gets tabs when toggled', () => {
+        const fork = two_windows();
+        assert.equal(
+            fork.unstack(2, false, () => new FakeTabBar()),
+            false,
+        );
+        assert.equal(fork.right instanceof NodeLeaf && fork.right.tabbed, false);
+    });
+
+    test('a stack of only that window loses its tabs and tab bar', () => {
+        const fork = two_windows();
+        const bar = new FakeTabBar();
+        fork.unstack(2, true, () => bar);
+
+        assert.equal(
+            fork.unstack(2, false, () => new FakeTabBar()),
+            true,
+        );
+        assert.equal(fork.right instanceof NodeLeaf && fork.right.tabbed, false);
+        assert.equal(bar.destroyed, true);
+    });
+
+    test('a stack of several windows keeps its tabs', () => {
+        const stacked = stack_of(window(1), window(3));
+        const fork = root(stacked, new NodeLeaf(window(2)));
+        assert.equal(
+            fork.unstack(1, true, () => new FakeTabBar()),
+            false,
+        );
+        assert.equal(stacked.tabbed, true);
+        assert.deepEqual(ids(stacked), [1, 3]);
+    });
+
+    test('a root fork keeps its only leaf when the leaf loses its tabs', () => {
+        const leaf = new NodeLeaf(window(1));
+        const fork = root(leaf, null);
+        fork.unstack(1, true, () => new FakeTabBar());
+
+        fork.unstack(1, true, () => new FakeTabBar());
+
+        assert.equal(fork.left, leaf);
+        assert.equal(fork.right, null);
+        assert.equal(fork.detached, false);
+    });
+
+    test('making a stack gives a window that is not stacked tabs, and leaves others alone', () => {
+        const fork = two_windows();
+        assert.equal(
+            fork.create_stack(1, () => new FakeTabBar()),
+            true,
+        );
+        assert.equal(
+            fork.create_stack(1, () => new FakeTabBar()),
+            false,
+        );
+        assert.equal(
+            fork.create_stack(9, () => new FakeTabBar()),
+            false,
+        );
+        assert.equal(fork.right instanceof NodeLeaf && fork.right.tabbed, false);
+    });
+});

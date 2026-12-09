@@ -2,7 +2,7 @@ import Mtk from 'gi://Mtk';
 
 import type { LayoutSizes } from '../layout_sizes.js';
 import type { ShatterWindow } from '../shatter_window.js';
-import type { Layout, Node, NodeJson, TabBars } from './node.js';
+import type { Layout, Node, NodeJson, TabBar, TabBars } from './node.js';
 import type { Tree } from './tree.js';
 
 import { rectToJson, rectFromJson, type MtkRectangleJson } from '../geom.js';
@@ -221,6 +221,34 @@ export class Fork {
             if (branch instanceof NodeLeaf && branch.has(window_id)) return branch;
         }
         return null;
+    }
+
+    /**
+     * Toggles the tabs of the leaf that holds `window`: a lone window gets tabs if `toggled`, and a stack of only
+     * that window loses them. Returns whether they changed.
+     */
+    unstack(window: WindowId, toggled: boolean, make_bar: (leaf: NodeLeaf) => TabBar): boolean {
+        const leaf = this.find_branch(window);
+        if (!leaf) return false;
+
+        if (!leaf.tabbed) {
+            if (!toggled) return false;
+            leaf.give_tabs(make_bar);
+        } else if (leaf.windows.length === 1) {
+            leaf.take_tabs();
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    /** Gives the leaf of a lone `window` tabs. Returns whether it got them. */
+    create_stack(window: WindowId, make_bar: (leaf: NodeLeaf) => TabBar): boolean {
+        const leaf = this.find_branch(window);
+        if (!leaf || leaf.tabbed) return false;
+
+        leaf.give_tabs(make_bar);
+        return true;
     }
 
     /** A fork is never a lone window */

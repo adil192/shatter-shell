@@ -341,19 +341,6 @@ export class Forest {
         return parent;
     }
 
-    reassign_to_parent(child: Fork.Fork, reassign: Node.Node) {
-        const p_fork = child.parent;
-        if (p_fork) {
-            if (p_fork.left === child) {
-                p_fork.left = reassign;
-            } else {
-                p_fork.right = reassign;
-            }
-
-            this.delete_fork(child);
-        }
-    }
-
     private reassign_children_to_parent(p_fork: Fork.Fork, c_fork: Fork.Fork) {
         if (c_fork.detached) {
             this.warn(`Fork(${c_fork.id}) does not exist`);
