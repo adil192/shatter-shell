@@ -6,7 +6,9 @@ import { Forest } from '../src/core/tree/forest.js';
 import { Fork } from '../src/core/tree/fork.js';
 import { Leaf } from '../src/core/tree/leaf.js';
 import { Orientation } from '../src/core/tree/orientation.js';
+import { Direction } from '../src/core/tree/placement.js';
 import { Placements } from '../src/core/tree/placements.js';
+import * as rearrange from '../src/core/tree/rearrange.js';
 import { AUTO, FakeTabBar, at, fork_of, forest_of, forest_with_one, lone, source } from './fake_tree.js';
 
 describe('Forest', () => {
@@ -247,7 +249,7 @@ describe('Forest', () => {
             };
         }
 
-        test('agree with walking the trees, through random attaches, detaches, tabs and swaps', () => {
+        test('agree with walking the trees, through random attaches, detaches, tabs, tab moves and swaps', () => {
             for (let seed = 1; seed <= 40; seed++) {
                 const next = random(seed);
                 const pick = <T>(items: Array<T>): T | undefined => items[Math.floor(next() * items.length)];
@@ -261,7 +263,7 @@ describe('Forest', () => {
                     const win = pick(tiled);
                     const fork = win === undefined ? null : scan_fork_of(forest, win.id);
 
-                    switch (Math.floor(next() * 9)) {
+                    switch (Math.floor(next() * 10)) {
                         case 0:
                         case 1: {
                             const add = pick(untiled);
@@ -319,10 +321,20 @@ describe('Forest', () => {
                         case 8:
                             if (fork) fork.measure(layout, fork.area);
                             break;
+                        case 9: {
+                            const side = fork && win !== undefined ? fork.find_branch(win.id) : null;
+                            if (!side || !side.tabbed || side.windows.length < 2) break;
+                            const direction = pick([Direction.Left, Direction.Up, Direction.Right, Direction.Down])!;
+                            const is_left = side === fork!.left;
+                            rearrange.move_in_stack(forest, fork!, side, is_left, win!, direction, next() < 0.2);
+                            break;
+                        }
                     }
 
                     for (const window of all) {
                         assert.equal(fork_of(window), scan_fork_of(forest, window.id), `seed ${seed}, step ${step}`);
+                        const leaves = [...forest.forks].filter(f => f.find_branch(window.id) !== null);
+                        assert.ok(leaves.length <= 1, `seed ${seed}, step ${step}: window ${window.id} in two leaves`);
                     }
                     for (const each of forest.forks) {
                         assert.equal(each.parent, scan_parent_of(forest, each), `seed ${seed}, step ${step}`);
