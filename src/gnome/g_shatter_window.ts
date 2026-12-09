@@ -48,7 +48,7 @@ export type GShatterWindowJson = {
     grab: boolean;
     activate_after_move: boolean;
     ignore_detach: boolean;
-    /** The saved id of the fork it was minimized from */
+    /** The saved id of the fork it was minimized from, and its side or its stack's slot */
     was_attached_to: [number, number | boolean] | undefined;
     smart_gapped: boolean;
     floating: boolean;
@@ -80,7 +80,7 @@ export class GShatterWindow implements ShatterWindow {
     blocked: boolean = false;
     activate_after_move: boolean = false;
     ignore_detach: boolean = false;
-    was_attached_to?: [Fork, boolean | number];
+    was_attached_to?: [Fork, boolean | Leaf];
     destroying: boolean = false;
 
     // True if this window is currently smart-gapped
@@ -96,8 +96,8 @@ export class GShatterWindow implements ShatterWindow {
 
     private border_size = 0;
 
-    get stack(): number | null {
-        return this.leaf?.idx ?? null;
+    get stack(): Leaf | null {
+        return this.leaf?.tabbed ? this.leaf : null;
     }
 
     /** Throws unless `window` is a GShatterWindow */
@@ -145,13 +145,20 @@ export class GShatterWindow implements ShatterWindow {
             grab: this.grab,
             activate_after_move: this.activate_after_move,
             ignore_detach: this.ignore_detach,
-            was_attached_to: this.was_attached_to && [this.was_attached_to[0].id, this.was_attached_to[1]],
+            was_attached_to: this.saved_attachment(),
             smart_gapped: this.smart_gapped,
             floating: this.floating,
             force_tile: this.force_tile,
             blocked: this.blocked,
             prev_rect: this.prev_rect ? geom.rectToJson(this.prev_rect) : undefined,
         };
+    }
+
+    private saved_attachment(): [number, number | boolean] | undefined {
+        if (!this.was_attached_to) return undefined;
+        const [fork, at] = this.was_attached_to;
+        if (typeof at === 'boolean') return [fork.id, at];
+        return at.idx === null ? undefined : [fork.id, at.idx];
     }
 
     static fromJson(ext: Ext, json: GShatterWindowJson, meta: Meta.Window): GShatterWindow {
@@ -599,7 +606,7 @@ export class GShatterWindow implements ShatterWindow {
         }
 
         // Expand to enclose tab bar
-        const stack = this.stack !== null ? this.ext.gnome_forest?.forest.stacks.get(this.stack) : null;
+        const stack = this.stack !== null ? this.ext.gnome_forest?.forest.view_of(this.stack) : null;
         const expand_for_tabs = !inset && !this.grab;
         if (stack && expand_for_tabs) {
             border_rect.y -= stack.tab_height;
