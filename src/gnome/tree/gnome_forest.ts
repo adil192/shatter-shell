@@ -7,6 +7,7 @@ import type { Ext } from '../../extension.js';
 import type { GShatterWindow } from '../g_shatter_window.js';
 
 import * as node from '../../core/tree/node.js';
+import * as gaps from '../../core/tree/smart_gaps.js';
 import * as lib from '../../lib.js';
 import { Result, Ok, Err } from '../../result.js';
 import { StackTabBar } from '../../stack_tab_bar.js';
@@ -93,25 +94,19 @@ export class GnomeForest {
     }
 
     update_tree(fork: Fork, monitor: MonitorID, smart_gaps: boolean) {
-        const work_area = this.ext.monitor_work_area(monitor);
-
-        fork.smart_gapped = smart_gaps && fork.right === null;
-
-        const rect = fork.smart_gapped ? work_area : this.ext.sizes.outer_area(work_area);
+        gaps.refit(fork, smart_gaps, this.ext.sizes, this.ext.monitor_work_area(monitor));
 
         const left = fork.left.is_leaf() && !fork.left.inner.tabbed ? fork.left.inner.active : null;
         const window = left && this.ext.windows.get(left.id);
         if (window) window.smart_gapped = fork.smart_gapped;
 
-        fork.area = fork.set_area(rect.copy());
-        fork.length_left = Math.round(fork.prev_ratio * fork.length());
         this.tile(fork, fork.area);
     }
 
     /** Attaches `win` to an optionally-given monitor */
     attach_to_monitor(win: GShatterWindow, workspace_id: MonitorWorkspaceID, smart_gaps: boolean) {
         const work_area = this.ext.monitor_work_area(workspace_id[0]);
-        const rect = smart_gaps ? work_area : this.ext.sizes.outer_area(work_area);
+        const rect = gaps.area(smart_gaps, this.ext.sizes, work_area);
 
         const on_primary = global.display.get_primary_monitor() === workspace_id[0];
         const fork = this.forest.add_tree(win, rect.copy(), workspace_id, on_primary).root;
@@ -134,10 +129,7 @@ export class GnomeForest {
         if (attached) {
             this.ext.remember_place(attacher.id);
             const fork = attached;
-            if (fork.is_root && fork.smart_gapped && fork.right) {
-                fork.smart_gapped = false;
-                fork.set_area(this.ext.sizes.outer_area(this.ext.monitor_work_area(fork.monitor)));
-            }
+            gaps.after_join(fork, this.ext.sizes, this.ext.monitor_work_area(fork.monitor));
 
             this.tile(fork, fork.area.copy());
             return true;
@@ -215,11 +207,7 @@ export class GnomeForest {
 
             if (reflow_fork) {
                 const fork = reflow_fork;
-                if (fork.is_root && this.ext.settings.get_smart_gaps() && fork.right === null) {
-                    const rect = this.ext.monitor_work_area(fork.monitor);
-                    fork.set_area(rect);
-                    fork.smart_gapped = true;
-                }
+                gaps.after_leave(fork, this.ext.settings.get_smart_gaps(), this.ext.monitor_work_area(fork.monitor));
 
                 this.tile(fork, fork.area);
             }
