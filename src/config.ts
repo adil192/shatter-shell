@@ -1,61 +1,11 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import { DEFAULT_FLOAT_RULES, type FloatRule } from './default_float_rules.js';
 import { Result, Ok, Err } from './result.js';
 
 const CONF_DIR = GLib.get_user_config_dir() + '/shatter-shell';
 const CONF_FILE = CONF_DIR + '/config.json';
-
-interface FloatRule {
-    class?: string;
-    title?: string;
-    disabled?: boolean;
-}
-
-export const DEFAULT_FLOAT_RULES: Array<FloatRule> = [
-    { class: 'Authy Desktop' },
-    { class: 'com.github.amezin.ddterm' },
-    { class: 'com.github.donadigo.eddy' },
-    { class: 'Conky' },
-    { title: 'Discord Updater' },
-    { class: 'Enpass', title: 'Enpass Assistant' },
-    { class: 'Gjs', title: 'Settings' },
-    { class: 'Gnome-initial-setup' },
-    { class: 'Gnome-terminal', title: 'Preferences – General' },
-    { class: 'Guake' },
-    { class: 'Io.elementary.sideload' },
-    { title: 'JavaEmbeddedFrame' },
-    { class: 'KotatogramDesktop', title: 'Media viewer' },
-    { class: 'Mozilla VPN' },
-    { class: 'update-manager', title: 'Software Updater' },
-    { class: 'Solaar' },
-    { class: 'steam', title: '^((?!Steam).)*$' },
-    { class: 'steam', title: '^.*(Guard|Login|Sign in).*' },
-    { class: 'steam', title: 'Sign in to Steam' },
-    { class: 'TelegramDesktop', title: 'Media viewer' },
-    { class: 'Zotero', title: 'Quick Format Citation' },
-    { class: 'firefox', title: '^(?!.*Mozilla Firefox).*$' },
-    { class: 'org.mozilla.firefox', title: 'Picture-in-Picture' },
-    { class: 'org.mozilla.firefox', title: 'About Mozilla Firefox' },
-    { class: 'gnome-screenshot' },
-    { class: 'ibus-.*' },
-    { class: 'jetbrains-toolbox' },
-    { class: 'jetbrains-webstorm', title: 'Customize WebStorm' },
-    { class: 'jetbrains-webstorm', title: 'License Activation' },
-    { class: 'jetbrains-webstorm', title: 'Welcome to WebStorm' },
-    { class: 'krunner' },
-    { class: 'pritunl' },
-    { class: 're.sonny.Junction' },
-    { class: 'system76-driver' },
-    { class: 'tilda' },
-    { class: 'zoom' },
-    { class: '^.*action=join.*$' },
-    { class: 'gjs' },
-    { class: 'git-credential-manager' },
-    { class: 'xwaylandvideobridge' },
-    { class: 'net.sapples.LiveCaptions' },
-    { class: 'io.github.bugaevc.wl-clipboard' },
-] as const;
 
 export class Config {
     /** List of windows that should float, regardless of their WM hints */
