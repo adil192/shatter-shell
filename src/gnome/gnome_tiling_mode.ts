@@ -13,6 +13,7 @@ import { Fork } from '../core/tree/fork.js';
 import * as Node from '../core/tree/node.js';
 import { Orientation } from '../core/tree/orientation.js';
 import { Direction } from '../core/tree/placement.js';
+import * as gaps from '../core/tree/smart_gaps.js';
 import * as exec from '../executor.js';
 import * as Lib from '../lib.js';
 import { Log } from '../log.js';
@@ -239,10 +240,7 @@ export class GnomeTilingMode {
     ) {
         let new_fork: Fork | null = null;
 
-        if (fork.is_root && fork.smart_gapped) {
-            fork.smart_gapped = false;
-            fork.set_area(this.ext.sizes.outer_area(this.ext.monitor_work_area(fork.monitor)));
-        }
+        gaps.before_split(fork, this.ext.sizes, this.ext.monitor_work_area(fork.monitor));
 
         let orientation: Orientation, reverse: boolean;
 
@@ -315,10 +313,7 @@ export class GnomeTilingMode {
 
         let new_fork: Fork | null = null;
 
-        if (fork.is_root && fork.smart_gapped) {
-            fork.smart_gapped = false;
-            fork.set_area(this.ext.sizes.outer_area(this.ext.monitor_work_area(fork.monitor)));
-        }
+        gaps.before_split(fork, this.ext.sizes, this.ext.monitor_work_area(fork.monitor));
 
         const focused_id = focused.id;
 
