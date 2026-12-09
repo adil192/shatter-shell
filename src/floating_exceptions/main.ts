@@ -8,6 +8,7 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
 import * as Config from '../config.js';
+import { DEFAULT_FLOAT_RULES } from '../default_float_rules.js';
 import { get_current_path } from '../paths.js';
 
 const GETTEXT_DOMAIN = 'shatter-shell@adilhanney.com';
@@ -185,7 +186,7 @@ class App {
             content: this.nav,
         });
 
-        for (const value of Config.DEFAULT_FLOAT_RULES.values()) {
+        for (const value of DEFAULT_FLOAT_RULES.values()) {
             const wmtitle = value.title;
             const wmclass = value.class;
 
