@@ -170,6 +170,12 @@ describe('Forest', () => {
             assert.deepEqual(bar.activated, [2]);
         });
 
+        test('its tab stays hidden if it lacks the focus', () => {
+            const { forest, tabs, bar, win } = stacked();
+            forest.attach_window(tabs, win(1), win(2), AUTO, true);
+            assert.deepEqual(bar.activated, []);
+        });
+
         test('a window leaves a stack of several, which keeps its place', () => {
             const { forest, tabs, top, leaf, win } = stacked();
             forest.attach_window(tabs, win(1), win(2), AUTO, true);
