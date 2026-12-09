@@ -22,8 +22,11 @@ String.prototype.format = imports.format.format;
 
 const WM_CLASS_ID = 'org.gnome.shell.extensions.shatter-shell.shortcuts';
 
-// oxfmt-ignore
-const AppWindow = GObject.registerClass(class AppWindow extends Adw.ApplicationWindow {
+class AppWindow extends Adw.ApplicationWindow {
+    static {
+        GObject.registerClass(this);
+    }
+
     constructor(application: Adw.Application, need_overrides_setup: boolean) {
         super({
             application,
@@ -73,15 +76,25 @@ const AppWindow = GObject.registerClass(class AppWindow extends Adw.ApplicationW
         }
 
         const manipulateWindowPage = new ManipulateWindowPage();
-        stack.add_titled_with_icon(manipulateWindowPage, 'manipulate_windows', _('Manipulate windows'), 'window-symbolic');
+        stack.add_titled_with_icon(
+            manipulateWindowPage,
+            'manipulate_windows',
+            _('Manipulate windows'),
+            'window-symbolic',
+        );
 
         const adjustmentModePage = new AdjustmentModePage();
         stack.add_titled_with_icon(adjustmentModePage, 'adjustment_mode', _('Adjustment mode'), 'typing-symbolic');
 
         const workspacesAndDisplaysPage = new WorkspacesAndDisplaysPage();
-        stack.add_titled_with_icon(workspacesAndDisplaysPage, 'workspaces_and_displays', _('Workspaces and displays'), 'video-joined-displays-symbolic');
+        stack.add_titled_with_icon(
+            workspacesAndDisplaysPage,
+            'workspaces_and_displays',
+            _('Workspaces and displays'),
+            'video-joined-displays-symbolic',
+        );
     }
-});
+}
 
 function main(argv: string[]) {
     const application = new Adw.Application({

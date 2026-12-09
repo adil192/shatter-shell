@@ -4,8 +4,11 @@ import Gtk from 'gi://Gtk?version=4.0';
 
 import { LabelledShortcutLabel } from './shortcut_label.js';
 
-// oxfmt-ignore
-export const WorkspacesAndDisplaysPage = GObject.registerClass(class WorkspacesAndDisplaysPage extends Gtk.Box {
+export class WorkspacesAndDisplaysPage extends Gtk.Box {
+    static {
+        GObject.registerClass(this);
+    }
+
     constructor() {
         super({
             orientation: Gtk.Orientation.VERTICAL,
@@ -13,18 +16,15 @@ export const WorkspacesAndDisplaysPage = GObject.registerClass(class WorkspacesA
             valign: Gtk.Align.CENTER,
         });
 
-        const add_shortcut = (...args: unknown[]) => this.append(new LabelledShortcutLabel(...args));
+        const add_shortcut = (keys: string[], title: string, subtitle?: string) =>
+            this.append(new LabelledShortcutLabel(keys, title, subtitle));
 
         add_shortcut(
             [_('Ctrl'), _('Alt'), '←→'],
             _('Navigate between workspaces'),
             _('Switch to the previous/next workspace'),
         );
-        add_shortcut(
-            [_('Super'), _('Home/End')],
-            _('First/last workspace'),
-            _('Switch to first/last workspace'),
-        );
+        add_shortcut([_('Super'), _('Home/End')], _('First/last workspace'), _('Switch to first/last workspace'));
         add_shortcut(
             [_('Ctrl'), _('Shift'), _('Alt'), '←→'],
             _('Move window between workspaces'),
@@ -35,10 +35,6 @@ export const WorkspacesAndDisplaysPage = GObject.registerClass(class WorkspacesA
             _('Move window between displays'),
             _('Move active window to another monitor'),
         );
-        add_shortcut(
-            [_('Super'), _('Esc')],
-            _('Lock the screen'),
-            _('(Or use Super L)'),
-        );
+        add_shortcut([_('Super'), _('Esc')], _('Lock the screen'), _('(Or use Super L)'));
     }
-});
+}

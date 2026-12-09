@@ -59,8 +59,11 @@ function new_system_exceptions_button(): Adw.ActionRow {
     return row;
 }
 
-// oxfmt-ignore
-const MainPage = GObject.registerClass(class MainPage extends Adw.NavigationPage {
+class MainPage extends Adw.NavigationPage {
+    static {
+        GObject.registerClass(this);
+    }
+
     private readonly preferencesGroup;
     private readonly callback;
 
@@ -120,10 +123,13 @@ const MainPage = GObject.registerClass(class MainPage extends Adw.NavigationPage
         });
         row.add_suffix(button);
     }
-});
+}
 
-// oxfmt-ignore
-const ExceptionsPage = GObject.registerClass(class ExceptionsPage extends Adw.NavigationPage {
+class ExceptionsPage extends Adw.NavigationPage {
+    static {
+        GObject.registerClass(this);
+    }
+
     private readonly preferencesGroup;
     private readonly callback;
 
@@ -158,7 +164,7 @@ const ExceptionsPage = GObject.registerClass(class ExceptionsPage extends Adw.Na
         });
         this.preferencesGroup.add(row);
     }
-});
+}
 
 class App {
     readonly nav;

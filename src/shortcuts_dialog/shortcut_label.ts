@@ -5,8 +5,11 @@ import Gtk from 'gi://Gtk?version=4.0';
 const escape = (text: string) => GLib.markup_escape_text(text, -1);
 
 /** A shortcut with a title and subtitle. */
-// oxfmt-ignore
-export const LabelledShortcutLabel = GObject.registerClass(class LabelledShortcutLabel extends Gtk.Box {
+export class LabelledShortcutLabel extends Gtk.Box {
+    static {
+        GObject.registerClass(this);
+    }
+
     constructor(keys: string[], title: string, subtitle?: string) {
         super({
             spacing: 16,
@@ -31,29 +34,36 @@ export const LabelledShortcutLabel = GObject.registerClass(class LabelledShortcu
         });
         this.append(details);
 
-        details.append(new Gtk.Label({
-            label: `<span size="larger">${escape(title)}</span>`,
-            use_markup: true,
-            halign: Gtk.Align.START,
-            justify: Gtk.Justification.LEFT,
-        }));
-        if (subtitle != undefined) {
-            details.append(new Gtk.Label({
-                label: subtitle,
+        details.append(
+            new Gtk.Label({
+                label: `<span size="larger">${escape(title)}</span>`,
+                use_markup: true,
                 halign: Gtk.Align.START,
                 justify: Gtk.Justification.LEFT,
-                wrap: true,
-            }));
+            }),
+        );
+        if (subtitle != undefined) {
+            details.append(
+                new Gtk.Label({
+                    label: subtitle,
+                    halign: Gtk.Align.START,
+                    justify: Gtk.Justification.LEFT,
+                    wrap: true,
+                }),
+            );
         }
     }
-});
+}
 
 /**
  * A row of keycaps representing a keyboard shortcut.
  * Styling is inherited from {@link Adw.ShortcutLabel}
  */
-// oxfmt-ignore
-const ShortcutLabel = GObject.registerClass(class ShortcutLabel extends Gtk.Box {
+class ShortcutLabel extends Gtk.Box {
+    static {
+        GObject.registerClass(this);
+    }
+
     constructor(keys: string[]) {
         super({
             css_name: 'shortcut-label',
@@ -66,4 +76,4 @@ const ShortcutLabel = GObject.registerClass(class ShortcutLabel extends Gtk.Box 
             this.append(keycap);
         }
     }
-});
+}
