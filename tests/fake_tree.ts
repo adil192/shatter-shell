@@ -2,7 +2,7 @@ import Mtk from 'gi://Mtk';
 
 import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { Fork } from '../src/core/tree/fork.js';
-import type { NodeLeaf, TabBar, TabBars } from '../src/core/tree/node.js';
+import type { Leaf, TabBar, TabBars } from '../src/core/tree/leaf.js';
 import type { LayoutSource } from '../src/core/tree/placements.js';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
@@ -29,7 +29,7 @@ export function windows(): Map<number, ShatterWindow> {
 
 export function forest_of(focused: number | null = null) {
     const workspaces: Array<object> = [{ name: 'A' }, { name: 'B' }];
-    const updated: Array<NodeLeaf> = [];
+    const updated: Array<Leaf> = [];
     const warnings: Array<string> = [];
     const tabs: TabBars = { update_stack: leaf => updated.push(leaf) };
     const forest = new Forest(

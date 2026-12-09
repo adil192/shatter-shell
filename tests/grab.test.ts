@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import type { ShatterWindow } from '../src/core/shatter_window.js';
-import type { NodeLeaf } from '../src/core/tree/node.js';
+import type { Leaf } from '../src/core/tree/leaf.js';
 
 import { DropAction, Grab, GrabKind, type Target } from '../src/core/grab.js';
 import { Movement } from '../src/core/movement.js';
 
 class FakeWindow implements ShatterWindow {
     readonly id = 0;
-    leaf: NodeLeaf | null = null;
+    leaf: Leaf | null = null;
     constructor(public rect: Mtk.Rectangle) {}
     minimum_size(): [number, number] {
         return [0, 0];

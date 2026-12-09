@@ -1,6 +1,6 @@
 import type Mtk from 'gi://Mtk';
 
-import type { NodeLeaf } from './tree/node.js';
+import type { Leaf } from './tree/leaf.js';
 
 /**
  * An interface for a window.
@@ -8,7 +8,7 @@ import type { NodeLeaf } from './tree/node.js';
 export interface ShatterWindow {
     readonly id: WindowId;
 
-    leaf: NodeLeaf | null;
+    leaf: Leaf | null;
 
     minimum_size(): [number, number];
 

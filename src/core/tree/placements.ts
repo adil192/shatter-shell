@@ -1,7 +1,8 @@
 import type Mtk from 'gi://Mtk';
 
 import type { Fork } from './fork.js';
-import type { Layout, NodeLeaf } from './node.js';
+import type { Leaf } from './leaf.js';
+import type { Layout } from './node.js';
 
 /** What measuring reads from outside the tree. */
 export type LayoutSource = Omit<Layout, 'place' | 'restack'>;
@@ -12,7 +13,7 @@ export class Placements implements Layout {
     readonly windows = new Map<WindowId, Mtk.Rectangle>();
 
     /** The leaves whose tab bars need placing, once per measure. */
-    readonly leaves: Array<NodeLeaf> = [];
+    readonly leaves: Array<Leaf> = [];
 
     constructor(private readonly source: LayoutSource) {}
 
@@ -36,7 +37,7 @@ export class Placements implements Layout {
         this.windows.set(window, rect);
     }
 
-    restack(leaf: NodeLeaf) {
+    restack(leaf: Leaf) {
         this.leaves.push(leaf);
     }
 }

@@ -2,10 +2,11 @@ import Mtk from 'gi://Mtk';
 
 import type { LayoutSizes } from '../layout_sizes.js';
 import type { ShatterWindow } from '../shatter_window.js';
+import type * as Node from './node.js';
 
 import { workspaceID } from '../ids.js';
 import * as Fork from './fork.js';
-import * as Node from './node.js';
+import { Leaf, type TabBars } from './leaf.js';
 import { Orientation } from './orientation.js';
 import { place, place_by_keyboard } from './placement.js';
 import { Tree, type WorkspaceList } from './tree.js';
@@ -75,14 +76,14 @@ export class Forest {
         json: ForestJson,
         window_of: (id: WindowId) => ShatterWindow | null,
         revived: Map<number, Fork.Fork>,
-    ): Node.NodeLeaf[] {
-        const tabbed: Node.NodeLeaf[] = [];
+    ): Leaf[] {
+        const tabbed: Leaf[] = [];
 
         // Windows closed while the extension was off are left out, and a fork that
         // loses a branch to them gives way to its other branch
         const revive = (json: Node.NodeJson, tree: Tree): Node.Node | null => {
             if (json.kind === 'fork') return revive_fork(json, tree, false);
-            const leaf = Node.NodeLeaf.fromJson(json, window_of);
+            const leaf = Leaf.fromJson(json, window_of);
             if (leaf && json.tabbed) tabbed.push(leaf);
             return leaf;
         };
@@ -129,7 +130,7 @@ export class Forest {
     }
 
     attach_fork(fork: Fork.Fork, window: ShatterWindow, is_left: boolean) {
-        const node = new Node.NodeLeaf(window);
+        const node = new Leaf(window);
 
         if (is_left) {
             if (fork.right) {
@@ -149,8 +150,8 @@ export class Forest {
     }
 
     attach_stack(
-        tabs: Node.TabBars | null,
-        stack: Node.NodeLeaf,
+        tabs: TabBars | null,
+        stack: Leaf,
         fork: Fork.Fork,
         window: ShatterWindow,
         stack_from_left: boolean,
@@ -163,7 +164,7 @@ export class Forest {
 
     /** Attaches a `new` window to the fork which `onto` is attached to. */
     attach_window(
-        tabs: Node.TabBars | null,
+        tabs: TabBars | null,
         onto: ShatterWindow,
         new_window: ShatterWindow,
         place_by: MoveBy,
@@ -178,7 +179,7 @@ export class Forest {
 
         if (side.tabbed) return this.attach_stack(tabs, side, fork, new_window, stack_from_left);
 
-        const leaf = new Node.NodeLeaf(new_window);
+        const leaf = new Leaf(new_window);
         if (on_left && !fork.right) {
             fork.right = leaf;
             fork.set_ratio(fork.length() / 2);
@@ -226,7 +227,7 @@ export class Forest {
     add_tree(window: ShatterWindow, area: Mtk.Rectangle, id: MonitorWorkspaceID, on_primary: boolean): Tree {
         const workspace = this.workspaces.at(id[1]) ?? this.workspaces.active();
         const tree = new Tree(id[0], workspace, on_primary, this.workspaces, tree =>
-            this.create_fork(new Node.NodeLeaf(window), null, area, tree),
+            this.create_fork(new Leaf(window), null, area, tree),
         );
         this._trees.add(tree);
 
@@ -242,7 +243,7 @@ export class Forest {
     }
 
     /** Detaches a window from its fork, re-arranging the fork's tree as necessary */
-    detach(tabs: Node.TabBars | null, fork: Fork.Fork, window: WindowId): Fork.Fork | null {
+    detach(tabs: TabBars | null, fork: Fork.Fork, window: WindowId): Fork.Fork | null {
         if (fork.detached) return null;
 
         // The fork which has been modified, and requires rebalancing
@@ -267,7 +268,7 @@ export class Forest {
                     if (!reflow_fork) return null;
                 } else if (fork.right) {
                     reflow_fork = fork;
-                    if (fork.right instanceof Node.NodeLeaf) {
+                    if (fork.right instanceof Leaf) {
                         fork.left = fork.right;
                         fork.right = null;
                     } else {
@@ -282,7 +283,7 @@ export class Forest {
             } else {
                 reflow_fork = fork;
 
-                if (fork.left instanceof Node.NodeLeaf) {
+                if (fork.left instanceof Leaf) {
                     fork.right = null;
                 } else {
                     this.reassign_children_to_parent(fork, fork.left);

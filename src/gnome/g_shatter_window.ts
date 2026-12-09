@@ -7,7 +7,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Fork } from '../core/tree/fork.js';
-import type { NodeLeaf } from '../core/tree/node.js';
+import type { Leaf } from '../core/tree/leaf.js';
 import type { Ext } from '../extension.js';
 
 import { FocusPosition } from '../core/focus_position.js';
@@ -73,7 +73,7 @@ export class GShatterWindow implements ShatterWindow {
     tilable_signals: Array<SignalID> = [];
     meta: Meta.Window;
     ext: Ext;
-    leaf: NodeLeaf | null = null;
+    leaf: Leaf | null = null;
     grab: boolean = false;
 
     floating: boolean = false;
@@ -83,7 +83,7 @@ export class GShatterWindow implements ShatterWindow {
     blocked: boolean = false;
     activate_after_move: boolean = false;
     ignore_detach: boolean = false;
-    was_attached_to?: [Fork, boolean | NodeLeaf];
+    was_attached_to?: [Fork, boolean | Leaf];
     destroying: boolean = false;
 
     // True if this window is currently smart-gapped
@@ -99,7 +99,7 @@ export class GShatterWindow implements ShatterWindow {
 
     private border_size = 0;
 
-    get stack(): NodeLeaf | null {
+    get stack(): Leaf | null {
         return this.leaf?.tabbed ? this.leaf : null;
     }
 
