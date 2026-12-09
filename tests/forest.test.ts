@@ -119,6 +119,17 @@ describe('Forest', () => {
         assert.deepEqual([...forest.trees], []);
     });
 
+    test('iter goes through both sides of a fork before the forks below it', () => {
+        const { forest, top, win } = forest_with_one();
+        forest.attach_window(win(1), win(2), AUTO, false);
+        forest.attach_window(win(2), win(3), AUTO, false);
+        forest.attach_window(win(1), win(4), AUTO, false);
+        const name = (n: ReturnType<typeof forest.iter> extends Iterable<infer N> ? N : never) =>
+            n.is_leaf() ? String(n.inner.windows[0]?.id) : 'fork';
+
+        assert.deepEqual([...forest.iter(top)].map(name), ['fork', 'fork', '2', '3', '1', '4']);
+    });
+
     describe('stacks', () => {
         function stacked(focused: number | null = null) {
             const made = forest_with_one(focused);
