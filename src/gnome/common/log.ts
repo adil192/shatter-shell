@@ -1,6 +1,6 @@
 import Gio from 'gi://Gio';
 
-import { LogLevel } from './log_level.js';
+import { LogLevel } from '../../core/common/log_level.js';
 
 /**
  * A wrapper around {@link console.log} and similar methods.

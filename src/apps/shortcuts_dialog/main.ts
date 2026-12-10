@@ -6,7 +6,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
-import { get_current_path } from '../paths.js';
+import { get_current_path } from '../../paths.js';
 import { AdjustmentModePage } from './adjustment_mode_page.js';
 import { ManipulateWindowPage } from './manipulate_window_page.js';
 import { WelcomePage } from './welcome_page.js';

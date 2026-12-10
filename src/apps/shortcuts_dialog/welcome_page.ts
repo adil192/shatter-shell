@@ -4,7 +4,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
-import { extSettings } from '../settings.js';
+import { extSettings } from '../../gnome/settings/settings.js';
 
 const escape = (text: string) => GLib.markup_escape_text(text, -1);
 

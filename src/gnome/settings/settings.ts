@@ -1,8 +1,8 @@
 import GDesktopEnums from 'gi://GDesktopEnums';
 import Gio from 'gi://Gio';
 
-import { type LogLevel } from './log_level.js';
-import { get_current_path } from './paths.js';
+import { type LogLevel } from '../../core/common/log_level.js';
+import { get_current_path } from '../../paths.js';
 
 function gio_settings_from_schema(schema: string): Gio.Settings {
     const GioSSS = Gio.SettingsSchemaSource;
