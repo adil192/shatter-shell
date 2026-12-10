@@ -1,4 +1,5 @@
 import Atk from 'gi://Atk';
+import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
@@ -11,6 +12,9 @@ import type { Ext } from '../../ext.js';
 
 import { GShatterWindow } from '../windows/g_shatter_window.js';
 import { TAB_HEIGHT_UNSCALED, TAB_SEPARATION_UNSCALED, TabActive, TabButton } from './tab_button.js';
+
+/** How far, in pixels, a pressed tab must move along the bar before it's dragged rather than clicked */
+const TAB_DRAG_THRESHOLD = 8;
 
 interface Tab {
     id: WindowID;
@@ -131,6 +135,7 @@ export class GnomeTabBar implements TabBar {
         this.tabs.push(tab);
         this.update_focus();
         this.watch_signals(tab, window);
+        this.bind_drag(tab, button);
         this.widgets.tabs.add_child(button);
 
         if (active) {
@@ -467,6 +472,71 @@ export class GnomeTabBar implements TabBar {
         this.widgets.tabs.y = this.stack_rect.y;
         this.widgets.tabs.height = this.tab_height - this.tab_separation;
         this.widgets.tabs.width = rect.width;
+    }
+
+    /** Lets a tab be dragged along the bar, to another place in the stack */
+    private bind_drag(tab: Tab, button: St.Widget) {
+        let start_x: number | null = null;
+        let dragging = false;
+        // Keeps the pointer's events coming to the tab while it's held, wherever the pointer goes
+        let grab: Clutter.Grab | null = null;
+
+        const end = () => {
+            grab?.dismiss();
+            grab = null;
+            start_x = null;
+            dragging = false;
+        };
+
+        button.connect('destroy', end);
+
+        const { BUTTON_PRESS, MOTION, BUTTON_RELEASE } = Clutter.EventType;
+
+        button.connect('captured-event', (_actor: Clutter.Actor, event: Clutter.Event) => {
+            const type = event.type();
+
+            if (type === BUTTON_PRESS) {
+                if (event.get_button() === Clutter.BUTTON_PRIMARY && grab === null) {
+                    start_x = event.get_coords()[0];
+                    grab = global.stage.grab(button);
+                }
+            } else if (
+                type === MOTION
+                && start_x !== null
+                && (event.get_state() & Clutter.ModifierType.BUTTON1_MASK) === 0
+            ) {
+                // The release went elsewhere, such as to another grab
+                end();
+            } else if (type === MOTION && start_x !== null && this.widgets) {
+                const [x] = event.get_coords();
+                if (dragging || Math.abs(x - start_x) >= TAB_DRAG_THRESHOLD) {
+                    dragging = true;
+
+                    // The tabs are all as wide, so the pointer's share of the bar's width is the place
+                    const bar = this.widgets.tabs;
+                    const [bar_x] = bar.get_transformed_position();
+                    const [bar_width] = bar.get_transformed_size();
+                    const count = bar.get_n_children();
+                    const place = Math.max(0, Math.min(count - 1, Math.floor(((x - bar_x) / bar_width) * count)));
+                    if (bar.get_child_at_index(place) !== button) bar.set_child_at_index(button, place);
+                }
+            } else if (type === BUTTON_RELEASE && event.get_button() === Clutter.BUTTON_PRIMARY) {
+                if (dragging && this.widgets) this.drop_tab(tab, this.widgets.tabs.get_children().indexOf(button));
+                end();
+            }
+
+            return Clutter.EVENT_PROPAGATE;
+        });
+    }
+
+    /** Moves a dragged tab to the place its button was dropped at, where the bar already shows it */
+    private drop_tab(tab: Tab, place: number) {
+        const from = this.tabs.indexOf(tab);
+        if (from < 0 || place < 0) return;
+
+        this.tabs.splice(from, 1);
+        this.tabs.splice(place, 0, tab);
+        this.node.move_to(tab.id, place);
     }
 
     private watch_signals(tab: Tab, window: GShatterWindow) {
