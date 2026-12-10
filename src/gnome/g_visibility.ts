@@ -18,9 +18,22 @@ export class GVisibility {
         return this.meta.get_compositor_private<Meta.WindowActor | null>();
     }
 
+    /** Mutter shows the window itself once its workspace is active or it's unminimized. */
+    can_show(): boolean {
+        if (this.meta.minimized) return false;
+        return this.meta.located_on_workspace(global.workspace_manager.get_active_workspace());
+    }
+
     fade_in() {
         const actor = this.get_actor();
         if (!actor) return;
+
+        if (!this.can_show()) {
+            // Mutter would show it with its workspace, but a pending fade-out would hide it again
+            this.restore_opacity();
+            return;
+        }
+
         this.next_fade();
 
         if (actor.visible && actor.opacity >= 255) {
@@ -66,7 +79,7 @@ export class GVisibility {
         this.next_fade();
         actor.remove_all_transitions();
         actor.opacity = 255;
-        actor.show();
+        if (this.can_show()) actor.show();
     }
 
     hide_now() {
@@ -81,7 +94,11 @@ export class GVisibility {
 
     restore_opacity() {
         const actor = this.get_actor();
-        if (actor) actor.opacity = 255;
+        if (!actor) return;
+
+        this.next_fade();
+        actor.remove_transition('opacity');
+        actor.opacity = 255;
     }
 
     stop_transitions() {
