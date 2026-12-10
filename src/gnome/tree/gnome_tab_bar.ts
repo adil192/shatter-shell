@@ -1,22 +1,19 @@
-import type { Leaf } from '../../core/tree/leaf.js';
-import type { TabBar } from '../../core/tree/tab_bar.js';
-import type { Ext } from '../../extension.js';
-import type { GShatterWindow } from '../g_shatter_window.js';
-
-import * as a from '../../core/arena.js';
-
-const Arena = a.Arena;
 import Atk from 'gi://Atk';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 
+import type { Leaf } from '../../core/tree/leaf.js';
+import type { TabBar } from '../../core/tree/tab_bar.js';
+import type { Ext } from '../../extension.js';
+import type { GShatterWindow } from '../g_shatter_window.js';
+
 import { TAB_HEIGHT_UNSCALED, TAB_SEPARATION_UNSCALED, TabActive, TabButton } from './tab_button.js';
 
 interface Tab {
     id: WindowID;
-    button: number;
+    button: InstanceType<typeof TabButton>;
     button_signal: SignalID | null;
     signals: Array<SignalID>;
 }
@@ -45,8 +42,6 @@ export class GnomeTabBar implements TabBar {
     readonly node: Leaf;
 
     tabs: Array<Tab> = [];
-
-    buttons: a.Arena<TabButton> = new Arena();
 
     tab_height: number;
     tab_separation: number;
@@ -130,9 +125,8 @@ export class GnomeTabBar implements TabBar {
         const button = new TabButton(window, this.ext.settings);
         button.natural_height = this.tab_height - this.tab_separation;
         button.set_active(active ? TabActive.active : TabActive.inactive);
-        const id = this.buttons.insert(button);
 
-        const tab: Tab = { id: window_id, signals: [], button: id, button_signal: null };
+        const tab: Tab = { id: window_id, signals: [], button, button_signal: null };
         this.bind_hint_events(tab);
         this.tabs.push(tab);
         this.update_focus();
@@ -175,10 +169,7 @@ export class GnomeTabBar implements TabBar {
                     window.visibility.fade_out();
                 }
 
-                const button = this.buttons.get(tab.button);
-                if (button) {
-                    button.set_active(tab_active);
-                }
+                tab.button.set_active(tab_active);
             });
         }
 
@@ -235,21 +226,19 @@ export class GnomeTabBar implements TabBar {
 
     private bind_hint_events(tab: Tab) {
         const settings = this.ext.settings;
-        const button = this.buttons.get(tab.button);
-        if (button) {
-            const change_id = settings.ext.connect('changed', (_, key) => {
-                if (key === 'hint-color-rgba') {
-                    const active = tab.id === this.active;
-                    button.set_active(active ? TabActive.active : TabActive.inactive);
-                }
-                return false;
-            });
-            button.connect('destroy', () => {
-                settings.ext.disconnect(change_id);
-            });
-            const active = tab.id === this.active;
-            button.set_active(active ? TabActive.active : TabActive.inactive);
-        }
+        const button = tab.button;
+        const change_id = settings.ext.connect('changed', (_, key) => {
+            if (key === 'hint-color-rgba') {
+                const active = tab.id === this.active;
+                button.set_active(active ? TabActive.active : TabActive.inactive);
+            }
+            return false;
+        });
+        button.connect('destroy', () => {
+            settings.ext.disconnect(change_id);
+        });
+        const active = tab.id === this.active;
+        button.set_active(active ? TabActive.active : TabActive.inactive);
     }
 
     /** Clears watched tabs and removes all tabs */
@@ -257,7 +246,6 @@ export class GnomeTabBar implements TabBar {
         this.active_disconnect();
         for (const c of this.tabs.splice(0)) this.tab_disconnect(c);
         this.widgets?.tabs.destroy_all_children();
-        this.buttons.truncate(0);
     }
 
     /** Disconnects a tab from the stack */
@@ -271,11 +259,8 @@ export class GnomeTabBar implements TabBar {
         c.signals = [];
 
         if (c.button_signal != null) {
-            const b = this.buttons.get(c.button);
-            if (b) {
-                b.disconnect(c.button_signal);
-                c.button_signal = null;
-            }
+            c.button.disconnect(c.button_signal);
+            c.button_signal = null;
         }
     }
 
@@ -294,10 +279,7 @@ export class GnomeTabBar implements TabBar {
             if (this.permitted_to_show()) this.ext.windows.get(c.id)?.visibility.fade_in();
         }
 
-        for (const b of this.buttons.values()) {
-            b.destroy();
-        }
-        this.buttons.truncate(0);
+        for (const c of this.tabs) c.button.destroy();
 
         if (this.widgets) {
             const tabs = this.widgets.tabs;
@@ -454,10 +436,7 @@ export class GnomeTabBar implements TabBar {
         const focus_window = global.display.focus_window;
         const focused = this.tabs.some(tab => this.ext.windows.get(tab.id)?.meta === focus_window);
 
-        for (const tab of this.tabs) {
-            const button = this.buttons.get(tab.button);
-            if (button) button.opacity = focused ? 255 : 128;
-        }
+        for (const tab of this.tabs) tab.button.opacity = focused ? 255 : 128;
     }
 
     /** Changes visibility of the stack's actors */
@@ -497,8 +476,7 @@ export class GnomeTabBar implements TabBar {
 
     private watch_signals(tab: Tab, window: GShatterWindow) {
         const window_id = window.id;
-        const widget = this.buttons.get(tab.button);
-        if (!widget) return;
+        const widget = tab.button;
 
         // Detach button signal if it's still attached
         if (tab.button_signal != null) widget.disconnect(tab.button_signal);
@@ -519,14 +497,14 @@ export class GnomeTabBar implements TabBar {
         tab.signals = [
             window.meta.connect('notify::title', () => {
                 this.window_exec(tab, window_id, window => {
-                    this.buttons.get(tab.button)?.set_title(window.title());
+                    tab.button.set_title(window.title());
                 });
             }),
 
             window.meta.connect('notify::urgent', () => {
                 this.window_exec(tab, window_id, window => {
                     if (!window.meta.has_focus()) {
-                        this.buttons.get(tab.button)?.set_active(TabActive.urgent);
+                        tab.button.set_active(TabActive.urgent);
                     }
                 });
             }),
