@@ -19,9 +19,25 @@ export class GVisibility {
         return this.meta.get_compositor_private<Meta.WindowActor | null>();
     }
 
+    /**
+     * Whether the window may be shown. Mutter shows a window when its workspace becomes active, or when
+     * it's unminimized, and one shown any sooner would be drawn where it can't be used.
+     */
+    can_show(): boolean {
+        if (this.meta.minimized) return false;
+        return this.meta.located_on_workspace(global.workspace_manager.get_active_workspace());
+    }
+
     fade_in() {
         const actor = this.get_actor();
         if (!actor) return;
+
+        if (!this.can_show()) {
+            // Still cancel a pending fade-out, so that the window is shown along with its workspace
+            this.restore_opacity();
+            return;
+        }
+
         this.next_fade();
 
         if (actor.visible && actor.opacity >= 255) {
@@ -67,7 +83,7 @@ export class GVisibility {
         this.next_fade();
         actor.remove_all_transitions();
         actor.opacity = 255;
-        actor.show();
+        if (this.can_show()) actor.show();
     }
 
     hide_now() {
@@ -80,9 +96,14 @@ export class GVisibility {
         actor.opacity = 255;
     }
 
+    /** Stops any fade and makes the window opaque, without changing whether it's shown */
     restore_opacity() {
         const actor = this.get_actor();
-        if (actor) actor.opacity = 255;
+        if (!actor) return;
+
+        this.next_fade();
+        actor.remove_transition('opacity');
+        actor.opacity = 255;
     }
 
     stop_transitions() {
