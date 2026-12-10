@@ -265,18 +265,14 @@ export class GShatterWindow extends ShatterWindow {
         this.update_border_style();
     }
 
-    icon(size: number) {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion (Inferred manually from gnome-shell code)
-        let icon = this.window_app.create_icon_texture(size) as St.Icon | null;
+    icon(size: number): St.Icon {
+        const icon = this.window_app.create_icon_texture(size);
+        if (icon instanceof St.Icon) return icon;
 
-        if (!icon) {
-            icon = new St.Icon({
-                icon_name: 'applications-other',
-                icon_size: size,
-            });
-        }
-
-        return icon;
+        return new St.Icon({
+            icon_name: 'applications-other',
+            icon_size: size,
+        });
     }
 
     /** Gets the window's minimum size based on mutter hints and borders */
