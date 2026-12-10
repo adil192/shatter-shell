@@ -11,7 +11,7 @@ import { Fork } from '../src/core/tree/fork.js';
 import { Leaf } from '../src/core/tree/leaf.js';
 import { Orientation } from '../src/core/tree/orientation.js';
 import { Tree, type WorkspaceList } from '../src/core/tree/tree.js';
-import { FakeTabBar } from './fake_tree.js';
+import { FakeTabBar, FakeWindow } from './fake_tree.js';
 
 class FakeWorkspaces implements WorkspaceList {
     all: Array<object> = [{ name: 'A' }, { name: 'B' }];
@@ -27,7 +27,7 @@ class FakeWorkspaces implements WorkspaceList {
 }
 
 function window(id: number, minimum: [number, number] = [0, 0]): ShatterWindow {
-    return { id, leaf: null, minimum_size: () => minimum, frame: () => Mtk.Rectangle.new(0, 0, 0, 0) };
+    return new FakeWindow(id, Mtk.Rectangle.new(0, 0, 0, 0), minimum);
 }
 
 class FakeLayout implements Layout {

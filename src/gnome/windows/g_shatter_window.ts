@@ -8,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Fork } from '../../core/tree/fork.js';
 import type { Leaf } from '../../core/tree/leaf.js';
+import type { WindowKind } from '../../core/windows/shatter_window.js';
 import type { Ext } from '../../extension.js';
 
 import { FocusPosition } from '../../core/focus_position.js';
@@ -62,9 +63,7 @@ export type GShatterWindowJson = {
  * The implementation of {@link ShatterWindow} for GNOME.
  * This is a wrapper around {@link Meta.Window}.
  */
-export class GShatterWindow implements ShatterWindow {
-    id: WindowId;
-
+export class GShatterWindow extends ShatterWindow {
     private readonly name_: string;
 
     signals: Array<SignalID> = [];
@@ -73,12 +72,7 @@ export class GShatterWindow implements ShatterWindow {
     tilable_signals: Array<SignalID> = [];
     meta: Meta.Window;
     ext: Ext;
-    leaf: Leaf | null = null;
     grab: boolean = false;
-
-    floating: boolean = false;
-
-    force_tile: boolean = false;
 
     blocked: boolean = false;
     activate_after_move: boolean = false;
@@ -110,7 +104,7 @@ export class GShatterWindow implements ShatterWindow {
     }
 
     constructor(window_id: WindowId, window: Meta.Window, window_app: Shell.App, ext: Ext) {
-        this.id = window_id;
+        super(window_id);
         this.meta = window;
         this.window_app = window_app;
         this.name_ = window_app.get_name().replace(/&/g, '&amp;');
@@ -312,55 +306,29 @@ export class GShatterWindow implements ShatterWindow {
         return this.meta.maximized_vertically && !this.meta.maximized_horizontally;
     }
 
-    /**
-     * Whether this window is tilable.
-     *
-     * The returned value is not expected to change often.
-     * Temporary properties like minimized, maximized, and fullscreen are
-     * not included here.
-     */
-    is_tilable(): boolean {
-        if (this.force_tile) return true;
-        if (this.floating) return false;
-
-        // Quake-style terminals such as Tilix's quake mode.
-        if (this.meta.get_role() === 'quake') return false;
-
+    kind(): WindowKind {
         const [max_known, max_width, max_height] = this.meta.get_max_size();
         const [min_known, min_width, min_height] = this.meta.get_min_size();
+        return {
+            role: this.meta.get_role(),
+            min: min_known ? [min_width, min_height] : null,
+            max: max_known ? [max_width, max_height] : null,
+            normal: this.meta.window_type == Meta.WindowType.NORMAL,
+            skips_taskbar: this.meta.is_skip_taskbar(),
+            transient: this.is_transient(),
+            wm_class: this.meta.get_wm_class(),
+            name: this.name(),
+            title: this.title(),
+        };
+    }
 
-        if (max_known && min_known) {
-            const allows_resize = max_width > min_width && max_height > min_height;
-            if (!allows_resize) return false;
-        }
-
-        if (min_known) {
-            // Some windows have a very big minimum size, leaving insufficient space for neighbouring windows.
-            // Exclude these oversized windows. Some examples are Steam and Winboat at certain scalings.
-            const oversized_window_width = this.ext.settings.get_oversized_window_width();
-            const oversized_window_height = this.ext.settings.get_oversized_window_height();
-            const is_oversized =
-                (oversized_window_width > 0 && min_width > oversized_window_width)
-                || (oversized_window_height > 0 && min_height > oversized_window_height);
-            if (is_oversized) return false;
-        }
-
-        let wm_class = this.meta.get_wm_class();
-        if (wm_class !== null && !wm_class.trim().length) {
-            wm_class = this.name();
-        }
-
-        return (
-            // Only normal windows will be considered for tiling
-            this.meta.window_type == Meta.WindowType.NORMAL
-            && !this.meta.is_skip_taskbar()
-            // Transient windows are most likely dialogs
-            && !this.is_transient()
-            // If a window lacks a class, it's probably a web browser dialog
-            && wm_class !== null
-            // Floating window exclusions from config
-            && !this.ext.conf.window_shall_float(wm_class, this.title())
-        );
+    /** Whether this window may tile, by the user's settings and floating exceptions */
+    is_tilable(): boolean {
+        const settings = this.ext.settings;
+        return this.tilable({
+            oversized: () => [settings.get_oversized_window_width(), settings.get_oversized_window_height()],
+            shall_float: (wm_class, title) => this.ext.conf.window_shall_float(wm_class, title),
+        });
     }
 
     is_transient(): boolean {

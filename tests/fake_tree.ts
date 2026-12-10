@@ -3,11 +3,43 @@ import Mtk from 'gi://Mtk';
 import type { Fork } from '../src/core/tree/fork.js';
 import type { TabBar } from '../src/core/tree/leaf.js';
 import type { LayoutSource } from '../src/core/tree/placements.js';
-import type { ShatterWindow } from '../src/core/windows/shatter_window.js';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
 import { Forest } from '../src/core/tree/forest.js';
+import { ShatterWindow, type WindowKind } from '../src/core/windows/shatter_window.js';
+
+/** A window that tiles by default, with a frame and a minimum size */
+export class FakeWindow extends ShatterWindow {
+    constructor(
+        id: number,
+        public rect: Mtk.Rectangle = Mtk.Rectangle.new(0, 0, 0, 0),
+        public minimum: [number, number] = [0, 0],
+        public facts: Partial<WindowKind> = {},
+    ) {
+        super(id);
+    }
+    minimum_size(): [number, number] {
+        return this.minimum;
+    }
+    frame(): Mtk.Rectangle {
+        return this.rect.copy();
+    }
+    kind(): WindowKind {
+        return {
+            role: null,
+            min: null,
+            max: null,
+            normal: true,
+            skips_taskbar: false,
+            transient: false,
+            wm_class: 'app',
+            name: 'App',
+            title: 'Title',
+            ...this.facts,
+        };
+    }
+}
 
 export class FakeTabBar implements TabBar {
     updates = 0;
@@ -22,8 +54,7 @@ export class FakeTabBar implements TabBar {
 
 export function windows(): Map<number, ShatterWindow> {
     const all = new Map<number, ShatterWindow>();
-    for (let id = 1; id <= 24; id++)
-        all.set(id, { id, leaf: null, minimum_size: () => [0, 0], frame: () => Mtk.Rectangle.new(0, 0, 0, 0) });
+    for (let id = 1; id <= 24; id++) all.set(id, new FakeWindow(id));
     return all;
 }
 
