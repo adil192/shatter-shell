@@ -214,6 +214,39 @@ describe('Leaf', () => {
         assert.equal(tabs.count, 2);
     });
 
+    test('moving a tab to a place shifts the tabs between, and keeps the shown window', () => {
+        const leaf = three();
+        const tabs = counting();
+        leaf.create_tab_bar(() => tabs);
+        leaf.move_to(a.id, 2);
+        assert.deepEqual(ids(leaf), [b.id, c.id, a.id]);
+        leaf.move_to(a.id, 0);
+        assert.deepEqual(ids(leaf), [a.id, b.id, c.id]);
+        assert.equal(leaf.active, a);
+        assert.equal(tabs.count, 2);
+    });
+
+    test('moving a tab past either end keeps it in the leaf, at that end', () => {
+        const leaf = three();
+        const tabs = counting();
+        leaf.create_tab_bar(() => tabs);
+        leaf.move_to(b.id, 9);
+        assert.deepEqual(ids(leaf), [a.id, c.id, b.id]);
+        leaf.move_to(b.id, -3);
+        assert.deepEqual(ids(leaf), [b.id, a.id, c.id]);
+        assert.equal(tabs.count, 2);
+    });
+
+    test("moving a tab to where it is, or a window that isn't in the leaf, changes nothing", () => {
+        const leaf = three();
+        const tabs = counting();
+        leaf.create_tab_bar(() => tabs);
+        leaf.move_to(b.id, 1);
+        leaf.move_to(d.id, 0);
+        assert.deepEqual(ids(leaf), [a.id, b.id, c.id]);
+        assert.equal(tabs.count, 0);
+    });
+
     test('moving a tab past either end takes it out of the leaf', () => {
         const leaf = three();
         assert.equal(leaf.move_left(a.id), false);
