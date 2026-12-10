@@ -127,18 +127,7 @@ export class GnomeMonitors {
         }
 
         // Update every tree on each display with the new dimensions
-        const update_tiling = () => {
-            if (!this.ext.gnome_forest) return;
-
-            for (const { root: f } of this.ext.gnome_forest.forest.trees) {
-                const monitor = this.displays[1].has(f.monitor) ? f.monitor : this.displays[0];
-                const area = this.monitor_work_area(monitor);
-
-                f.smart_gapped = false;
-                f.set_area(area.copy());
-                this.ext.gnome_forest.update_tree(f, monitor, this.ext.settings.get_smart_gaps());
-            }
-        };
+        const update_tiling = () => this.retile_work_areas();
 
         const apply_migrations = (migrations: Migration[]) => {
             this.migration_exec?.stop();
@@ -256,6 +245,20 @@ export class GnomeMonitors {
                 this.ext.gnome_events.register(new MonitorsChanged());
             }),
         );
+    }
+
+    /** Fits every tree to its monitor's work area again. */
+    retile_work_areas() {
+        if (!this.ext.gnome_forest) return;
+
+        for (const { root: f } of this.ext.gnome_forest.forest.trees) {
+            const monitor = this.displays[1].has(f.monitor) ? f.monitor : this.displays[0];
+            const area = this.monitor_work_area(monitor);
+
+            f.smart_gapped = false;
+            f.set_area(area.copy());
+            this.ext.gnome_forest.update_tree(f, monitor, this.ext.settings.get_smart_gaps());
+        }
     }
 
     /** Drops the pending display update, migration and work area update */

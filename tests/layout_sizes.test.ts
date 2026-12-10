@@ -70,6 +70,14 @@ describe('LayoutSizes', () => {
         assert.equal(sizes.gap_inner_half, 12);
     });
 
+    test('the gaps follow the size unit', () => {
+        const sizes = sizes_at(2);
+        sizes.set_gap_unit(6);
+        assert.equal(sizes.gap_inner, 2 * 6 * 2);
+        assert.equal(sizes.gap_outer, 3 * 6 * 2);
+        assert.equal(sizes.gap_inner_half, 2 * 6);
+    });
+
     test('starts with no gaps', () => {
         const sizes = new LayoutSizes(2);
         assert.equal(sizes.gap_inner, 0);

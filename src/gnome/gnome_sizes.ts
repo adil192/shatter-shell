@@ -17,6 +17,7 @@ export class GnomeSizes {
         signals.connect_with(settings, () => settings.connect('changed::gap-inner', () => this.on_gap_inner()));
         signals.connect_with(settings, () => settings.connect('changed::gap-outer', () => this.on_gap_outer()));
         signals.connect_with(settings, () => settings.connect('changed::smart-gaps', () => this.on_smart_gaps()));
+        signals.connect_with(settings, () => settings.connect('changed::size-unit', () => this.on_size_unit()));
 
         signals.connect_with(St.ThemeContext.get_for_stage(global.stage), theme =>
             theme.connect('notify::scale-factor', () => this.on_scale()),
@@ -50,6 +51,17 @@ export class GnomeSizes {
             }
         }
 
+        ext.gnome_windows.show_border_on_focused();
+    }
+
+    private on_size_unit() {
+        const { ext } = this;
+        ext.sizes.set_gap_unit(ext.settings.get_size_unit());
+        if (ext.gnome_forest) {
+            ext.gnome_monitors.retile_work_areas();
+        } else {
+            this.snap_again();
+        }
         ext.gnome_windows.show_border_on_focused();
     }
 

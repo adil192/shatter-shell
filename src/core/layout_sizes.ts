@@ -1,11 +1,12 @@
 import Mtk from 'gi://Mtk';
 
-/** Pixels in one unit of the gap settings, at a scale of 1 */
+/** Pixels in one unit of the gap settings, at a scale of 1, until the size unit is set */
 export const GAP_UNIT = 4;
 
 /** The sizes in pixels that the layout uses, worked out from the settings and GNOME Shell's scale factor */
 export class LayoutSizes {
     // The settings, each in its own unit
+    private gap_unit_setting = GAP_UNIT;
     private gap_inner_setting = 0;
     private gap_outer_setting = 0;
     private column_size_setting = 32;
@@ -21,7 +22,7 @@ export class LayoutSizes {
 
     /** The number of pixels between windows */
     get gap_inner(): number {
-        return this.gap_inner_setting * GAP_UNIT * this.scale_;
+        return this.gap_inner_setting * this.gap_unit_setting * this.scale_;
     }
 
     /** Exactly half of the inner gap */
@@ -31,7 +32,7 @@ export class LayoutSizes {
 
     /** The number of pixels around a monitor's work area */
     get gap_outer(): number {
-        return this.gap_outer_setting * GAP_UNIT * this.scale_;
+        return this.gap_outer_setting * this.gap_unit_setting * this.scale_;
     }
 
     outer_area(work_area: Mtk.Rectangle): Mtk.Rectangle {
@@ -55,7 +56,7 @@ export class LayoutSizes {
     }
 
     /**
-     * @param gap The gap between windows, in units of {@link GAP_UNIT} pixels
+     * @param gap The gap between windows, in size units
      * @returns How many pixels the inner gap grew by
      */
     set_gap_inner(gap: number): number {
@@ -65,13 +66,18 @@ export class LayoutSizes {
     }
 
     /**
-     * @param gap The gap around a monitor's work area, in units of {@link GAP_UNIT} pixels
+     * @param gap The gap around a monitor's work area, in size units
      * @returns How many pixels the outer gap grew by
      */
     set_gap_outer(gap: number): number {
         const before = this.gap_outer;
         this.gap_outer_setting = gap;
         return this.gap_outer - before;
+    }
+
+    /** @param unit The pixels in one unit of the gap settings, at a scale of 1 */
+    set_gap_unit(unit: number) {
+        this.gap_unit_setting = unit;
     }
 
     /** @param size The width of a snap-to-grid column, in pixels at a scale of 1 */

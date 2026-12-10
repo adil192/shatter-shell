@@ -161,6 +161,7 @@ export class Ext {
     }
 
     private load_sizes() {
+        this.sizes.set_gap_unit(this.settings.get_size_unit());
         this.sizes.set_gap_inner(this.settings.get_gap_inner());
         this.sizes.set_gap_outer(this.settings.get_gap_outer());
         this.sizes.set_column_size(this.settings.get_column_size());
