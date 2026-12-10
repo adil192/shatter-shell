@@ -25,7 +25,12 @@ function get_tab_separation(ext: Ext): number {
 
 /** The tab bar's inline style. St already applies the display scale to style pixels. */
 function get_tab_bar_style(settings: Settings.ExtensionSettings): string {
-    return `border-radius: ${settings.get_tab_bar_border_radius()}px;`;
+    const horizontal = settings.get_tab_margin_horizontal() * settings.get_size_unit();
+
+    // Spacing between tabs matches the margin at either end, rather than adding up to twice that
+    let style = `border-radius: ${settings.get_tab_bar_border_radius()}px;`;
+    style += ` padding: 0 ${horizontal}px; spacing: ${horizontal}px;`;
+    return style;
 }
 
 /** Space a stack reserves above its windows: the tab bar plus the gap below it. */
@@ -98,8 +103,8 @@ export class GnomeTabBar implements TabBar {
         this.node = node;
         this.tab_height = get_tab_height(this.ext);
         this.tab_separation = get_tab_separation(this.ext);
-        this.style_watchers = ['tab-bar-border-radius', 'tab-border-radius'].map(key =>
-            ext.settings.ext.connect(`changed::${key}`, () => this.update_style()),
+        this.style_watchers = ['size-unit', 'tab-bar-border-radius', 'tab-margin-horizontal', 'tab-border-radius'].map(
+            key => ext.settings.ext.connect(`changed::${key}`, () => this.update_style()),
         );
 
         this.widgets = stack_widgets_new(get_tab_bar_style(this.ext.settings));

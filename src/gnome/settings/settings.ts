@@ -82,6 +82,9 @@ export class ExtensionSettings {
     get_tab_bar_height() { return this.ext.get_uint('tab-bar-height'); }
     set_tab_bar_height(value: number) { this.ext.set_uint('tab-bar-height', value); }
 
+    get_tab_margin_horizontal() { return this.ext.get_uint('tab-margin-horizontal'); }
+    set_tab_margin_horizontal(value: number) { this.ext.set_uint('tab-margin-horizontal', value); }
+
     get_tab_border_radius() { return this.ext.get_uint('tab-border-radius'); }
     set_tab_border_radius(value: number) { this.ext.set_uint('tab-border-radius', value); }
 
