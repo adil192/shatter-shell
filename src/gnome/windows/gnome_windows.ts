@@ -7,6 +7,7 @@ import Meta from 'gi://Meta';
 
 import type { Ext } from '../../extension.js';
 
+import { focus_after_close } from '../../core/windows/focus_after_close.js';
 import * as Events from '../../events.js';
 import { GShatterWindow, window_tracker } from './g_shatter_window.js';
 
@@ -126,25 +127,14 @@ export class GnomeWindows {
 
         if (this.ext.gnome_forest) this.ext.gnome_forest.detach_window(window);
 
-        // If destroyed window belonged to a stack, ensure that the next window
-        // to be focused is also a window in the same stack
+        // If the closed window was in a stack, keep the focus in the stack
         if (this.ext.gnome_forest && stack !== null) {
             const prev = this.ext.focus_history.current;
-            if (stack.tabbed && prev !== null) {
-                const prev_window = this.windows.get(prev);
-                if (prev_window) {
-                    if (prev_window.stack !== stack) {
-                        this.ext.focus_history.restart_from(stack.active.id);
-                        GShatterWindow.of(stack.active).request_activate();
-                    }
-                }
-            } else if (!stack.tabbed && prev !== null && this.windows.has(prev)) {
-                // The stack dissolved, leaving just this window
-                const remaining = stack.windows[0];
-                if (remaining !== undefined && remaining.id !== win && remaining.id !== prev) {
-                    this.ext.focus_history.restart_from(remaining.id);
-                    GShatterWindow.of(remaining).request_activate();
-                }
+            const current = prev === null ? null : (this.windows.get(prev) ?? null);
+            const next = focus_after_close(stack, win, current);
+            if (next) {
+                this.ext.focus_history.restart_from(next.id);
+                GShatterWindow.of(next).request_activate();
             }
         }
 
