@@ -354,7 +354,7 @@ export class GShatterWindow extends ShatterWindow {
 
             this.ext.gnome_windows.queue_move(this, rect);
 
-            if (on_complete) this.ext.register_fn(on_complete);
+            if (on_complete) this.ext.gnome_events.register_fn(on_complete);
             if (meta.appears_focused) {
                 this.update_border_rect();
                 this.ext.gnome_windows.show_border_on_focused();

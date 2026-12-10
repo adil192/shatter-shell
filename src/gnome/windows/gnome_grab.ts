@@ -49,7 +49,7 @@ export class GnomeGrab {
 
         signals.connect_with(display, () =>
             display.connect('grab-op-end', (_display, win, op) => {
-                ext.register_fn(() => this.ended(win, op));
+                ext.gnome_events.register_fn(() => this.ended(win, op));
             }),
         );
 
@@ -61,7 +61,7 @@ export class GnomeGrab {
 
         signals.connect_with(overview, () =>
             overview.connect('window-drag-end', (_, win) => {
-                ext.register_fn(() => this.ended(win));
+                ext.gnome_events.register_fn(() => this.ended(win));
             }),
         );
 

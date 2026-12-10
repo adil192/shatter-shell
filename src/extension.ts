@@ -5,22 +5,9 @@ import type { Leaf } from './core/tree/leaf.js';
 import type { ShatterWindow } from './core/windows/shatter_window.js';
 
 import * as Config from './config.js';
-import { Dispatcher } from './core/events/dispatcher.js';
-import {
-    Later,
-    MonitorsChanged,
-    OverviewShown,
-    type ShatterEvent,
-    WindowChanged,
-    WindowFullscreenChanged,
-    WindowMaximizeChanged,
-    WindowMinimizeChanged,
-    WindowMoveDue,
-    WindowResized,
-    WindowWorkspaceChanged,
-} from './core/events/events.js';
+import { OverviewShown } from './core/events/events.js';
 import * as Focus from './focus.js';
-import { GnomeMainLoop } from './gnome/common/gnome_main_loop.js';
+import { GnomeEvents } from './gnome/common/gnome_events.js';
 import { GnomeMonitors } from './gnome/desktop/gnome_monitors.js';
 import { GnomeWorkspaces } from './gnome/desktop/gnome_workspaces.js';
 import { GnomeSizes } from './gnome/gnome_sizes.js';
@@ -30,7 +17,6 @@ import { GnomeLayout } from './gnome/tree/gnome_layout.js';
 import * as Window from './gnome/windows/g_shatter_window.js';
 import { GnomeGrab } from './gnome/windows/gnome_grab.js';
 import { GnomeWindows } from './gnome/windows/gnome_windows.js';
-import { WindowCreated } from './gnome/windows/window_created.js';
 import * as Keybindings from './keybindings.js';
 import * as PanelSettings from './panel_settings.js';
 import * as Settings from './settings.js';
@@ -75,7 +61,8 @@ type MonitorInfoJson = {
 };
 
 export class Ext {
-    private readonly dispatcher = new Dispatcher(new GnomeMainLoop(), event => this.run(event));
+    /** The event queue; first, as the parts below queue work as they're built */
+    readonly gnome_events = new GnomeEvents(this);
 
     /** Mechanism for managing keybindings */
     keybindings: Keybindings.Keybindings = new Keybindings.Keybindings(this);
@@ -91,7 +78,7 @@ export class Ext {
     // State
 
     /** Loads the extension's stylesheet that goes with GNOME's color scheme */
-    readonly gnome_theme = new GnomeTheme(this.settings, func => this.register_fn(func));
+    readonly gnome_theme = new GnomeTheme(this.settings, func => this.gnome_events.register_fn(func));
 
     /** The sizes in pixels that the layout uses: the gaps, the snap-to-grid cells, and the scale factor */
     readonly sizes = new LayoutSizes(St.ThemeContext.get_for_stage(global.stage).scale_factor);
@@ -231,12 +218,12 @@ export class Ext {
     }
 
     initialize() {
-        this.register_fn(() => {
+        this.gnome_events.register_fn(() => {
             if (this.gnome_forest) this.snap_windows();
         });
 
         this.gnome_theme.pick_style();
-        this.register_fn(() => this.gnome_theme.inject());
+        this.gnome_events.register_fn(() => this.gnome_theme.inject());
 
         this.injections_add();
         this.signals_attach();
@@ -271,68 +258,7 @@ export class Ext {
 
         this.window_animations.stop_all();
 
-        this.clear_events();
-    }
-
-    // System interface
-
-    /** Registers an event to be executed in the event loop */
-    register(event: ShatterEvent) {
-        this.dispatcher.push(event);
-    }
-
-    /** Drops the events still waiting in the event loop */
-    clear_events() {
-        this.dispatcher.clear();
-    }
-
-    /** Registers a generic callback to be executed in the event loop. */
-    register_fn(callback: () => void, name?: string) {
-        this.register(new Later(callback, name));
-    }
-
-    /** Handles an event from the event loop */
-    run(event: ShatterEvent) {
-        if (event instanceof Later) {
-            event.callback();
-        } else if (event instanceof WindowMoveDue) {
-            this.gnome_windows.apply_move(Window.GShatterWindow.of(event.window));
-        } else if (event instanceof WindowChanged) {
-            const win = Window.GShatterWindow.of(event.window);
-
-            /** Validate that the window's actor still exists. */
-            if (!win.actor_exists()) return;
-
-            if (event instanceof WindowMaximizeChanged) {
-                this.gnome_grab.cancel();
-                this.gnome_windows.on_maximize(win);
-            } else if (event instanceof WindowMinimizeChanged) {
-                this.gnome_grab.cancel();
-                this.gnome_windows.on_minimize(win);
-            } else if (event instanceof WindowResized) {
-                if (this.gnome_forest && !win.is_maximized() && !win.meta.is_fullscreen()) {
-                    this.gnome_forest.reflow(win);
-                }
-            } else if (event instanceof WindowWorkspaceChanged) {
-                this.gnome_windows.on_workspace_changed(win);
-            } else if (event instanceof WindowFullscreenChanged) {
-                if (this.gnome_forest) {
-                    const attachment = win.leaf?.parent ?? null;
-                    if (attachment) {
-                        if (!win.meta.is_fullscreen()) this.gnome_forest.reflow(win);
-                    }
-                }
-            }
-        } else if (event instanceof WindowCreated) {
-            const actor = event.meta.get_compositor_private<Meta.WindowActor | null>();
-            if (!actor) return;
-
-            this.gnome_windows.on_window_create(event.meta, actor, event.is_new_window);
-        } else if (event instanceof MonitorsChanged) {
-            this.gnome_monitors.update_display_configuration();
-        } else if (event instanceof OverviewShown) {
-            this.on_overview_shown();
-        }
+        this.gnome_events.clear_events();
     }
 
     exit_modes() {
@@ -441,12 +367,12 @@ export class Ext {
 
         this.signals.connect_with(overview, () =>
             overview.connect('showing', () => {
-                this.register(new OverviewShown());
+                this.gnome_events.register(new OverviewShown());
             }),
         );
 
         // We have to connect this signal in an idle_add; otherwise work areas stop being calculated
-        this.register_fn(() => {
+        this.gnome_events.register_fn(() => {
             this.gnome_monitors.update_display_configuration();
 
             this.gnome_windows.attach_focus(this.signals);
@@ -465,7 +391,7 @@ export class Ext {
         this.gnome_windows.manage_existing();
 
         // Unset `this.init` after all other idle tasks
-        if (this.init) this.register_fn(() => (this.init = false));
+        if (this.init) this.gnome_events.register_fn(() => (this.init = false));
     }
 
     signals_remove() {

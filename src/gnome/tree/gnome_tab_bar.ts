@@ -487,7 +487,7 @@ export class GnomeTabBar implements TabBar {
         tab.button_signal = widget.connect('clicked', () => {
             this.activate(window_id);
             this.window_exec(tab, window_id, window => {
-                this.ext.register_fn(() => window.request_activate(false));
+                this.ext.gnome_events.register_fn(() => window.request_activate(false));
                 this.reposition();
             });
         });

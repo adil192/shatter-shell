@@ -76,7 +76,7 @@ export class GnomeWindows {
             }
 
             const new_s = GLib.timeout_add(GLib.PRIORITY_LOW, 150, () => {
-                this.ext.register(new WindowResized(win));
+                this.ext.gnome_events.register(new WindowResized(win));
                 this.size_requests.delete(win.meta);
                 return GLib.SOURCE_REMOVE;
             });
@@ -84,18 +84,18 @@ export class GnomeWindows {
         };
 
         this.connect_meta(win, 'workspace-changed', () => {
-            this.ext.register(new WindowWorkspaceChanged(win));
+            this.ext.gnome_events.register(new WindowWorkspaceChanged(win));
         });
         this.connect_meta(win, 'notify::main-monitor', () => {
             if (win.grab) return; // Don't try to move window when user is dragging it
-            this.ext.register(new WindowWorkspaceChanged(win));
+            this.ext.gnome_events.register(new WindowWorkspaceChanged(win));
         });
 
         this.connect_size_signal(win, 'size-changed', debounce_size_event);
         this.connect_size_signal(win, 'position-changed', debounce_size_event);
 
         this.connect_size_signal(win, 'notify::minimized', () => {
-            this.ext.register(new WindowMinimizeChanged(win));
+            this.ext.gnome_events.register(new WindowMinimizeChanged(win));
         });
     }
 
@@ -239,7 +239,7 @@ export class GnomeWindows {
         const grab_focus = () => {
             this.when_movements_empty(() => {
                 const window = this.windows.get(window_id);
-                if (window) this.ext.register_fn(() => window.request_activate(false));
+                if (window) this.ext.gnome_events.register_fn(() => window.request_activate(false));
             });
         };
 
@@ -396,12 +396,12 @@ export class GnomeWindows {
                     case Meta.SizeChange.MAXIMIZE:
                     case Meta.SizeChange.UNMAXIMIZE:
                         win.dont_animate_next_movement();
-                        this.ext.register(new WindowMaximizeChanged(win));
+                        this.ext.gnome_events.register(new WindowMaximizeChanged(win));
                         break;
                     case Meta.SizeChange.FULLSCREEN:
                     case Meta.SizeChange.UNFULLSCREEN:
                         win.dont_animate_next_movement();
-                        this.ext.register(new WindowFullscreenChanged(win));
+                        this.ext.gnome_events.register(new WindowFullscreenChanged(win));
                         break;
                     case Meta.SizeChange.MONITOR_MOVE:
                         // TODO(adil192): Consider removing `notify::main-monitor` listener from window and emitting the `WindowEventType.Workspace` event here. Must not regress https://github.com/adil192/shatter-shell/issues/98
@@ -425,7 +425,7 @@ export class GnomeWindows {
 
         signals.connect_with(display, () =>
             display.connect('window-created', (_, window) => {
-                this.ext.register(new WindowCreated(window, true));
+                this.ext.gnome_events.register(new WindowCreated(window, true));
             }),
         );
 
@@ -464,7 +464,7 @@ export class GnomeWindows {
 
                 // Delay in case the focused window was not focused yet.
                 // Note: Fixes Intellij IDE windows.
-                this.ext.register_fn(() => {
+                this.ext.gnome_events.register_fn(() => {
                     const meta_window = global.display.get_focus_window() as Meta.Window | null;
 
                     if (meta_window) {
@@ -504,7 +504,7 @@ export class GnomeWindows {
 
         // Re-register existing windows
         for (const window of this.windows.values()) {
-            this.ext.register(new WindowCreated(window.meta, false));
+            this.ext.gnome_events.register(new WindowCreated(window.meta, false));
         }
     }
 
@@ -541,7 +541,7 @@ export class GnomeWindows {
             });
         } else {
             // Retile on unmaximize after waiting for other events to complete, such as animations
-            this.ext.register_fn(() => {
+            this.ext.gnome_events.register_fn(() => {
                 if (this.ext.gnome_forest) {
                     const fork = win.leaf?.parent ?? null;
                     if (fork) this.ext.gnome_forest.tile(fork, fork.area);
@@ -676,6 +676,6 @@ export class GnomeWindows {
     /** Queues a move of a window, applied once the main loop gets to it */
     queue_move(window: GShatterWindow, rect: Mtk.Rectangle) {
         this.movements.set(window.id, rect);
-        this.ext.register(new WindowMoveDue(window));
+        this.ext.gnome_events.register(new WindowMoveDue(window));
     }
 }

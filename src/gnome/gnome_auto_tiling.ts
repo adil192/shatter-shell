@@ -98,6 +98,6 @@ export class GnomeAutoTiling {
             gnome_forest.auto_tile(window, true);
         }
 
-        ext.register_fn(() => ext.gnome_workspaces.switch_to_workspace(original_workspace));
+        ext.gnome_events.register_fn(() => ext.gnome_workspaces.switch_to_workspace(original_workspace));
     }
 }

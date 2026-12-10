@@ -104,7 +104,7 @@ export class GnomeMonitors {
 
             if (this.workareas_update !== null) GLib.source_remove(this.workareas_update);
             this.workareas_update = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
-                this.ext.register_fn(() => {
+                this.ext.gnome_events.register_fn(() => {
                     this.update_display_configuration();
                 });
 
@@ -230,14 +230,14 @@ export class GnomeMonitors {
 
         signals.connect_with(this.ext.settings.mutter, mutter =>
             mutter.connect('changed::workspaces-only-on-primary', () => {
-                this.ext.register(new MonitorsChanged());
+                this.ext.gnome_events.register(new MonitorsChanged());
             }),
         );
 
         signals.connect_with(layoutManager, () =>
             // @ts-expect-error GObject.Object.connect types are borked
             layoutManager.connect('monitors-changed', () => {
-                this.ext.register(new MonitorsChanged());
+                this.ext.gnome_events.register(new MonitorsChanged());
             }),
         );
     }
