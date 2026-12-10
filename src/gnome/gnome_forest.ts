@@ -579,7 +579,9 @@ export class GnomeForest {
 
     private new_stack(window: GShatterWindow): node.Node<node.NodeStack> {
         const leaf = node.Node.stacked(window, 0);
-        leaf.inner.idx = this.forest.stacks.insert(new Stack(this.ext, leaf.inner));
+        const stack = new Stack(this.ext, leaf.inner);
+        leaf.inner.idx = this.forest.stacks.insert(stack);
+        leaf.inner.bar = stack;
         return leaf;
     }
 
@@ -592,25 +594,6 @@ export class GnomeForest {
             this.stack_left(fork, window);
         } else if (fork.right && fork.right.is_window(window.entity)) {
             this.stack_right(fork, window);
-        }
-    }
-
-    update_stack(stack: node.NodeStack) {
-        if (stack.rect) {
-            const container = this.forest.stacks.get(stack.idx);
-            if (container) {
-                container.clear();
-
-                // Collect names of each entity in the stack
-                for (const window of stack.windows) {
-                    container.add(window);
-                }
-
-                container.update_positions(stack.rect);
-                container.auto_activate();
-            }
-        } else {
-            Log.warn('stack rect was null');
         }
     }
 

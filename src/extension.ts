@@ -969,7 +969,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                                     const leaf: node.NodeStack = stack_info[1].inner;
 
                                     node.stack_add(leaf, win);
-                                    gnome_forest.update_stack(leaf);
+                                    leaf.bar?.update();
                                     this.remember_place(win.entity);
                                     stack.activate(win.entity);
                                     gnome_forest.tile(fork, fork.area);

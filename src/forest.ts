@@ -212,7 +212,7 @@ export class Forest extends Ecs.World {
         this.requested.clear();
 
         for (const [stack] of this.stack_updates.splice(0)) {
-            ext.gnome_forest?.update_stack(stack);
+            stack.bar?.update();
         }
     }
 
@@ -263,7 +263,7 @@ export class Forest extends Ecs.World {
             if (window) {
                 Node.stack_add(stack, window, !stack_from_left);
 
-                ext.gnome_forest?.update_stack(stack);
+                stack.bar?.update();
 
                 if (window.meta.has_focus()) {
                     container.activate(new_entity);
