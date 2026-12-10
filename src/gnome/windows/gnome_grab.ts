@@ -192,7 +192,8 @@ export class GnomeGrab {
             geom.clamp(crect, tree.root.area);
         }
 
-        const neighbour_rect = (side: EdgeSide) => ext.focus_selector.toward(ext, side, win)?.frame() ?? null;
+        const neighbour_rect = (side: EdgeSide) =>
+            ext.gnome_focus.focus_selector.toward(ext, side, win)?.frame() ?? null;
         if (movement_is_valid(movement, win.frame(), neighbour_rect)) {
             resize(ext.gnome_layout.layout(), fork, win.id, movement, crect);
         } else {
