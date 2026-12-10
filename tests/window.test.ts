@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import type { TilingRules, WindowKind } from '../src/core/windows/shatter_window.js';
+import type { Tiler } from '../src/core/windows/tiler.js';
 
 import { FakeWindow } from './fake_tree.js';
 
@@ -18,6 +19,39 @@ function rules(oversized: [number, number] = [0, 0], floats: Array<[string, stri
 }
 
 const window = (facts: Partial<WindowKind> = {}) => new FakeWindow(1, undefined, undefined, facts);
+
+function tiler() {
+    const calls: string[] = [];
+    const t: Tiler = {
+        tile: id => calls.push(`tile ${id}`),
+        untile: id => calls.push(`untile ${id}`),
+    };
+    return { t, calls };
+}
+
+describe('toggle_floating', () => {
+    test('a window that may tile floats, and is untiled', () => {
+        const w = window();
+        w.force_tile = true;
+        const { t, calls } = tiler();
+        w.toggle_floating(true, t);
+        assert.deepEqual(calls, ['untile 1']);
+        assert.equal(w.floating, true);
+        assert.equal(w.force_tile, false);
+        assert.equal(w.tilable(rules().r), false);
+    });
+
+    test('a window that may not tile is made to tile, and is tiled', () => {
+        const w = window({ transient: true });
+        w.floating = true;
+        const { t, calls } = tiler();
+        w.toggle_floating(false, t);
+        assert.deepEqual(calls, ['tile 1']);
+        assert.equal(w.floating, false);
+        assert.equal(w.force_tile, true);
+        assert.equal(w.tilable(rules().r), true);
+    });
+});
 
 describe('tilable', () => {
     test('a normal, resizable window with a class tiles', () => {

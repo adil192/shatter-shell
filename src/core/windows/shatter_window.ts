@@ -1,6 +1,7 @@
 import type Mtk from 'gi://Mtk';
 
 import type { Leaf } from '../tree/leaf.js';
+import type { Tiler } from './tiler.js';
 
 /** What a window is, as far as the rules for tiling it go */
 export interface WindowKind {
@@ -52,6 +53,19 @@ export abstract class ShatterWindow {
     abstract has_focus(): boolean;
 
     abstract kind(): WindowKind;
+
+    /** The user toggles floating: a window that may tile floats, and one that may not is made to tile */
+    toggle_floating(was_tilable: boolean, tiler: Tiler) {
+        if (was_tilable) {
+            this.force_tile = false;
+            this.floating = true;
+            tiler.untile(this.id);
+        } else {
+            this.floating = false;
+            this.force_tile = true;
+            tiler.tile(this.id);
+        }
+    }
 
     /**
      * Whether this window may tile. Being minimized, maximized or fullscreen for now doesn't count.

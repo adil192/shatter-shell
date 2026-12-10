@@ -3,6 +3,7 @@ import Mtk from 'gi://Mtk';
 import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Leaf } from '../../core/tree/leaf.js';
+import type { Tiler } from '../../core/windows/tiler.js';
 import type { Ext } from '../../extension.js';
 
 import * as gaps from '../../core/tree/smart_gaps.js';
@@ -20,6 +21,17 @@ export class GnomeForest {
     forest: Forest;
 
     private readonly make_tab_bar = (leaf: Leaf) => new GnomeTabBar(this.ext, leaf);
+
+    private readonly tiler: Tiler = {
+        tile: id => {
+            const window = this.ext.windows.get(id);
+            if (window) this.auto_tile(window, false);
+        },
+        untile: id => {
+            const window = this.ext.windows.get(id);
+            if (window?.leaf?.parent) this.detach_window(window);
+        },
+    };
 
     constructor(
         private readonly ext: Ext,
@@ -275,17 +287,7 @@ export class GnomeForest {
         const focused = this.ext.get_focused_window();
         if (!focused) return;
 
-        if (focused.was_tilable) {
-            focused.force_tile = false;
-            if (focused.leaf?.parent) {
-                this.detach_window(focused);
-            }
-            focused.floating = true;
-        } else {
-            focused.floating = false;
-            focused.force_tile = true;
-            this.auto_tile(focused, false);
-        }
+        focused.toggle_floating(focused.was_tilable, this.tiler);
         focused.reconsider_tiling();
 
         this.ext.register_fn(() => focused.request_activate(true));
