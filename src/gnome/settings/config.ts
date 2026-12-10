@@ -114,13 +114,21 @@ export class Config {
         }
     }
 
+    /** The config in `json`, keeping only the fields and float rules that check out */
     static from_json(json: string): Config {
+        const config = new Config();
+        let parsed: unknown;
         try {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-            return JSON.parse(json) as Config;
+            parsed = JSON.parse(json);
         } catch {
-            return new Config();
+            return config;
         }
+        if (typeof parsed !== 'object' || parsed === null) return config;
+
+        if ('float' in parsed && Array.isArray(parsed.float)) config.float = parsed.float.filter(is_float_rule);
+        if ('log_on_focus' in parsed && typeof parsed.log_on_focus === 'boolean')
+            config.log_on_focus = parsed.log_on_focus;
+        return config;
     }
 
     private static async read_file(): Promise<Result<Config, string>> {
@@ -195,6 +203,14 @@ function set_to_json<T>(_key: string, value: T | Set<T>): T | T[] {
         return [...value];
     }
     return value;
+}
+
+function is_float_rule(value: unknown): value is FloatRule {
+    if (typeof value !== 'object' || value === null) return false;
+    if ('class' in value && typeof value.class !== 'string') return false;
+    if ('title' in value && typeof value.title !== 'string') return false;
+    if ('disabled' in value && typeof value.disabled !== 'boolean') return false;
+    return true;
 }
 
 function swap_remove<T>(array: Array<T>, index: number): T | undefined {
