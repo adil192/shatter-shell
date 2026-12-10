@@ -12,10 +12,20 @@ import type { Ext } from '../../ext.js';
 
 import { Log } from '../common/log.js';
 import { GShatterWindow } from '../windows/g_shatter_window.js';
-import { TAB_HEIGHT_UNSCALED, TAB_SEPARATION_UNSCALED, TabActive, TabButton } from './tab_button.js';
+import { TAB_BAR_HEIGHT_UNSCALED, TabActive, TabButton } from './tab_button.js';
 
 /** How far, in pixels, a pressed tab must move along the bar before it's dragged rather than clicked */
 const TAB_DRAG_THRESHOLD = 8;
+
+/** Space between the tab bar and the window. */
+function get_tab_separation(ext: Ext): number {
+    return ext.settings.get_tab_bar_gap() * ext.settings.get_size_unit() * ext.sizes.scale;
+}
+
+/** Space a stack reserves above its windows: the tab bar plus the gap below it. */
+export function get_tab_height(ext: Ext): number {
+    return TAB_BAR_HEIGHT_UNSCALED * ext.sizes.scale + get_tab_separation(ext);
+}
 
 interface Tab {
     id: WindowID;
@@ -76,8 +86,8 @@ export class GnomeTabBar implements TabBar {
     constructor(ext: Ext, node: Leaf) {
         this.ext = ext;
         this.node = node;
-        this.tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
-        this.tab_separation = TAB_SEPARATION_UNSCALED * this.ext.sizes.scale;
+        this.tab_height = get_tab_height(this.ext);
+        this.tab_separation = get_tab_separation(this.ext);
 
         this.widgets = stack_widgets_new();
 
@@ -459,8 +469,8 @@ export class GnomeTabBar implements TabBar {
 
         this.rect = rect;
 
-        this.tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
-        this.tab_separation = TAB_SEPARATION_UNSCALED * this.ext.sizes.scale;
+        this.tab_height = get_tab_height(this.ext);
+        this.tab_separation = get_tab_separation(this.ext);
 
         this.stack_rect = new Mtk.Rectangle({
             x: rect.x,

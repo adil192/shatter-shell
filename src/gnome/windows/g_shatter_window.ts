@@ -25,7 +25,7 @@ import * as lib from '../common/lib.js';
 import { Log } from '../common/log.js';
 import * as utils from '../common/utils.js';
 import { DEFAULT_HINT_COLOR } from '../settings/settings.js';
-import { TAB_HEIGHT_UNSCALED } from '../tree/tab_button.js';
+import { get_tab_height } from '../tree/gnome_tab_bar.js';
 import { GVisibility } from './g_visibility.js';
 
 const wom = global.workspace_manager;
@@ -576,7 +576,7 @@ export class GShatterWindow extends ShatterWindow {
         // Expand to enclose tab bar
         const expand_for_tabs = !inset && !this.grab;
         if (this.stack !== null && this.ext.gnome_forest && expand_for_tabs) {
-            const tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
+            const tab_height = get_tab_height(this.ext);
             border_rect.y -= tab_height;
             border_rect.height += tab_height;
         }

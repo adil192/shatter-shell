@@ -1,7 +1,7 @@
 import type { Layout } from '../../core/tree/layout.js';
 import type { Ext } from '../../ext.js';
 
-import { TAB_HEIGHT_UNSCALED } from './tab_button.js';
+import { get_tab_height } from './gnome_tab_bar.js';
 
 export class GnomeLayout {
     constructor(private readonly ext: Ext) {}
@@ -11,7 +11,7 @@ export class GnomeLayout {
         return {
             gap_inner: ext.sizes.gap_inner,
             gap_inner_half: ext.sizes.gap_inner_half,
-            tab_height: () => ext.sizes.scale * TAB_HEIGHT_UNSCALED,
+            tab_height: () => get_tab_height(ext),
             manually_moved: () => ext.grab.window !== null || ext.gnome_tiling_mode.resizing_window,
         };
     }

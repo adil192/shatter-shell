@@ -19,7 +19,7 @@ import { GrabKind } from '../../core/windows/grab.js';
 import * as lib from '../common/lib.js';
 import { Log } from '../common/log.js';
 import { GnomeDrop } from '../tree/gnome_drop.js';
-import { TAB_HEIGHT_UNSCALED } from '../tree/tab_button.js';
+import { get_tab_height } from '../tree/gnome_tab_bar.js';
 import { GShatterWindow } from './g_shatter_window.js';
 
 const { overview } = Main;
@@ -183,7 +183,7 @@ export class GnomeGrab {
 
         const crect = win.frame();
         if (win.stack != null) {
-            const tab_dimension = ext.sizes.scale * TAB_HEIGHT_UNSCALED;
+            const tab_dimension = get_tab_height(ext);
             crect.height += tab_dimension;
             crect.y -= tab_dimension;
         }
