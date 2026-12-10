@@ -561,7 +561,7 @@ export class GnomeWindows {
         if (this.ext.gnome_forest) {
             if (win.meta.minimized) {
                 if (!win.remember_return()) return;
-                this.ext.gnome_forest.detach_window(win);
+                this.ext.gnome_forest.detach_window(win, false);
             } else if (!win.floating) {
                 const gnome_forest = this.ext.gnome_forest;
                 const fork = gnome_forest.forest.return_window(win);

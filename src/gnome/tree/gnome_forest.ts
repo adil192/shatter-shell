@@ -188,9 +188,12 @@ export class GnomeForest {
         this.ext.gnome_windows.show_border_on_focused();
     }
 
-    /** Detaches the window from a tiling branch, if it is attached to one. */
-    detach_window(win: GShatterWindow) {
-        const stack = this.find_stack(win)?.[1];
+    /**
+     * Detaches the window from a tiling branch, if it is attached to one.
+     * `dissolve_stack` is false when the window will return to its stack.
+     */
+    detach_window(win: GShatterWindow, dissolve_stack: boolean = true) {
+        const stack = dissolve_stack ? this.find_stack(win)?.[1] : null;
 
         const prev_fork = win.leaf?.parent ?? null;
         if (prev_fork) {
