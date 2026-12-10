@@ -6,11 +6,13 @@ const FADE_DURATION = 150;
 /** Shows, hides and fades a window's actor, with one set of rules for every caller */
 export class GVisibility {
     private fade_id = 0;
+    private fade_hides = false;
 
     constructor(private readonly meta: Meta.Window) {}
 
-    private next_fade(): number {
+    private next_fade(hides: boolean): number {
         this.fade_id += 1;
+        this.fade_hides = hides;
         return this.fade_id;
     }
 
@@ -34,7 +36,7 @@ export class GVisibility {
             return;
         }
 
-        this.next_fade();
+        this.next_fade(false);
 
         if (actor.visible && actor.opacity >= 255) {
             // A fade-out that has just started is still opaque
@@ -56,7 +58,7 @@ export class GVisibility {
     fade_out() {
         const actor = this.get_actor();
         if (!actor) return;
-        const id = this.next_fade();
+        const id = this.next_fade(true);
         if (!actor.visible) return;
 
         actor.remove_all_transitions();
@@ -76,7 +78,7 @@ export class GVisibility {
         const actor = this.get_actor();
         if (!actor) return;
 
-        this.next_fade();
+        this.next_fade(false);
         actor.remove_all_transitions();
         actor.opacity = 255;
         if (this.can_show()) actor.show();
@@ -86,7 +88,7 @@ export class GVisibility {
         const actor = this.get_actor();
         if (!actor) return;
 
-        this.next_fade();
+        this.next_fade(true);
         actor.remove_all_transitions();
         actor.hide();
         actor.opacity = 255;
@@ -96,12 +98,22 @@ export class GVisibility {
         const actor = this.get_actor();
         if (!actor) return;
 
-        this.next_fade();
+        this.next_fade(false);
         actor.remove_transition('opacity');
         actor.opacity = 255;
     }
 
-    stop_transitions() {
-        this.get_actor()?.remove_all_transitions();
+    finish_fade() {
+        const actor = this.get_actor();
+        if (!actor) return;
+
+        actor.remove_all_transitions();
+
+        // Goes by the decision, as a fade-out that has just started is still opaque
+        if (this.fade_hides) {
+            if (actor.visible) this.hide_now();
+        } else if (actor.opacity < 255) {
+            this.restore_opacity();
+        }
     }
 }
