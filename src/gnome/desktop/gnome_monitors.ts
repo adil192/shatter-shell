@@ -11,15 +11,14 @@ import type { Fork } from '../../core/tree/fork.js';
 import type { Ext } from '../../extension.js';
 
 import { match_monitors, plan_migrations, snapshot_monitors } from '../../core/desktop/monitor_changes.js';
+import { MonitorsChanged } from '../../core/events/events.js';
 import { monitorID } from '../../core/ids.js';
-import * as Events from '../../events.js';
 import * as exec from '../../executor.js';
 import { cursor_rect } from '../../lib.js';
 
 type Migration = _Migration<Fork>;
 
 const { layoutManager } = Main;
-const { GlobalEvent } = Events;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
 const display = global.display;
 const wom = global.workspace_manager;
@@ -231,14 +230,14 @@ export class GnomeMonitors {
 
         signals.connect_with(this.ext.settings.mutter, mutter =>
             mutter.connect('changed::workspaces-only-on-primary', () => {
-                this.ext.register(Events.global(GlobalEvent.MonitorsChanged));
+                this.ext.register(new MonitorsChanged());
             }),
         );
 
         signals.connect_with(layoutManager, () =>
             // @ts-expect-error GObject.Object.connect types are borked
             layoutManager.connect('monitors-changed', () => {
-                this.ext.register(Events.global(GlobalEvent.MonitorsChanged));
+                this.ext.register(new MonitorsChanged());
             }),
         );
     }
