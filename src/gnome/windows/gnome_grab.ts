@@ -219,7 +219,7 @@ export class GnomeGrab {
 
         if (!preview) return;
 
-        const workspace = ext.active_workspace();
+        const workspace = ext.gnome_workspaces.active_workspace();
         this.preview_timer = GLib.timeout_add(GLib.PRIORITY_LOW, 200, () => this.preview(win, workspace));
     }
 
