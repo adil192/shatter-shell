@@ -244,7 +244,7 @@ export class GnomeGrab {
             return GLib.SOURCE_REMOVE;
         }
 
-        const [cursor, monitor] = ext.cursor_status();
+        const [cursor, monitor] = ext.gnome_monitors.cursor_status();
 
         let attach_to: GShatterWindow | null = null;
         for (const found of ext.gnome_windows.windows_at_pointer(cursor, monitor, workspace)) {
@@ -267,7 +267,7 @@ export class GnomeGrab {
 
         const empty_area =
             at.largest_on_workspace(monitor, workspace) === null
-                ? ext.sizes.outer_area(ext.monitor_work_area(monitor))
+                ? ext.sizes.outer_area(ext.gnome_monitors.monitor_work_area(monitor))
                 : null;
 
         const target: Target | null = attach_to && {

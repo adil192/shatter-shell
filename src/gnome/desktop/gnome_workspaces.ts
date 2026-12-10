@@ -61,7 +61,7 @@ export class GnomeWorkspaces {
     }
 
     on_workspace_added(_number: number) {
-        this.ext.ignore_display_update = true;
+        this.ext.gnome_monitors.ignore_display_update = true;
     }
 
     on_workspace_removed(_number: number) {

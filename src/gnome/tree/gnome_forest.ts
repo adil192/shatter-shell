@@ -71,7 +71,7 @@ export class GnomeForest {
     }
 
     update_tree(fork: Fork, monitor: MonitorID, smart_gaps: boolean) {
-        gaps.refit(fork, smart_gaps, this.ext.sizes, this.ext.monitor_work_area(monitor));
+        gaps.refit(fork, smart_gaps, this.ext.sizes, this.ext.gnome_monitors.monitor_work_area(monitor));
 
         const lone = fork.left.lone_window();
         if (lone) GShatterWindow.of(lone).smart_gapped = fork.smart_gapped;
@@ -81,7 +81,7 @@ export class GnomeForest {
 
     /** Attaches `win` to an optionally-given monitor */
     attach_to_monitor(win: GShatterWindow, workspace_id: MonitorWorkspaceID, smart_gaps: boolean) {
-        const work_area = this.ext.monitor_work_area(workspace_id[0]);
+        const work_area = this.ext.gnome_monitors.monitor_work_area(workspace_id[0]);
         const rect = gaps.area(smart_gaps, this.ext.sizes, work_area);
 
         const on_primary = global.display.get_primary_monitor() === workspace_id[0];
@@ -105,7 +105,7 @@ export class GnomeForest {
         if (attached) {
             this.ext.gnome_windows.remember_place(attacher.id);
             const fork = attached;
-            gaps.after_join(fork, this.ext.sizes, this.ext.monitor_work_area(fork.monitor));
+            gaps.after_join(fork, this.ext.sizes, this.ext.gnome_monitors.monitor_work_area(fork.monitor));
 
             this.tile(fork, fork.area.copy());
             return true;
@@ -116,7 +116,7 @@ export class GnomeForest {
 
     /** Tile a window onto a workspace */
     attach_to_workspace(win: GShatterWindow, id: MonitorWorkspaceID) {
-        if (this.ext.should_ignore_workspace(id[0])) {
+        if (this.ext.gnome_monitors.should_ignore_workspace(id[0])) {
             id = [id[0], 0];
         }
 
@@ -182,7 +182,11 @@ export class GnomeForest {
 
             if (reflow_fork) {
                 const fork = reflow_fork;
-                gaps.after_leave(fork, this.ext.settings.get_smart_gaps(), this.ext.monitor_work_area(fork.monitor));
+                gaps.after_leave(
+                    fork,
+                    this.ext.settings.get_smart_gaps(),
+                    this.ext.gnome_monitors.monitor_work_area(fork.monitor),
+                );
 
                 this.tile(fork, fork.area);
             }

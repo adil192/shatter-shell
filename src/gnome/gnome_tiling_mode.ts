@@ -215,7 +215,7 @@ export class GnomeTilingMode {
         focused: window.GShatterWindow,
         direction: Direction,
     ) {
-        gaps.before_split(fork, this.ext.sizes, this.ext.monitor_work_area(fork.monitor));
+        gaps.before_split(fork, this.ext.sizes, this.ext.gnome_monitors.monitor_work_area(fork.monitor));
 
         if (!this.ext.gnome_forest) return;
 
@@ -241,7 +241,7 @@ export class GnomeTilingMode {
             return;
         }
 
-        gaps.before_split(fork, this.ext.sizes, this.ext.monitor_work_area(fork.monitor));
+        gaps.before_split(fork, this.ext.sizes, this.ext.gnome_monitors.monitor_work_area(fork.monitor));
 
         const forest = this.ext.gnome_forest.forest;
         if (rearrange.move_in_stack(forest, fork, branch, is_left, focused, direction, force_detach)) {
@@ -307,7 +307,7 @@ export class GnomeTilingMode {
         if (this.window !== null) {
             const window = this.ext.gnome_windows.windows.get(this.window);
             if (window) {
-                const monitor = this.ext.monitor_work_area(this.ext.placement(window)[0]);
+                const monitor = this.ext.gnome_monitors.monitor_work_area(this.ext.placement(window)[0]);
                 const rect = this.rect(monitor);
 
                 if (rect) {
@@ -656,7 +656,7 @@ export class GnomeTilingMode {
     }
 
     snap(win: window.GShatterWindow) {
-        const mon_geom = this.ext.monitor_work_area(win.monitor_id());
+        const mon_geom = this.ext.gnome_monitors.monitor_work_area(win.monitor_id());
         const rect = win.frame();
         const columns = Math.floor(mon_geom.width / this.ext.sizes.column_size);
         const rows = Math.floor(mon_geom.height / this.ext.sizes.row_size);

@@ -20,7 +20,7 @@ export class GnomeDrop {
      */
     on_drop(at: GnomeForest, win: GShatterWindow, via_overview: boolean = false) {
         const { ext } = this;
-        const [cursor, monitor] = ext.cursor_status();
+        const [cursor, monitor] = ext.gnome_monitors.cursor_status();
         const workspace = ext.gnome_workspaces.active_workspace();
 
         if (win.frame().contains_rect(cursor)) {
