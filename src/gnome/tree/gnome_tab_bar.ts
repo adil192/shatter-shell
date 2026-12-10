@@ -10,6 +10,7 @@ import type { Leaf } from '../../core/tree/leaf.js';
 import type { TabBar } from '../../core/tree/tab_bar.js';
 import type { Ext } from '../../ext.js';
 
+import { Log } from '../common/log.js';
 import { GShatterWindow } from '../windows/g_shatter_window.js';
 import { TAB_HEIGHT_UNSCALED, TAB_SEPARATION_UNSCALED, TabActive, TabButton } from './tab_button.js';
 
@@ -508,12 +509,23 @@ export class GnomeTabBar implements TabBar {
                 // The release went elsewhere, such as to another grab
                 end();
             } else if (type === MOTION && start_x !== null && this.widgets) {
-                const [x] = event.get_coords();
+                const [x, y] = event.get_coords();
+                const bar = this.widgets.tabs;
+                const [, bar_y] = bar.get_transformed_position();
+                const [, bar_height] = bar.get_transformed_size();
+
+                if (y < bar_y - TAB_DRAG_THRESHOLD || y > bar_y + bar_height + TAB_DRAG_THRESHOLD) {
+                    // Off the bar, the tab's window is dragged like any other, and dropped where it's let go
+                    if (dragging) this.drop_tab(tab, bar.get_children().indexOf(button));
+                    end();
+                    this.drag_out(tab, event);
+                    return Clutter.EVENT_STOP;
+                }
+
                 if (dragging || Math.abs(x - start_x) >= TAB_DRAG_THRESHOLD) {
                     dragging = true;
 
                     // The tabs are all as wide, so the pointer's share of the bar's width is the place
-                    const bar = this.widgets.tabs;
                     const [bar_x] = bar.get_transformed_position();
                     const [bar_width] = bar.get_transformed_size();
                     const count = bar.get_n_children();
@@ -526,6 +538,23 @@ export class GnomeTabBar implements TabBar {
             }
 
             return Clutter.EVENT_PROPAGATE;
+        });
+    }
+
+    /** Shows the tab's window and hands it to mutter's move grab, so that it's dropped like a window dragged by its title */
+    private drag_out(tab: Tab, event: Clutter.Event) {
+        this.window_exec(tab, tab.id, window => {
+            this.activate(tab.id);
+            window.visibility.show_now();
+            window.meta.activate(event.get_time());
+
+            const sprite = global.stage.context.get_backend().get_sprite(global.stage, event);
+            try {
+                window.meta.begin_grab_op(Meta.GrabOp.MOVING, sprite, event.get_time(), null);
+            } catch (error) {
+                // Mutter before 49 took a device and a sequence instead of a sprite
+                Log.warn(`can't drag a tab out of its bar: ${error}`);
+            }
         });
     }
 

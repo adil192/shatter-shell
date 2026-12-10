@@ -61,6 +61,7 @@ Tasks for a tester to verify when approving a patch. Use complex window layouts 
 - [ ] Minimizing one of two stacked windows keeps the stack, and restoring it puts it back as a tab.
 - [ ] A middle click on a tab closes its window, and a left click still activates it.
 - [ ] Dragging a tab along its tab bar moves it to another place in the stack, and the windows keep that order.
+- [ ] Dragging a tab up or down off its tab bar drags its window, which is then dropped like a window dragged by its title bar.
 - [ ] Inserting a workspace before a stack (at the start with the move-to-workspace shortcut, or anywhere by dragging to a gap in the overview) keeps its tabs, the surrounding split layout, and any minimized windows minimized.
 - [ ] After inserting a workspace, the tab bar shows on the workspace that the stack moved to and not on the new one, and moving or closing tabs there still works.
 - [ ] Using the move-to-workspace shortcut on a tab on the first workspace moves only that tab to the new workspace.
