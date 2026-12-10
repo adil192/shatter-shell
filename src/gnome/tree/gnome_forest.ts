@@ -279,11 +279,13 @@ export class GnomeForest {
 
     /** Schedules a fork to be reflowed */
     reflow(win: GShatterWindow) {
-        const fork = win.leaf?.parent ?? null;
-        if (!fork) return;
+        if (!win.leaf) return;
 
+        // The window may change forks, or auto-tiling may stop, before the main loop gets to it
         this.ext.gnome_events.register_fn(() => {
-            if (!fork.detached) this.tile(fork, fork.area);
+            if (this.ext.gnome_forest !== this) return;
+            const fork = win.leaf?.parent ?? null;
+            if (fork && !fork.detached) this.tile(fork, fork.area);
         });
     }
 
