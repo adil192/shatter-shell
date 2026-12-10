@@ -241,4 +241,20 @@ export class GnomeMonitors {
             }),
         );
     }
+
+    /** Drops the pending display update, migration and work area update */
+    detach() {
+        if (this.displays_updating !== null) {
+            GLib.source_remove(this.displays_updating);
+            this.displays_updating = null;
+        }
+
+        this.migration_exec?.stop();
+        this.migration_exec = null;
+
+        if (this.workareas_update !== null) {
+            GLib.source_remove(this.workareas_update);
+            this.workareas_update = null;
+        }
+    }
 }

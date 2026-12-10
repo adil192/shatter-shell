@@ -695,4 +695,18 @@ export class GnomeWindows {
 
         return id;
     }
+
+    /** Stops listening to the windows, and drops the pending size requests */
+    detach() {
+        for (const win of this.windows.values()) {
+            for (const signal of win.signals) win.meta.disconnect(signal);
+            win.signals = [];
+            win.tilable_signals = [];
+        }
+
+        for (const [_meta, tag] of this.size_requests) {
+            GLib.source_remove(tag);
+        }
+        this.size_requests.clear();
+    }
 }

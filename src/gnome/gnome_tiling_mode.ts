@@ -676,6 +676,19 @@ export class GnomeTilingMode {
             if (window.is_tilable()) this.snap(window);
         }
     }
+
+    /** Starts running the queued moves */
+    attach() {
+        this.queue.start(100, movement => {
+            movement();
+            return true;
+        });
+    }
+
+    /** Stops running the queued moves */
+    detach() {
+        this.queue.stop();
+    }
 }
 
 function locate_monitor(
