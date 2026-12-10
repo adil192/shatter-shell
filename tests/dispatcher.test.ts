@@ -4,6 +4,11 @@ import { describe, test } from 'node:test';
 import type { MainLoop } from '../src/core/events/main_loop.js';
 
 import { Dispatcher } from '../src/core/events/dispatcher.js';
+import { Later, type ShatterEvent } from '../src/core/events/events.js';
+
+/** An event named for the test */
+const ev = (name: string) => new Later(() => {}, name);
+const name_of = (event: ShatterEvent) => (event instanceof Later ? (event.name ?? '') : event.kind);
 
 /** A main loop that runs its idle sources only when told to */
 class FakeLoop implements MainLoop {
@@ -26,23 +31,23 @@ class FakeLoop implements MainLoop {
 function made() {
     const loop = new FakeLoop();
     const ran: Array<string> = [];
-    const dispatcher = new Dispatcher<string>(loop, event => ran.push(event));
+    const dispatcher = new Dispatcher(loop, event => ran.push(name_of(event)));
     return { loop, ran, dispatcher };
 }
 
 describe('Dispatcher', () => {
     test('runs nothing until the loop is idle', () => {
         const { dispatcher, ran, loop } = made();
-        dispatcher.push('a');
+        dispatcher.push(ev('a'));
         assert.deepEqual(ran, []);
         assert.equal(loop.sources.size, 1);
     });
 
     test('runs the oldest event first, one per tick, then stops its source', () => {
         const { dispatcher, ran, loop } = made();
-        dispatcher.push('a');
-        dispatcher.push('b');
-        dispatcher.push('c');
+        dispatcher.push(ev('a'));
+        dispatcher.push(ev('b'));
+        dispatcher.push(ev('c'));
         assert.equal(loop.sources.size, 1);
 
         loop.tick();
@@ -56,12 +61,12 @@ describe('Dispatcher', () => {
     test('an event pushed while running is run after those already queued', () => {
         const loop = new FakeLoop();
         const ran: Array<string> = [];
-        const dispatcher: Dispatcher<string> = new Dispatcher<string>(loop, event => {
-            ran.push(event);
-            if (event === 'a') dispatcher.push('later');
+        const dispatcher: Dispatcher = new Dispatcher(loop, event => {
+            ran.push(name_of(event));
+            if (name_of(event) === 'a') dispatcher.push(ev('later'));
         });
-        dispatcher.push('a');
-        dispatcher.push('b');
+        dispatcher.push(ev('a'));
+        dispatcher.push(ev('b'));
         loop.tick();
         loop.tick();
         loop.tick();
@@ -71,9 +76,9 @@ describe('Dispatcher', () => {
 
     test('starts a new source once the queue was drained', () => {
         const { dispatcher, ran, loop } = made();
-        dispatcher.push('a');
+        dispatcher.push(ev('a'));
         loop.tick();
-        dispatcher.push('b');
+        dispatcher.push(ev('b'));
         assert.equal(loop.sources.size, 1);
         loop.tick();
         assert.deepEqual(ran, ['a', 'b']);
@@ -81,14 +86,14 @@ describe('Dispatcher', () => {
 
     test('clear drops the queue and stops the source', () => {
         const { dispatcher, ran, loop } = made();
-        dispatcher.push('a');
-        dispatcher.push('b');
+        dispatcher.push(ev('a'));
+        dispatcher.push(ev('b'));
         dispatcher.clear();
         assert.equal(loop.sources.size, 0);
         loop.tick();
         assert.deepEqual(ran, []);
 
-        dispatcher.push('c');
+        dispatcher.push(ev('c'));
         loop.tick();
         assert.deepEqual(ran, ['c']);
     });

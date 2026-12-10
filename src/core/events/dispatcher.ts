@@ -1,19 +1,20 @@
+import type { ShatterEvent } from './events.js';
 import type { MainLoop } from './main_loop.js';
 
 /**
  * Queues events and hands them to `run` on the main loop, the oldest first, one per idle tick, so
  * that the loop gets to other work in between. The idle source exists only while events are queued.
  */
-export class Dispatcher<Event> {
-    private readonly queue: Array<Event> = [];
+export class Dispatcher {
+    private readonly queue: Array<ShatterEvent> = [];
     private source: number | null = null;
 
     constructor(
         private readonly main_loop: MainLoop,
-        private readonly run: (event: Event) => void,
+        private readonly run: (event: ShatterEvent) => void,
     ) {}
 
-    push(event: Event) {
+    push(event: ShatterEvent) {
         this.queue.push(event);
         if (this.source !== null) return;
 
