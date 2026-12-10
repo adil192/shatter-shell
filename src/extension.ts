@@ -6,9 +6,10 @@ import type { ShatterWindow } from './core/windows/shatter_window.js';
 import type { ExtEvent } from './events.js';
 
 import * as Config from './config.js';
+import { Dispatcher } from './core/events/dispatcher.js';
 import * as Events from './events.js';
-import * as exec from './executor.js';
 import * as Focus from './focus.js';
+import { GnomeMainLoop } from './gnome/common/gnome_main_loop.js';
 import { GnomeMonitors } from './gnome/desktop/gnome_monitors.js';
 import { GnomeWorkspaces } from './gnome/desktop/gnome_workspaces.js';
 import { GnomeSizes } from './gnome/gnome_sizes.js';
@@ -63,7 +64,7 @@ type MonitorInfoJson = {
 };
 
 export class Ext {
-    private readonly executor = new exec.GLibExecutor<ExtEvent>();
+    private readonly dispatcher = new Dispatcher<ExtEvent>(new GnomeMainLoop(), event => this.run(event));
 
     /** Mechanism for managing keybindings */
     keybindings: Keybindings.Keybindings = new Keybindings.Keybindings(this);
@@ -269,12 +270,12 @@ export class Ext {
 
     /** Registers an event to be executed in the event loop */
     register(event: ExtEvent) {
-        this.executor.wake(event => this.run(event), event);
+        this.dispatcher.push(event);
     }
 
     /** Drops the events still waiting in the event loop */
     clear_events() {
-        this.executor.clear();
+        this.dispatcher.clear();
     }
 
     /** Registers a generic callback to be executed in the event loop. */
