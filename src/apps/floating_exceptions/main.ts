@@ -7,9 +7,9 @@ import GioUnix from 'gi://GioUnix';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
-import * as Config from '../config.js';
-import { DEFAULT_FLOAT_RULES } from '../default_float_rules.js';
-import { get_current_path } from '../paths.js';
+import * as Config from '../../gnome/settings/config.js';
+import { DEFAULT_FLOAT_RULES } from '../../gnome/settings/default_float_rules.js';
+import { get_current_path } from '../../paths.js';
 
 const GETTEXT_DOMAIN = 'shatter-shell@adilhanney.com';
 bindtextdomain(GETTEXT_DOMAIN, `${get_current_path()}/../locale`);

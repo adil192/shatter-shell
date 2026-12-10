@@ -6,20 +6,20 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type ShatterShellExtension from './extension.js';
 
-import * as Config from './config.js';
 import { OverviewShown } from './core/events/events.js';
 import { GnomeEvents } from './gnome/common/gnome_events.js';
+import * as Keybindings from './gnome/controls/keybindings.js';
 import { GnomeMonitors } from './gnome/desktop/gnome_monitors.js';
 import { GnomeWorkspaces } from './gnome/desktop/gnome_workspaces.js';
 import { GnomeSizes } from './gnome/gnome_sizes.js';
 import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
+import * as Config from './gnome/settings/config.js';
+import * as Settings from './gnome/settings/settings.js';
 import { GnomeForest } from './gnome/tree/gnome_forest.js';
 import { GnomeLayout } from './gnome/tree/gnome_layout.js';
 import { GnomeFocus } from './gnome/windows/gnome_focus.js';
 import { GnomeGrab } from './gnome/windows/gnome_grab.js';
 import { GnomeWindows } from './gnome/windows/gnome_windows.js';
-import * as Keybindings from './keybindings.js';
-import * as Settings from './settings.js';
 const { layoutManager, overview } = Main;
 import type { Misc } from '@girs/gnome-shell';
 
@@ -127,7 +127,7 @@ export class Ext {
         this.keybindings.enable(this.keybindings.global).enable(this.keybindings.window_focus);
 
         if (this.settings.get_need_overrides_setup()) {
-            const path = get_current_path() + '/shortcuts_dialog/main.js';
+            const path = get_current_path() + '/apps/shortcuts_dialog/main.js';
             GLib.spawn_command_line_async(`gjs --module "${path}" -- --need-overrides-setup`);
         }
 

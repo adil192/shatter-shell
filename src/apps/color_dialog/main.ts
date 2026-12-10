@@ -6,7 +6,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 
-import { get_current_path } from '../paths.js';
+import { get_current_path } from '../../paths.js';
 
 const GETTEXT_DOMAIN = 'shatter-shell@adilhanney.com';
 bindtextdomain(GETTEXT_DOMAIN, `${get_current_path()}/../locale`);

@@ -13,9 +13,9 @@ import { Leaf } from '../core/tree/leaf.js';
 import { Direction } from '../core/tree/placement.js';
 import * as rearrange from '../core/tree/rearrange.js';
 import * as gaps from '../core/tree/smart_gaps.js';
-import * as exec from '../executor.js';
-import * as Lib from '../lib.js';
-import { Log } from '../log.js';
+import * as exec from './common/executor.js';
+import * as Lib from './common/lib.js';
+import { Log } from './common/log.js';
 import * as window from './windows/g_shatter_window.js';
 const { GShatterWindow } = window;
 

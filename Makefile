@@ -98,4 +98,4 @@ test: node_modules/.package-lock.json
 	npx tsx --import ./tests/polyfill/loader.ts --test 'tests/**/*.test.ts'
 
 i18n-rescan:
-	xgettext --from-code=UTF-8 --output=po/shatter-shell@adilhanney.com.pot src/*.ts src/**/*.ts schemas/*.xml keybindings/*.xml
+	xgettext --from-code=UTF-8 --output=po/shatter-shell@adilhanney.com.pot $(shell find src -name "*.ts" ! -name "*.d.ts" | sort) schemas/*.xml keybindings/*.xml

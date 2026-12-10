@@ -1,8 +1,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import { Result, Ok, Err } from '../../core/common/result.js';
 import { DEFAULT_FLOAT_RULES, type FloatRule } from './default_float_rules.js';
-import { Result, Ok, Err } from './result.js';
 
 const CONF_DIR = GLib.get_user_config_dir() + '/shatter-shell';
 const CONF_FILE = CONF_DIR + '/config.json';

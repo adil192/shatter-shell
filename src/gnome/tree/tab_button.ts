@@ -3,7 +3,7 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import type * as Settings from '../../settings.js';
+import type * as Settings from '../settings/settings.js';
 import type { GShatterWindow } from '../windows/g_shatter_window.js';
 
 export enum TabActive {

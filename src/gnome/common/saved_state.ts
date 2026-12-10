@@ -4,9 +4,9 @@ import type { Fork } from '../../core/tree/fork.js';
 import type { Ext } from '../../ext.js';
 
 import * as geom from '../../core/geom.js';
-import { Log } from '../../log.js';
 import { GnomeForest, type GnomeForestJson } from '../tree/gnome_forest.js';
 import { GShatterWindow, type GShatterWindowJson } from '../windows/g_shatter_window.js';
+import { Log } from './log.js';
 
 const wom = global.workspace_manager;
 

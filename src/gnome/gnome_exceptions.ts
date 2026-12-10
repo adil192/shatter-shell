@@ -3,14 +3,14 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ControlsState } from 'resource:///org/gnome/shell/ui/overviewControls.js';
 
-import type { Config } from '../config.js';
 import type { Ext } from '../ext.js';
+import type { Config } from './settings/config.js';
 import type { GShatterWindow } from './windows/g_shatter_window.js';
 
-import * as add_exception from '../dialog_add_exception.js';
-import { Log } from '../log.js';
 import { get_current_path } from '../paths.js';
-import * as utils from '../utils.js';
+import { Log } from './common/log.js';
+import * as utils from './common/utils.js';
+import * as add_exception from './controls/add_exception_dialog.js';
 
 /**
  * The GNOME side of the floating exceptions: it opens their dialog, lets the user pick a window in
@@ -28,7 +28,7 @@ export class GnomeExceptions {
     /** Opens the dialog that lists the exceptions, in a process of its own */
     open() {
         const { ext } = this;
-        const path = get_current_path() + '/floating_exceptions/main.js';
+        const path = get_current_path() + '/apps/floating_exceptions/main.js';
 
         const event_handler = (event: string): boolean => {
             switch (event) {

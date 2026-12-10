@@ -1,11 +1,11 @@
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import * as Config from './config.js';
 import { Ext } from './ext.js';
+import { Log } from './gnome/common/log.js';
 import { restore_state, save_state, type SavedStateJson } from './gnome/common/saved_state.js';
-import { Log } from './log.js';
-import * as PanelSettings from './panel_settings.js';
+import * as PanelSettings from './gnome/controls/panel_settings.js';
+import * as Config from './gnome/settings/config.js';
 
 const { panel } = Main;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };

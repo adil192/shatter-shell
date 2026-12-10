@@ -4,10 +4,10 @@ import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Ext } from '../../ext.js';
 
+import { Result, Ok, Err } from '../../core/common/result.js';
 import { Leaf } from '../../core/tree/leaf.js';
 import * as gaps from '../../core/tree/smart_gaps.js';
-import { Log } from '../../log.js';
-import { Result, Ok, Err } from '../../result.js';
+import { Log } from '../common/log.js';
 import { GShatterWindow } from '../windows/g_shatter_window.js';
 import { GnomeTabBar } from './gnome_tab_bar.js';
 

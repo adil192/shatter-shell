@@ -1,10 +1,10 @@
 import type Meta from 'gi://Meta';
 
 import type { Ext } from '../ext.js';
-import type { ExtensionSettings } from '../settings.js';
+import type { ExtensionSettings } from './settings/settings.js';
 
 import { Forest } from '../core/tree/forest.js';
-import { Log } from '../log.js';
+import { Log } from './common/log.js';
 import { MutterWorkspaces } from './desktop/mutter_workspaces.js';
 import { GnomeForest } from './tree/gnome_forest.js';
 

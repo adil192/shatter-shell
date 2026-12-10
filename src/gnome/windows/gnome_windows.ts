@@ -21,7 +21,7 @@ import {
 import * as geom from '../../core/geom.js';
 import { monitorID } from '../../core/ids.js';
 import { focus_after_close } from '../../core/windows/focus_after_close.js';
-import { Log } from '../../log.js';
+import { Log } from '../common/log.js';
 import { GShatterWindow, window_tracker } from './g_shatter_window.js';
 import { WindowCreated } from './window_created.js';
 

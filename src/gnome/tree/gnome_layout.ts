@@ -10,7 +10,7 @@ import type { Ext } from '../../ext.js';
 import { Leaf } from '../../core/tree/leaf.js';
 import { Placements } from '../../core/tree/placements.js';
 import { resize } from '../../core/tree/resize.js';
-import { Log } from '../../log.js';
+import { Log } from '../common/log.js';
 import { GShatterWindow } from '../windows/g_shatter_window.js';
 import { TAB_HEIGHT_UNSCALED } from './tab_button.js';
 

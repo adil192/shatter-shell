@@ -6,11 +6,11 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Signals } from '../core/signals.js';
-import type { ExtensionSettings } from '../settings.js';
+import type { ExtensionSettings } from './settings/settings.js';
 
 import { Style, style_of } from '../core/style.js';
-import { Log } from '../log.js';
 import { get_current_path } from '../paths.js';
+import { Log } from './common/log.js';
 
 function stylesheet_path(name: string) {
     return get_current_path() + '/' + name + '.css';
