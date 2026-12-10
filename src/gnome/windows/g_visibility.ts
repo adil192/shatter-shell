@@ -5,7 +5,15 @@ const FADE_DURATION = 150;
 
 /** Shows, hides and fades a window's actor, with one set of rules for every caller */
 export class GVisibility {
+    /** Counts decisions about whether the window is drawn, so a fade can tell that a later one superseded it */
+    private fade_id = 0;
+
     constructor(private readonly meta: Meta.Window) {}
+
+    private next_fade(): number {
+        this.fade_id += 1;
+        return this.fade_id;
+    }
 
     private get_actor(): Meta.WindowActor | null {
         return this.meta.get_compositor_private<Meta.WindowActor | null>();
@@ -14,7 +22,14 @@ export class GVisibility {
     fade_in() {
         const actor = this.get_actor();
         if (!actor) return;
-        if (actor.visible && actor.opacity >= 255) return;
+        this.next_fade();
+
+        if (actor.visible && actor.opacity >= 255) {
+            // A fade-out that has only just started still reads as fully opaque
+            actor.remove_transition('opacity');
+            actor.opacity = 255;
+            return;
+        }
 
         actor.remove_all_transitions();
         if (actor.opacity > 250) actor.opacity = 0;
@@ -29,6 +44,7 @@ export class GVisibility {
     fade_out() {
         const actor = this.get_actor();
         if (!actor) return;
+        const id = this.next_fade();
         if (!actor.visible) return;
 
         actor.remove_all_transitions();
@@ -37,6 +53,7 @@ export class GVisibility {
             duration: FADE_DURATION * (actor.opacity / 255),
             mode: Clutter.AnimationMode.EASE_IN_QUART,
             onComplete: () => {
+                if (this.fade_id !== id) return;
                 actor.hide();
                 actor.opacity = 255;
             },
@@ -47,6 +64,7 @@ export class GVisibility {
         const actor = this.get_actor();
         if (!actor) return;
 
+        this.next_fade();
         actor.remove_all_transitions();
         actor.opacity = 255;
         actor.show();
@@ -56,6 +74,7 @@ export class GVisibility {
         const actor = this.get_actor();
         if (!actor) return;
 
+        this.next_fade();
         actor.remove_all_transitions();
         actor.hide();
         actor.opacity = 255;
