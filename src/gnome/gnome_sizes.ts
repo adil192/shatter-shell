@@ -5,7 +5,7 @@ import Gio from 'gi://Gio';
 import St from 'gi://St';
 
 import type { Signals } from '../core/signals.js';
-import type { Ext } from '../extension.js';
+import type { Ext } from '../ext.js';
 
 /** Applies gap and scale changes to {@link LayoutSizes}, and lays the windows out again */
 export class GnomeSizes {

@@ -1,7 +1,7 @@
 import type Meta from 'gi://Meta';
 
 import type { Fork } from '../core/tree/fork.js';
-import type { Ext } from '../extension.js';
+import type { Ext } from '../ext.js';
 import type { ExtensionSettings } from '../settings.js';
 
 import { Forest } from '../core/tree/forest.js';

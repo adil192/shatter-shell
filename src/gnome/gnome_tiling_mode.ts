@@ -3,7 +3,7 @@ import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Ext } from '../extension.js';
+import type { Ext } from '../ext.js';
 
 import * as geom from '../core/geom.js';
 import { monitorID } from '../core/ids.js';

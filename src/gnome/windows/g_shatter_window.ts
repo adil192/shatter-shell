@@ -8,7 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Leaf } from '../../core/tree/leaf.js';
 import type { WindowKind } from '../../core/windows/shatter_window.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import { FocusPosition } from '../../core/focus_position.js';
 import * as geom from '../../core/geom.js';

@@ -10,7 +10,7 @@ import { ScreenShield } from 'resource:///org/gnome/shell/ui/screenShield.js';
 import type { Migration as _Migration, MonitorInfo } from '../../core/desktop/monitor_changes.js';
 import type { Signals } from '../../core/signals.js';
 import type { Fork } from '../../core/tree/fork.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import { match_monitors, plan_migrations, snapshot_monitors } from '../../core/desktop/monitor_changes.js';
 import { MonitorsChanged } from '../../core/events/events.js';

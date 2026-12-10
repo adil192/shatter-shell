@@ -1,5 +1,5 @@
 import type { Layout } from '../../core/tree/layout.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import { TAB_HEIGHT_UNSCALED } from './tab_button.js';
 

@@ -1,7 +1,7 @@
 import type { MoveBy } from '../../core/tree/forest.js';
 import type { Direction } from '../../core/tree/placement.js';
 import type { ShatterWindow } from '../../core/windows/shatter_window.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 import type { GnomeForest } from './gnome_forest.js';
 
 import { Drop, type DropPort } from '../../core/tree/drop.js';

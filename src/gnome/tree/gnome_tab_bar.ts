@@ -6,7 +6,7 @@ import St from 'gi://St';
 
 import type { Leaf } from '../../core/tree/leaf.js';
 import type { TabBar } from '../../core/tree/tab_bar.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import { GShatterWindow } from '../windows/g_shatter_window.js';
 import { TAB_HEIGHT_UNSCALED, TAB_SEPARATION_UNSCALED, TabActive, TabButton } from './tab_button.js';

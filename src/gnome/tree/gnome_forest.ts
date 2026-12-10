@@ -4,7 +4,7 @@ import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Leaf } from '../../core/tree/leaf.js';
 import type { Tiler } from '../../core/windows/tiler.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import * as gaps from '../../core/tree/smart_gaps.js';
 import { Log } from '../../log.js';
