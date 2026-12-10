@@ -13,7 +13,7 @@ import { Fork } from '../src/core/tree/fork.js';
 import { Leaf } from '../src/core/tree/leaf.js';
 import { Orientation } from '../src/core/tree/orientation.js';
 import { Tree } from '../src/core/tree/tree.js';
-import { FakeTabBar } from './fake_tree.js';
+import { FakeTabBar, FakeWindow } from './fake_tree.js';
 
 /** A workspace whose index only the WorkspaceList may know */
 const workspace = (): Workspace => ({
@@ -39,15 +39,10 @@ const moved = new Map<number, Mtk.Rectangle>();
 const moved_to = new Map<number, WorkspaceID>();
 
 function window(id: number, minimum: [number, number] = [0, 0]): ShatterWindow {
-    return {
-        id,
-        leaf: null,
-        minimum_size: () => minimum,
-        frame: () => Mtk.Rectangle.new(0, 0, 0, 0),
-        move: rect => moved.set(id, rect.copy()),
-        change_workspace: workspace => moved_to.set(id, workspace),
-        has_focus: () => false,
-    };
+    const window = new FakeWindow(id, Mtk.Rectangle.new(0, 0, 0, 0), minimum);
+    window.on_move = rect => moved.set(id, rect.copy());
+    window.on_change_workspace = workspace => moved_to.set(id, workspace);
+    return window;
 }
 
 class FakeLayout implements Layout {

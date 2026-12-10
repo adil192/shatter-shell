@@ -17,6 +17,7 @@ import { Forest } from '../src/core/tree/forest.js';
 import { Leaf } from '../src/core/tree/leaf.js';
 import { Orientation } from '../src/core/tree/orientation.js';
 import { Direction, direction_of, orientation_of, should_swap } from '../src/core/tree/placement.js';
+import { FakeWindow } from './fake_tree.js';
 
 const AUTO = { auto: 0 } as const;
 const PLACE: MonitorWorkspaceID = [monitorID(0), workspaceID(0)];
@@ -107,15 +108,9 @@ function dropping() {
     const all = new Map<number, ShatterWindow>();
     for (let id = 1; id <= 6; id++) {
         const frame = Mtk.Rectangle.new(id * 200, 0, 100, 100);
-        all.set(id, {
-            id,
-            leaf: null,
-            minimum_size: () => [0, 0],
-            frame: () => frame.copy(),
-            move: () => port.calls.push(['moved', id]),
-            change_workspace: () => {},
-            has_focus: () => false,
-        });
+        const window = new FakeWindow(id, frame);
+        window.on_move = () => port.calls.push(['moved', id]);
+        all.set(id, window);
     }
     const win = (id: number) => all.get(id)!;
     const root = forest.add_tree(win(1), Mtk.Rectangle.new(0, 0, 1000, 500), [monitorID(0), workspaceID(0)], true).root;

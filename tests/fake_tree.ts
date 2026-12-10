@@ -4,11 +4,56 @@ import type { Fork } from '../src/core/tree/fork.js';
 import type { Layout } from '../src/core/tree/layout.js';
 import type { TabBar } from '../src/core/tree/tab_bar.js';
 import type { Workspace } from '../src/core/tree/workspace_list.js';
-import type { ShatterWindow } from '../src/core/windows/shatter_window.js';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
 import { Forest } from '../src/core/tree/forest.js';
+import { ShatterWindow, type WindowKind } from '../src/core/windows/shatter_window.js';
+
+/** A window that tiles by default, with a frame and a minimum size */
+export class FakeWindow extends ShatterWindow {
+    on_move: (rect: Mtk.Rectangle) => void = () => {};
+    on_change_workspace: (workspace: WorkspaceID) => void = () => {};
+    focused = false;
+
+    constructor(
+        id: number,
+        public rect: Mtk.Rectangle = Mtk.Rectangle.new(0, 0, 0, 0),
+        public minimum: [number, number] = [0, 0],
+        public facts: Partial<WindowKind> = {},
+    ) {
+        super(id);
+    }
+    minimum_size(): [number, number] {
+        return this.minimum;
+    }
+    frame(): Mtk.Rectangle {
+        return this.rect.copy();
+    }
+    move(rect: Mtk.Rectangle) {
+        this.on_move(rect);
+    }
+    change_workspace(workspace: WorkspaceID) {
+        this.on_change_workspace(workspace);
+    }
+    has_focus(): boolean {
+        return this.focused;
+    }
+    kind(): WindowKind {
+        return {
+            role: null,
+            min: null,
+            max: null,
+            normal: true,
+            skips_taskbar: false,
+            transient: false,
+            wm_class: 'app',
+            name: 'App',
+            title: 'Title',
+            ...this.facts,
+        };
+    }
+}
 
 /** A workspace whose index only the WorkspaceList may know */
 export const workspace = (): Workspace => ({
@@ -30,16 +75,12 @@ export class FakeTabBar implements TabBar {
 
 export function windows(moved: Map<number, Mtk.Rectangle>, focused: number | null): Map<number, ShatterWindow> {
     const all = new Map<number, ShatterWindow>();
-    for (let id = 1; id <= 24; id++)
-        all.set(id, {
-            id,
-            leaf: null,
-            minimum_size: () => [0, 0],
-            frame: () => Mtk.Rectangle.new(0, 0, 0, 0),
-            move: rect => moved.set(id, rect.copy()),
-            change_workspace: () => {},
-            has_focus: () => id === focused,
-        });
+    for (let id = 1; id <= 24; id++) {
+        const window = new FakeWindow(id);
+        window.on_move = rect => moved.set(id, rect.copy());
+        window.focused = id === focused;
+        all.set(id, window);
+    }
     return all;
 }
 
