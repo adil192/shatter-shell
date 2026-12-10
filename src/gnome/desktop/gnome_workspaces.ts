@@ -3,7 +3,7 @@ import type GObject from 'gi://GObject';
 import type Meta from 'gi://Meta';
 
 import type { Signals } from '../../core/signals.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 import type { GShatterWindow } from '../windows/g_shatter_window.js';
 
 import { workspaceID } from '../../core/ids.js';

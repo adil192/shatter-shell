@@ -2,7 +2,7 @@ import Mtk from 'gi://Mtk';
 
 import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import { Leaf } from '../../core/tree/leaf.js';
 import * as gaps from '../../core/tree/smart_gaps.js';

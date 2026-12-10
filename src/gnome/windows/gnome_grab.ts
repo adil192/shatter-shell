@@ -8,7 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import type { EdgeSide } from '../../core/movement.js';
 import type { Signals } from '../../core/signals.js';
 import type { Grab, Target } from '../../core/windows/grab.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 import type { GnomeForest } from '../tree/gnome_forest.js';
 
 import * as geom from '../../core/geom.js';

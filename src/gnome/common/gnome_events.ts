@@ -1,6 +1,6 @@
 import type Meta from 'gi://Meta';
 
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import { Dispatcher } from '../../core/events/dispatcher.js';
 import {

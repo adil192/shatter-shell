@@ -5,7 +5,7 @@ import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 
 import type { Leaf, TabBar } from '../../core/tree/leaf.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import { GShatterWindow } from '../windows/g_shatter_window.js';
 import { TAB_HEIGHT_UNSCALED, TAB_SEPARATION_UNSCALED, TabActive, TabButton } from './tab_button.js';

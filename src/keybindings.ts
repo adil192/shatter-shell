@@ -2,7 +2,7 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import { wm } from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Ext } from './extension.js';
+import type { Ext } from './ext.js';
 
 export class Keybindings {
     global;

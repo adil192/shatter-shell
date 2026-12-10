@@ -4,7 +4,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ControlsState } from 'resource:///org/gnome/shell/ui/overviewControls.js';
 
 import type { Config } from '../config.js';
-import type { Ext } from '../extension.js';
+import type { Ext } from '../ext.js';
 import type { GShatterWindow } from './windows/g_shatter_window.js';
 
 import * as add_exception from '../dialog_add_exception.js';

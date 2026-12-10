@@ -5,7 +5,7 @@ import Meta from 'gi://Meta';
 import type { Movement } from '../../core/movement.js';
 import type { Forest } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import { Leaf } from '../../core/tree/leaf.js';
 import { Placements } from '../../core/tree/placements.js';

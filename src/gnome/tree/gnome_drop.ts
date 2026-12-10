@@ -1,7 +1,7 @@
 import type Mtk from 'gi://Mtk';
 
 import type { MoveByCursor } from '../../core/tree/forest.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 import type { GnomeForest } from './gnome_forest.js';
 
 import { type Direction, drop_action, drop_placement, swaps } from '../../core/tree/placement.js';

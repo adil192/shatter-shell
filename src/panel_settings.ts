@@ -11,7 +11,7 @@ import {
     PopupMenu,
 } from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import type { Ext } from './extension.js';
+import type { Ext } from './ext.js';
 
 import { number_entry, toggle } from './menu_items.js';
 import { get_current_path } from './paths.js';

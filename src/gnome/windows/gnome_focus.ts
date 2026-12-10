@@ -1,6 +1,6 @@
 import type { Leaf } from '../../core/tree/leaf.js';
 import type { ShatterWindow } from '../../core/windows/shatter_window.js';
-import type { Ext } from '../../extension.js';
+import type { Ext } from '../../ext.js';
 
 import { FocusSelector } from './focus_selector.js';
 import { GShatterWindow } from './g_shatter_window.js';
