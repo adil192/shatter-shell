@@ -249,7 +249,7 @@ export class GnomeTabBar implements TabBar {
 
     /** Disconnects a tab from the stack */
     tab_disconnect(c: Tab) {
-        const window = this.ext.windows.get(c.id);
+        const window = this.ext.gnome_windows.windows.get(c.id);
         if (window) {
             for (const s of c.signals) window.meta.disconnect(s);
             if (this.on_active_workspace()) window.visibility.fade_in();
@@ -275,7 +275,7 @@ export class GnomeTabBar implements TabBar {
         // Disconnect stack signals from each window, and unhide them.
         for (const c of this.tabs) {
             this.tab_disconnect(c);
-            if (this.on_active_workspace()) this.ext.windows.get(c.id)?.visibility.fade_in();
+            if (this.on_active_workspace()) this.ext.gnome_windows.windows.get(c.id)?.visibility.fade_in();
         }
 
         for (const c of this.tabs) c.button.destroy();
@@ -320,7 +320,7 @@ export class GnomeTabBar implements TabBar {
 
             for (const c of this.tabs.splice(0)) {
                 this.tab_disconnect(c);
-                const window = this.ext.windows.get(c.id);
+                const window = this.ext.gnome_windows.windows.get(c.id);
                 if (window) this.add(window);
             }
 
@@ -432,7 +432,7 @@ export class GnomeTabBar implements TabBar {
     /** Draws the tabs at half opacity unless the stack has the focused window, as libadwaita does with unfocused header bars. */
     private update_focus() {
         const focus_window = global.display.focus_window;
-        const focused = this.tabs.some(tab => this.ext.windows.get(tab.id)?.meta === focus_window);
+        const focused = this.tabs.some(tab => this.ext.gnome_windows.windows.get(tab.id)?.meta === focus_window);
 
         for (const tab of this.tabs) tab.button.opacity = focused ? 255 : 128;
     }
@@ -520,7 +520,7 @@ export class GnomeTabBar implements TabBar {
     }
 
     private window_exec(tab: Tab, window_id: WindowId, func: (window: GShatterWindow) => void) {
-        const window = this.ext.windows.get(window_id);
+        const window = this.ext.gnome_windows.windows.get(window_id);
         if (window && window.actor_exists()) {
             func(window);
         } else {

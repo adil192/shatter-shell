@@ -419,7 +419,7 @@ export class GShatterWindow extends ShatterWindow {
             return (
                 !this.destroying
                 && this.actor_exists()
-                && this.ext.get_focused_window() == this
+                && this.ext.gnome_windows.get_focused_window() == this
                 && !this.meta.is_fullscreen()
                 && (!this.is_single_max_screen() || this.is_snap_edge())
                 && !this.meta.minimized
@@ -580,12 +580,12 @@ export class GShatterWindow extends ShatterWindow {
         this.was_tilable = is_tilable;
 
         if (is_tilable) {
-            this.ext.connect_tilable_window_signals(this);
+            this.ext.gnome_windows.connect_tilable_window_signals(this);
             if (!this.meta.minimized) {
                 if (update_auto_tiler) this.ext.gnome_forest?.auto_tile(this, this.ext.init);
             }
         } else {
-            this.ext.disconnect_tilable_window_signals(this);
+            this.ext.gnome_windows.disconnect_tilable_window_signals(this);
             if (this.is_maximized() || this.meta.is_fullscreen()) {
                 // Retain tiled position for when the window is unmaximized.
             } else {

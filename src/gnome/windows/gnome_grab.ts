@@ -82,7 +82,7 @@ export class GnomeGrab {
         }
 
         if (this.blocked !== null) {
-            ext.size_signals_unblock(this.blocked);
+            ext.gnome_windows.size_signals_unblock(this.blocked);
             this.blocked.grab = false;
             this.blocked = null;
         }
@@ -92,7 +92,7 @@ export class GnomeGrab {
 
     private ended(meta: Meta.Window, op?: number) {
         const { ext } = this;
-        const win = ext.get_window(meta);
+        const win = ext.gnome_windows.get_window(meta);
 
         if (win !== null) {
             win.grab = false;
@@ -112,7 +112,7 @@ export class GnomeGrab {
         const at = ext.gnome_forest;
         const kind = kind_of(op);
 
-        ext.size_signals_unblock(win);
+        ext.gnome_windows.size_signals_unblock(win);
 
         if (win.meta.minimized) {
             ext.on_minimize(win);
@@ -215,7 +215,7 @@ export class GnomeGrab {
         if (!meta) return;
 
         const { ext } = this;
-        const win = ext.get_window(meta);
+        const win = ext.gnome_windows.get_window(meta);
         if (!win) return;
 
         win.grab = true;
@@ -225,7 +225,7 @@ export class GnomeGrab {
 
         const preview = this.grab.start(win, kind_of(op), overview.visible);
 
-        ext.size_signals_block(win);
+        ext.gnome_windows.size_signals_block(win);
         this.blocked = win;
 
         if (!preview) return;
@@ -247,7 +247,7 @@ export class GnomeGrab {
         const [cursor, monitor] = ext.cursor_status();
 
         let attach_to: GShatterWindow | null = null;
-        for (const found of ext.windows_at_pointer(cursor, monitor, workspace)) {
+        for (const found of ext.gnome_windows.windows_at_pointer(cursor, monitor, workspace)) {
             if (found !== win && found.leaf !== null) {
                 attach_to = found;
                 break;

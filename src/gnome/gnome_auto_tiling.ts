@@ -26,7 +26,7 @@ export class GnomeAutoTiling {
         return new Forest(
             new MutterWorkspaces(),
             ext.sizes,
-            { has_focus: window => ext.windows.get(window)?.meta.has_focus() ?? false },
+            { has_focus: window => ext.gnome_windows.windows.get(window)?.meta.has_focus() ?? false },
             message => Log.warn(message),
         );
     }
@@ -90,7 +90,7 @@ export class GnomeAutoTiling {
 
         settings.set_tile_by_default(true);
 
-        for (const window of ext.windows.values()) {
+        for (const window of ext.gnome_windows.windows.values()) {
             if (!window.is_tilable()) continue;
             if (!window.meta.get_compositor_private<Meta.WindowActor | null>()) continue;
             if (window.meta.minimized) continue;

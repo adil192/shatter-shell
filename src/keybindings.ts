@@ -26,7 +26,7 @@ export class Keybindings {
             'focus-right': () => ext.focus_right(),
 
             'tile-orientation': () => {
-                const win = ext.get_focused_window();
+                const win = ext.gnome_windows.get_focused_window();
                 if (win && ext.gnome_forest) {
                     ext.gnome_forest.toggle_orientation(win);
                     ext.register_fn(() => win.request_activate(true));
@@ -39,13 +39,14 @@ export class Keybindings {
 
             'toggle-stacking-global': () => ext.gnome_forest?.toggle_stacking(),
 
-            'tile-move-left-global': () => ext.gnome_tiling_mode.move_left(ext.get_focused_window()?.id),
+            'tile-move-left-global': () => ext.gnome_tiling_mode.move_left(ext.gnome_windows.get_focused_window()?.id),
 
-            'tile-move-down-global': () => ext.gnome_tiling_mode.move_down(ext.get_focused_window()?.id),
+            'tile-move-down-global': () => ext.gnome_tiling_mode.move_down(ext.gnome_windows.get_focused_window()?.id),
 
-            'tile-move-up-global': () => ext.gnome_tiling_mode.move_up(ext.get_focused_window()?.id),
+            'tile-move-up-global': () => ext.gnome_tiling_mode.move_up(ext.gnome_windows.get_focused_window()?.id),
 
-            'tile-move-right-global': () => ext.gnome_tiling_mode.move_right(ext.get_focused_window()?.id),
+            'tile-move-right-global': () =>
+                ext.gnome_tiling_mode.move_right(ext.gnome_windows.get_focused_window()?.id),
         };
     }
 

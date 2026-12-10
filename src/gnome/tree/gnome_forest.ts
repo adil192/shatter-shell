@@ -36,7 +36,7 @@ export class GnomeForest {
 
     /** Revives into `forest`, a new, empty one; fills `revived` with each revived fork by the id it was saved with */
     static fromJson(ext: Ext, json: GnomeForestJson, forest: Forest, revived: Map<number, Fork>): GnomeForest {
-        const tabbed = forest.revive(json.forest, id => ext.windows.get(id) ?? null, revived);
+        const tabbed = forest.revive(json.forest, id => ext.gnome_windows.windows.get(id) ?? null, revived);
         const gnome_forest = new GnomeForest(ext, forest);
         for (const leaf of tabbed) leaf.give_tabs(gnome_forest.make_bar);
         return gnome_forest;
@@ -263,7 +263,7 @@ export class GnomeForest {
     }
 
     toggle_floating() {
-        const focused = this.ext.get_focused_window();
+        const focused = this.ext.gnome_windows.get_focused_window();
         if (!focused) return;
 
         if (focused.toggle_floating(focused.was_tilable) === 'untile') {
@@ -284,7 +284,7 @@ export class GnomeForest {
     }
 
     toggle_stacking(window?: GShatterWindow) {
-        const focused = window ?? this.ext.get_focused_window();
+        const focused = window ?? this.ext.gnome_windows.get_focused_window();
         if (!focused) return;
 
         // Disable floating if floating is enabled
@@ -329,7 +329,7 @@ export class GnomeForest {
             return Err('no window has been previously focused');
         }
 
-        const onto = this.ext.windows.get(prev);
+        const onto = this.ext.gnome_windows.windows.get(prev);
 
         if (!onto) {
             return Err('no focus window');

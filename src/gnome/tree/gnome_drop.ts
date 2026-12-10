@@ -43,7 +43,7 @@ export class GnomeDrop {
         }
 
         let attach_to = null;
-        for (const found of ext.windows_at_pointer(cursor, monitor, workspace)) {
+        for (const found of ext.gnome_windows.windows_at_pointer(cursor, monitor, workspace)) {
             if (found != win && found.leaf !== null) {
                 attach_to = found;
                 break;

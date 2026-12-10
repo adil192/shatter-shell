@@ -50,7 +50,7 @@ export class GnomeLayout {
     arrange() {
         const { ext, placements } = this;
         for (const [window_id, rect] of placements.windows) {
-            const window = ext.windows.get(window_id);
+            const window = ext.gnome_windows.windows.get(window_id);
             if (!window) continue;
 
             let on_complete = () => {
@@ -94,7 +94,7 @@ export class GnomeLayout {
 
                 for (const leaf_window of child.windows) {
                     const window = GShatterWindow.of(leaf_window);
-                    ext.size_signals_block(window);
+                    ext.gnome_windows.size_signals_block(window);
                     window.meta.change_workspace_by_index(workspace, true);
                     blocked.push(window);
                 }
@@ -109,7 +109,7 @@ export class GnomeLayout {
             this.tile(fork, area);
 
             for (const window of blocked) {
-                ext.size_signals_unblock(window);
+                ext.gnome_windows.size_signals_unblock(window);
             }
         }
     }
@@ -128,10 +128,10 @@ export class GnomeLayout {
             return;
         }
 
-        ext.size_signals_block(window);
+        ext.gnome_windows.size_signals_block(window);
         window.move(rect, () => {
             on_complete();
-            ext.size_signals_unblock(window);
+            ext.gnome_windows.size_signals_unblock(window);
         });
     }
 }
