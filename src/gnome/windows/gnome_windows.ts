@@ -261,7 +261,7 @@ export class GnomeWindows {
     /** Triggered when a window has been focused */
     on_focused(win: GShatterWindow) {
         // Track history of focused windows, but do not permit duplicates.
-        this.ext.focus_history.focused(win.id, this.ext.active_workspace());
+        this.ext.focus_history.focused(win.id, this.ext.gnome_workspaces.active_workspace());
 
         this.size_signals_unblock(win);
 

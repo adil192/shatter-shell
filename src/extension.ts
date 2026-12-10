@@ -9,6 +9,7 @@ import * as Config from './config.js';
 import * as Events from './events.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
+import { GnomeWorkspaces } from './gnome/desktop/gnome_workspaces.js';
 import { GnomeSizes } from './gnome/gnome_sizes.js';
 import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
 import { GnomeForest, type GnomeForestJson } from './gnome/tree/gnome_forest.js';
@@ -38,7 +39,7 @@ import type { Misc } from '@girs/gnome-shell';
 import { ScreenShield } from 'resource:///org/gnome/shell/ui/screenShield.js';
 
 import * as geom from './core/geom.js';
-import { monitorID, workspaceID } from './core/ids.js';
+import { monitorID } from './core/ids.js';
 import { LayoutSizes } from './core/layout_sizes.js';
 import {
     type Migration as _Migration,
@@ -114,12 +115,15 @@ export class Ext {
     /** The windows the extension manages */
     readonly gnome_windows = new GnomeWindows(this);
 
+    /** The workspaces */
+    readonly gnome_workspaces = new GnomeWorkspaces(this);
+
     readonly gnome_sizes = new GnomeSizes(this);
 
     readonly gnome_layout = new GnomeLayout(this);
 
     /** A display config update is triggered on a workspace addition */
-    private ignore_display_update: boolean = false;
+    ignore_display_update: boolean = false;
 
     /** Functions replaced in GNOME */
     private readonly injections = new InjectionManager();
@@ -412,11 +416,6 @@ export class Ext {
         return monitorID(display.get_current_monitor());
     }
 
-    active_workspace(): WorkspaceID {
-        const id = wom.get_active_workspace_index();
-        return workspaceID(id);
-    }
-
     exit_modes() {
         this.gnome_tiling_mode.exit();
         this.overlay.visible = false;
@@ -511,70 +510,9 @@ export class Ext {
         return Mtk.Rectangle.new_empty();
     }
 
-    on_active_workspace_changed() {
-        this.register_fn(() => {
-            this.exit_modes();
-
-            const activate_window = (window: Window.GShatterWindow) => {
-                this.gnome_windows.on_focused(window);
-                window.request_activate(true);
-                this.focus_history.restart_from(window.id);
-            };
-
-            const focused = this.gnome_windows.get_focused_window();
-            if (focused && focused.same_workspace()) {
-                activate_window(focused);
-                return;
-            }
-
-            // Activate the last-active window on workspace.
-            const workspace_id = this.active_workspace();
-            const active = this.focus_history.last_on(workspace_id);
-            if (active !== null) {
-                const window = this.gnome_windows.windows.get(active);
-                if (window && window.workspace_id() == workspace_id && !window.meta.minimized) {
-                    activate_window(window);
-                    return;
-                }
-            }
-
-            // If window was not found, activate the first window on workspace.
-            const workspace = wom.get_workspace_by_index(workspace_id);
-            if (workspace) {
-                for (const win of workspace.list_windows()) {
-                    const window = this.gnome_windows.get_window(win);
-                    if (window && !window.meta.minimized) {
-                        activate_window(window);
-                        return;
-                    }
-                }
-            }
-        });
-    }
-
     on_overview_shown() {
         this.exit_modes();
         this.gnome_grab.cancel();
-    }
-
-    on_workspace_added(_number: number) {
-        this.ignore_display_update = true;
-    }
-
-    on_workspace_removed(_number: number) {
-        // Fix phantom apps in dash
-        const to_delete = [];
-        for (const [window_id, window] of this.gnome_windows.windows) {
-            if (window.actor_exists()) continue;
-
-            if (this.gnome_forest) {
-                this.gnome_forest.detach_window(window);
-            } else {
-                to_delete.push(window_id);
-            }
-        }
-
-        for (const window_id of to_delete) this.gnome_windows.forget_window(window_id);
     }
 
     set_overlay(rect: Mtk.Rectangle) {
@@ -592,8 +530,6 @@ export class Ext {
             movement();
             return true;
         });
-
-        const workspace_manager = wom;
 
         this.signals.connect_with(display, () =>
             display.connect('workareas-changed', () => {
@@ -635,31 +571,7 @@ export class Ext {
 
         this.gnome_windows.attach(this.signals);
 
-        this.signals.connect_with(workspace_manager, () =>
-            workspace_manager.connect('active-workspace-changed', () => {
-                this.on_active_workspace_changed();
-            }),
-        );
-
-        this.signals.connect_with(workspace_manager, () =>
-            workspace_manager.connect('workspace-removed', (_, number) => {
-                this.on_workspace_removed(number);
-            }),
-        );
-
-        this.signals.connect_with(workspace_manager, () =>
-            workspace_manager.connect('workspace-added', (_, number) => {
-                this.on_workspace_added(number);
-            }),
-        );
-
-        // Bind show desktop and remove the active hint
-        this.signals.connect_with(workspace_manager, () =>
-            workspace_manager.connect('showing-desktop-changed', () => {
-                this.gnome_windows.hide_all_borders();
-                this.focus_history.clear();
-            }),
-        );
+        this.gnome_workspaces.attach(this.signals);
 
         // Post-init
 
@@ -711,11 +623,6 @@ export class Ext {
         for (const window of this.gnome_windows.windows.values()) {
             if (window.is_tilable()) this.gnome_tiling_mode.snap(window);
         }
-    }
-
-    /** Switch to a workspace by its index */
-    switch_to_workspace(id: WorkspaceID) {
-        this.workspace_by_id(id)?.activate(global.get_current_time());
     }
 
     /** Calls a function once windows are no longer queued for movement. */
@@ -891,11 +798,6 @@ export class Ext {
         return [cursor, monitor];
     }
 
-    /** Fetch a workspace by its index */
-    workspace_by_id(id: WorkspaceID): Meta.Workspace | null {
-        return wom.get_workspace_by_index(id);
-    }
-
     placement(win: Window.GShatterWindow): MonitorWorkspaceID {
         const fork = win.leaf?.parent;
         return fork ? [fork.monitor, fork.workspace] : this.workspace_id(win);
@@ -904,7 +806,7 @@ export class Ext {
     workspace_id(window: Window.GShatterWindow | null = null): MonitorWorkspaceID {
         const id: MonitorWorkspaceID = window
             ? [window.monitor_id(), window.workspace_id()]
-            : [this.active_monitor(), this.active_workspace()];
+            : [this.active_monitor(), this.gnome_workspaces.active_workspace()];
 
         if (id[0] < 0) id[0] = monitorID(0);
         if (id[1] < 0) id[1] = 0;

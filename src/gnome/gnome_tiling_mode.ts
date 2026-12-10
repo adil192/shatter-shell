@@ -417,7 +417,7 @@ export class GnomeTilingMode {
             } else {
                 focused.ignore_detach = true;
                 gnome_forest.detach_window(focused);
-                gnome_forest.attach_to_workspace(focused, [move_to, this.ext.active_workspace()]);
+                gnome_forest.attach_to_workspace(focused, [move_to, this.ext.gnome_workspaces.active_workspace()]);
                 watching = focused;
             }
         }
