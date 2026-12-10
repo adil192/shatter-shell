@@ -59,6 +59,7 @@ Tasks for a tester to verify when approving a patch. Use complex window layouts 
 - [ ] With "Auto-dissolve stacks with a single window" disabled, a stack keeps its tab bar when only one window is left in it, and closing a window in it focuses the remaining one.
 - [ ] Toggling stacking on a lone window still gives it a tab bar, so that other windows can be moved into it.
 - [ ] Minimizing one of two stacked windows keeps the stack, and restoring it puts it back as a tab.
+- [ ] A middle click on a tab closes its window, and a left click still activates it.
 - [ ] Inserting a workspace before a stack (at the start with the move-to-workspace shortcut, or anywhere by dragging to a gap in the overview) keeps its tabs, the surrounding split layout, and any minimized windows minimized.
 - [ ] After inserting a workspace, the tab bar shows on the workspace that the stack moved to and not on the new one, and moving or closing tabs there still works.
 - [ ] Using the move-to-workspace shortcut on a tab on the first workspace moves only that tab to the new workspace.
