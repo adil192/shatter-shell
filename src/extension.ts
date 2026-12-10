@@ -295,10 +295,7 @@ export class Ext {
     signals_attach() {
         this.gnome_theme.attach(this.signals);
 
-        this.gnome_tiling_mode.queue.start(100, movement => {
-            movement();
-            return true;
-        });
+        this.gnome_tiling_mode.attach();
 
         this.gnome_monitors.attach(this.signals);
 
@@ -336,14 +333,7 @@ export class Ext {
     signals_remove() {
         this.signals.disconnect_all();
 
-        for (const win of this.gnome_windows.windows.values()) {
-            win.disconnect_signals();
-        }
-
-        for (const [_meta, tag] of this.gnome_windows.size_requests) {
-            GLib.source_remove(tag);
-        }
-        this.gnome_windows.size_requests.clear();
+        this.gnome_windows.detach();
 
         for (const tag of this.timeouts) {
             GLib.source_remove(tag);
@@ -352,20 +342,9 @@ export class Ext {
 
         this.gnome_grab.cancel();
 
-        if (this.gnome_monitors.displays_updating !== null) {
-            GLib.source_remove(this.gnome_monitors.displays_updating);
-            this.gnome_monitors.displays_updating = null;
-        }
+        this.gnome_monitors.detach();
 
-        this.gnome_monitors.migration_exec?.stop();
-        this.gnome_monitors.migration_exec = null;
-
-        if (this.gnome_monitors.workareas_update !== null) {
-            GLib.source_remove(this.gnome_monitors.workareas_update);
-            this.gnome_monitors.workareas_update = null;
-        }
-
-        this.gnome_tiling_mode.queue.stop();
+        this.gnome_tiling_mode.detach();
     }
 }
 
