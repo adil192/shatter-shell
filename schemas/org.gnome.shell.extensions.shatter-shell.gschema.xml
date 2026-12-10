@@ -72,6 +72,12 @@
             <summary>Space left and right of each tab, and between tabs, in size units</summary>
         </key>
 
+        <key type="u" name="tab-margin-vertical">
+            <default>1</default>
+            <range min="0" max="4"/>
+            <summary>Space above and below the tabs inside the tab bar, in size units</summary>
+        </key>
+
         <key type="b" name="mouse-cursor-follows-active-window">
             <default>false</default>
             <summary>Move cursor to active window when navigating with keyboard shortcuts or touchpad gestures</summary>
