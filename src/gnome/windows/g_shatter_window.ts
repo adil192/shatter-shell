@@ -6,7 +6,6 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Fork } from '../../core/tree/fork.js';
 import type { Leaf } from '../../core/tree/leaf.js';
 import type { WindowKind } from '../../core/windows/shatter_window.js';
 import type { Ext } from '../../extension.js';
@@ -77,7 +76,6 @@ export class GShatterWindow extends ShatterWindow {
     blocked: boolean = false;
     activate_after_move: boolean = false;
     ignore_detach: boolean = false;
-    was_attached_to?: [Fork, boolean | Leaf];
     destroying: boolean = false;
 
     // True if this window is currently smart-gapped

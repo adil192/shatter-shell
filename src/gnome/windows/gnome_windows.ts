@@ -8,7 +8,6 @@ import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Signals } from '../../core/signals.js';
-import type { Leaf } from '../../core/tree/leaf.js';
 import type { Ext } from '../../extension.js';
 
 import * as geom from '../../core/geom.js';
@@ -556,47 +555,22 @@ export class GnomeWindows {
 
         if (this.ext.gnome_forest) {
             if (win.meta.minimized) {
-                const fork = win.leaf?.parent ?? null;
-                if (!fork) return;
-
-                let attachment: boolean | Leaf;
-                if (win.stack !== null) {
-                    attachment = win.stack;
-                } else {
-                    attachment = fork.left.lone_window()?.id === win.id;
-                }
-
-                win.was_attached_to = [fork, attachment];
+                if (!win.remember_return()) return;
                 this.ext.gnome_forest.detach_window(win);
             } else if (!win.floating) {
-                if (win.was_attached_to) {
-                    const [fork, attachment] = win.was_attached_to;
-                    delete win.was_attached_to;
-
-                    const gnome_forest = this.ext.gnome_forest;
-
-                    // The fork may have left the tree while the window was minimized
-                    if (!fork.detached) {
-                        if (typeof attachment === 'boolean') {
-                            gnome_forest.forest.attach_fork(fork, win, attachment);
-                            this.remember_place(win.id);
-                            gnome_forest.tile(fork, fork.area);
-                            return;
-                        } else {
-                            if (attachment.tabbed) {
-                                const stack_info = gnome_forest.find_stack(GShatterWindow.of(attachment.active));
-                                if (stack_info) {
-                                    const stack_node: Leaf = stack_info[1];
-
-                                    this.remember_place(win.id);
-                                    stack_node.insert(win, true);
-                                    attachment.activate(win.id);
-                                    gnome_forest.tile(fork, fork.area);
-                                    return;
-                                }
-                            }
-                        }
-                    }
+                const gnome_forest = this.ext.gnome_forest;
+                const place = win.take_return();
+                if (place && 'left' in place) {
+                    gnome_forest.forest.attach_fork(place.fork, win, place.left);
+                    this.remember_place(win.id);
+                    gnome_forest.tile(place.fork, place.fork.area);
+                    return;
+                } else if (place) {
+                    this.remember_place(win.id);
+                    place.tabs.insert(win, true);
+                    place.tabs.activate(win.id);
+                    gnome_forest.tile(place.fork, place.fork.area);
+                    return;
                 }
 
                 this.ext.gnome_forest.auto_tile(win, false);
