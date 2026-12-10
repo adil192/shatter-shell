@@ -4,7 +4,7 @@
 
 import Mtk from 'gi://Mtk';
 
-import { workspaceID } from './ids.js';
+import { workspaceID } from '../ids.js';
 
 /** A monitor's area, and the part of it that windows may use */
 export type MonitorInfo = {
