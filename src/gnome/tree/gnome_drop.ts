@@ -17,7 +17,7 @@ export class GnomeDrop implements DropPort {
 
     land(win: GShatterWindow, on_different_monitor: boolean) {
         const { ext } = this;
-        const [cursor, monitor] = ext.cursor_status();
+        const [cursor, monitor] = ext.gnome_monitors.cursor_status();
         const pointer_place: MonitorWorkspaceID = [monitor, ext.gnome_workspaces.active_workspace()];
 
         this.drop.land(
