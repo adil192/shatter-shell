@@ -12,9 +12,6 @@ export enum TabActive {
     urgent,
 }
 
-/** Height of the tab bar itself, excluding the gap between it and the window. */
-export const TAB_BAR_HEIGHT_UNSCALED = 40 as const;
-
 const TAB_ICON_SIZE = 17 as const;
 
 export class TabButton extends St.Button {

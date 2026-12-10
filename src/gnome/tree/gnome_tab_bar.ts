@@ -12,7 +12,7 @@ import type { Ext } from '../../ext.js';
 
 import { Log } from '../common/log.js';
 import { GShatterWindow } from '../windows/g_shatter_window.js';
-import { TAB_BAR_HEIGHT_UNSCALED, TabActive, TabButton } from './tab_button.js';
+import { TabActive, TabButton } from './tab_button.js';
 
 /** How far, in pixels, a pressed tab must move along the bar before it's dragged rather than clicked */
 const TAB_DRAG_THRESHOLD = 8;
@@ -24,7 +24,7 @@ function get_tab_separation(ext: Ext): number {
 
 /** Space a stack reserves above its windows: the tab bar plus the gap below it. */
 export function get_tab_height(ext: Ext): number {
-    return TAB_BAR_HEIGHT_UNSCALED * ext.sizes.scale + get_tab_separation(ext);
+    return ext.settings.get_tab_bar_height() * ext.settings.get_size_unit() * ext.sizes.scale + get_tab_separation(ext);
 }
 
 interface Tab {

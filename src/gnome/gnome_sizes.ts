@@ -18,7 +18,9 @@ export class GnomeSizes {
         signals.connect_with(settings, () => settings.connect('changed::gap-outer', () => this.on_gap_outer()));
         signals.connect_with(settings, () => settings.connect('changed::smart-gaps', () => this.on_smart_gaps()));
         signals.connect_with(settings, () => settings.connect('changed::size-unit', () => this.on_size_unit()));
-        signals.connect_with(settings, () => settings.connect('changed::tab-bar-gap', () => this.on_tab_bar_gap()));
+        for (const key of ['tab-bar-gap', 'tab-bar-height']) {
+            signals.connect_with(settings, () => settings.connect(`changed::${key}`, () => this.on_tab_bar()));
+        }
 
         signals.connect_with(St.ThemeContext.get_for_stage(global.stage), theme =>
             theme.connect('notify::scale-factor', () => this.on_scale()),
@@ -66,7 +68,7 @@ export class GnomeSizes {
         ext.gnome_windows.show_border_on_focused();
     }
 
-    private on_tab_bar_gap() {
+    private on_tab_bar() {
         const { ext } = this;
         if (!ext.gnome_forest) return;
 
