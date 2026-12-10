@@ -3,7 +3,9 @@ import type GObject from 'gi://GObject';
 
 import GLib from 'gi://GLib';
 import Mtk from 'gi://Mtk';
+import { InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import { ScreenShield } from 'resource:///org/gnome/shell/ui/screenShield.js';
 
 import type { Migration as _Migration, MonitorInfo } from '../../core/desktop/monitor_changes.js';
 import type { Signals } from '../../core/signals.js';
@@ -25,6 +27,9 @@ const wom = global.workspace_manager;
 
 /** The monitors, and mutter's signals about them and their work areas */
 export class GnomeMonitors {
+    /** Updates the monitors once the screen is unlocked */
+    private readonly injections = new InjectionManager();
+
     constructor(private readonly ext: Ext) {}
 
     /** Set when the display configuration has been triggered for execution */
@@ -222,6 +227,13 @@ export class GnomeMonitors {
 
     /** Connects mutter's signals about monitors and their work areas */
     attach(signals: Signals<GObject.Object | Misc.signals.EventEmitter>) {
+        this.injections.overrideMethod(ScreenShield.prototype, 'deactivate', originalMethod => {
+            return (animate: boolean) => {
+                originalMethod.call(Main.screenShield, animate);
+                this.update_display_configuration();
+            };
+        });
+
         signals.connect_with(display, () =>
             display.connect('workareas-changed', () => {
                 this.update_display_configuration();
@@ -244,6 +256,8 @@ export class GnomeMonitors {
 
     /** Drops the pending display update, migration and work area update */
     detach() {
+        this.injections.clear();
+
         if (this.displays_updating !== null) {
             GLib.source_remove(this.displays_updating);
             this.displays_updating = null;

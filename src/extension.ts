@@ -2,7 +2,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Mtk from 'gi://Mtk';
 import St from 'gi://St';
-import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
+import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Config from './config.js';
@@ -21,10 +21,8 @@ import { GnomeWindows } from './gnome/windows/gnome_windows.js';
 import * as Keybindings from './keybindings.js';
 import * as PanelSettings from './panel_settings.js';
 import * as Settings from './settings.js';
-const { layoutManager, overview, panel, screenShield } = Main;
+const { layoutManager, overview, panel } = Main;
 import type { Misc } from '@girs/gnome-shell';
-
-import { ScreenShield } from 'resource:///org/gnome/shell/ui/screenShield.js';
 
 import { LayoutSizes } from './core/layout_sizes.js';
 import { Signals } from './core/signals.js';
@@ -85,9 +83,6 @@ export class Ext {
 
     readonly gnome_layout = new GnomeLayout(this);
 
-    /** Functions replaced in GNOME */
-    private readonly injections = new InjectionManager();
-
     /** Misc GLib timeouts that will need to be removed when the extension is `disable`d. */
     readonly timeouts = new Set<number>();
 
@@ -129,7 +124,6 @@ export class Ext {
         this.gnome_theme.pick_style();
         this.gnome_events.register_fn(() => this.gnome_theme.inject());
 
-        this.injections_add();
         this.signals_attach();
 
         layoutManager.addChrome(this.overlay);
@@ -156,7 +150,6 @@ export class Ext {
         this.overlay.destroy();
 
         this.signals_remove();
-        this.injections_remove();
 
         this.gnome_theme.unload();
 
@@ -168,19 +161,6 @@ export class Ext {
     exit_modes() {
         this.gnome_tiling_mode.exit();
         this.overlay.visible = false;
-    }
-
-    injections_add() {
-        this.injections.overrideMethod(ScreenShield.prototype, 'deactivate', originalMethod => {
-            return (animate: boolean) => {
-                originalMethod.call(screenShield, animate);
-                this.gnome_monitors.update_display_configuration();
-            };
-        });
-    }
-
-    injections_remove() {
-        this.injections.clear();
     }
 
     private load_sizes() {
