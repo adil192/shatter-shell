@@ -750,10 +750,8 @@ function place_pointer_on(ext: Ext, win: Meta.Window) {
     let x = rect.x;
     let y = rect.y;
 
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const keys = Object.keys(FocusPosition) as (keyof typeof FocusPosition)[];
-    const key = keys[ext.settings.get_mouse_cursor_focus_location()]!;
-    const pointer_position_ = FocusPosition[key];
+    const pointer_position_ =
+        Object.values(FocusPosition)[ext.settings.get_mouse_cursor_focus_location()] ?? FocusPosition.TopLeft;
 
     switch (pointer_position_) {
         case FocusPosition.TopLeft:
@@ -776,9 +774,6 @@ function place_pointer_on(ext: Ext, win: Meta.Window) {
             x += rect.width / 2 + 8;
             y += rect.height / 2 + 8;
             break;
-        default:
-            x += 8;
-            y += 8;
     }
 
     global.stage.get_context().get_backend().get_default_seat().warp_pointer(x, y);
