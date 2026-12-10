@@ -14,6 +14,9 @@ export enum TabActive {
 
 const TAB_ICON_SIZE = 17 as const;
 
+/** With 4 pixels of padding, this makes the close button a 24 pixel circle, as in libadwaita. */
+const CLOSE_ICON_SIZE = 16 as const;
+
 export class TabButton extends St.Button {
     static {
         GObject.registerClass(this);
@@ -49,7 +52,7 @@ export class TabButton extends St.Button {
         const close_button = new St.Button({
             child: new St.Icon({
                 icon_name: 'window-close-symbolic',
-                icon_size: TAB_ICON_SIZE,
+                icon_size: CLOSE_ICON_SIZE,
                 y_align: Clutter.ActorAlign.CENTER,
             }),
             y_expand: true,
