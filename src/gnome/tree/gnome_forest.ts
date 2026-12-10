@@ -266,15 +266,9 @@ export class GnomeForest {
         const focused = this.ext.get_focused_window();
         if (!focused) return;
 
-        if (focused.was_tilable) {
-            focused.force_tile = false;
-            if (focused.leaf?.parent) {
-                this.detach_window(focused);
-            }
-            focused.floating = true;
+        if (focused.toggle_floating(focused.was_tilable) === 'untile') {
+            if (focused.leaf?.parent) this.detach_window(focused);
         } else {
-            focused.floating = false;
-            focused.force_tile = true;
             this.auto_tile(focused, false);
         }
         focused.reconsider_tiling();

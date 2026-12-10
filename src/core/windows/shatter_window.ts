@@ -48,6 +48,22 @@ export abstract class ShatterWindow {
     abstract kind(): WindowKind;
 
     /**
+     * The user toggles floating: a window that may tile floats, and one that may not is made to
+     * tile. Says whether to untile or tile it now.
+     */
+    toggle_floating(was_tilable: boolean): 'untile' | 'tile' {
+        if (was_tilable) {
+            this.force_tile = false;
+            this.floating = true;
+            return 'untile';
+        }
+
+        this.floating = false;
+        this.force_tile = true;
+        return 'tile';
+    }
+
+    /**
      * Whether this window may tile. Being minimized, maximized or fullscreen for now doesn't count.
      *
      * The user's choice wins. Otherwise only normal windows that can be resized, to a size that leaves

@@ -19,6 +19,26 @@ function rules(oversized: [number, number] = [0, 0], floats: Array<[string, stri
 
 const window = (facts: Partial<WindowKind> = {}) => new FakeWindow(1, undefined, undefined, facts);
 
+describe('toggle_floating', () => {
+    test('a window that may tile floats, and is untiled', () => {
+        const w = window();
+        w.force_tile = true;
+        assert.equal(w.toggle_floating(true), 'untile');
+        assert.equal(w.floating, true);
+        assert.equal(w.force_tile, false);
+        assert.equal(w.tilable(rules().r), false);
+    });
+
+    test('a window that may not tile is made to tile, and is tiled', () => {
+        const w = window({ transient: true });
+        w.floating = true;
+        assert.equal(w.toggle_floating(false), 'tile');
+        assert.equal(w.floating, false);
+        assert.equal(w.force_tile, true);
+        assert.equal(w.tilable(rules().r), true);
+    });
+});
+
 describe('tilable', () => {
     test('a normal, resizable window with a class tiles', () => {
         assert.equal(window().tilable(rules().r), true);
