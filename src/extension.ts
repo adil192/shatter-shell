@@ -1,38 +1,31 @@
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import Mtk from 'gi://Mtk';
+import St from 'gi://St';
 import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
-
-import type { Fork } from './core/tree/fork.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Config from './config.js';
 import { OverviewShown } from './core/events/events.js';
 import { GnomeEvents } from './gnome/common/gnome_events.js';
+import { restore_state, save_state, type SavedStateJson } from './gnome/common/saved_state.js';
 import { GnomeMonitors } from './gnome/desktop/gnome_monitors.js';
 import { GnomeWorkspaces } from './gnome/desktop/gnome_workspaces.js';
 import { GnomeSizes } from './gnome/gnome_sizes.js';
 import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
-import { GnomeForest, type GnomeForestJson } from './gnome/tree/gnome_forest.js';
+import { GnomeForest } from './gnome/tree/gnome_forest.js';
 import { GnomeLayout } from './gnome/tree/gnome_layout.js';
-import * as Window from './gnome/windows/g_shatter_window.js';
 import { GnomeFocus } from './gnome/windows/gnome_focus.js';
 import { GnomeGrab } from './gnome/windows/gnome_grab.js';
 import { GnomeWindows } from './gnome/windows/gnome_windows.js';
 import * as Keybindings from './keybindings.js';
 import * as PanelSettings from './panel_settings.js';
 import * as Settings from './settings.js';
-
-const wom = global.workspace_manager;
-
-import GLib from 'gi://GLib';
-import GObject from 'gi://GObject';
-import Meta from 'gi://Meta';
-import Mtk from 'gi://Mtk';
-import St from 'gi://St';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const { layoutManager, overview, panel, screenShield } = Main;
 import type { Misc } from '@girs/gnome-shell';
 
 import { ScreenShield } from 'resource:///org/gnome/shell/ui/screenShield.js';
 
-import * as geom from './core/geom.js';
 import { LayoutSizes } from './core/layout_sizes.js';
 import { Signals } from './core/signals.js';
 import { FocusHistory } from './core/windows/focus_history.js';
@@ -45,17 +38,6 @@ import { Log } from './log.js';
 import { get_current_path } from './paths.js';
 
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
-
-type ExtJson = {
-    snapped: WindowId[];
-    windows: Window.GShatterWindowJson[];
-    gnome_forest: GnomeForestJson | undefined;
-    displays: [primaryMonitor: MonitorID, monitors: Array<[monitorID: MonitorID, monitorInfo: MonitorInfoJson]>];
-};
-type MonitorInfoJson = {
-    area: geom.MtkRectangleJson;
-    ws: geom.MtkRectangleJson;
-};
 
 export class Ext {
     /** The event queue; first, as the parts below queue work as they're built */
@@ -137,78 +119,6 @@ export class Ext {
     ) {
         this.load_sizes();
         this.gnome_exceptions = new GnomeExceptions(conf, this);
-    }
-
-    toJson(): ExtJson {
-        return {
-            snapped: [...this.gnome_tiling_mode.snapped],
-            windows: [...this.gnome_windows.windows.values()].map(win => win.toJson()),
-            gnome_forest: this.gnome_forest?.toJson(),
-            displays: [
-                this.gnome_monitors.displays[0],
-                Array.from(this.gnome_monitors.displays[1].entries()).map(([monitorID, monitorInfo]) => [
-                    monitorID,
-                    {
-                        area: geom.rectToJson(monitorInfo.area),
-                        ws: geom.rectToJson(monitorInfo.ws),
-                    },
-                ]),
-            ],
-        };
-    }
-
-    static fromJson(json: ExtJson, extension: ShatterShellExtension, config: Config.Config): Ext | undefined {
-        const all_windows: Meta.Window[] = [];
-        for (let i = 0; i < wom.get_n_workspaces(); ++i) {
-            const workspace = wom.get_workspace_by_index(i);
-            if (workspace) all_windows.push(...workspace.list_windows());
-        }
-        const by_id = new Map(all_windows.map(window => [window.get_stable_sequence(), window]));
-
-        const ext = new Ext(extension, config);
-        try {
-            // Windows closed while the extension was off are left out
-            for (const saved of json.windows) {
-                const meta = by_id.get(saved.id);
-                if (meta) ext.gnome_windows.windows.set(saved.id, Window.GShatterWindow.fromJson(ext, saved, meta));
-            }
-            ext.gnome_tiling_mode.snapped = new Set(json.snapped.filter(id => ext.gnome_windows.windows.has(id)));
-
-            const forks = new Map<number, Fork>();
-            if (json.gnome_forest)
-                ext.gnome_forest = GnomeForest.fromJson(ext, json.gnome_forest, ext.gnome_auto_tiling.forest(), forks);
-
-            // A minimized window goes back to its fork if that fork was revived
-            for (const { id, was_attached_to } of json.windows) {
-                const win = ext.gnome_windows.windows.get(id);
-                const fork = was_attached_to && forks.get(was_attached_to[0]);
-                if (!win || !fork) continue;
-                const [, at] = was_attached_to;
-                const place = typeof at === 'boolean' ? at : (ext.gnome_windows.windows.get(at)?.leaf ?? undefined);
-                if (place !== undefined) win.was_attached_to = [fork, place];
-            }
-
-            ext.gnome_monitors.displays = [
-                json.displays[0],
-                new Map(
-                    json.displays[1].map(([monitorID, { area, ws }]) => [
-                        monitorID,
-                        {
-                            area: geom.rectFromJson(area),
-                            ws: geom.rectFromJson(ws),
-                        },
-                    ]),
-                ),
-            ];
-
-            Log.debug('Restored Ext state successfully');
-            return ext;
-        } catch (error) {
-            if (error instanceof Error) Log.debug(error.message);
-            Log.debug('Failed to restore Ext state.');
-            ext.destroy();
-            return undefined;
-        }
     }
 
     initialize() {
@@ -368,12 +278,12 @@ export default class ShatterShellExtension extends Extension {
         // If `disable` got called while awaiting config, exit early.
         if (this._disabled) return;
 
-        let json: ExtJson | undefined;
+        let json: SavedStateJson | undefined;
         try {
             const json_string = settings.get_string('ext-saved-state');
             if (json_string) {
                 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-                json = JSON.parse(json_string) as ExtJson;
+                json = JSON.parse(json_string) as SavedStateJson;
             }
             settings.set_string('ext-saved-state', '');
         } catch (error) {
@@ -381,11 +291,12 @@ export default class ShatterShellExtension extends Extension {
             Log.debug('Failed to get saved state json from gsettings');
         }
 
-        if (json) {
-            this.ext = Ext.fromJson(json, this, config);
+        let ext = new Ext(this, config);
+        if (json && !restore_state(ext, json)) {
+            ext.destroy();
+            ext = new Ext(this, config);
         }
-        this.ext ??= new Ext(this, config);
-        const ext = this.ext;
+        this.ext = ext;
 
         ext.initialize();
 
@@ -402,7 +313,7 @@ export default class ShatterShellExtension extends Extension {
             // Extensions get disabled on lock. Save state to restore when unlocked.
             if (sessionMode.isLocked) {
                 try {
-                    const json = JSON.stringify(ext.toJson());
+                    const json = JSON.stringify(save_state(ext));
                     ext.settings.ext.set_string('ext-saved-state', json);
                     Log.debug('Saved Ext state successfully');
                 } catch (error) {
