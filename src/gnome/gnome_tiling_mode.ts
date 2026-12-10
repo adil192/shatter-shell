@@ -376,22 +376,22 @@ export class GnomeTilingMode {
                 if (force_detach) {
                     Node.stack_remove(forest, inner, fentity);
                     detach(Clutter.Orientation.HORIZONTAL, false);
-                } else if (!Node.stack_move_left(this.ext, forest, inner, fentity)) {
+                } else if (!Node.stack_move_left(forest, inner, fentity)) {
                     detach(Clutter.Orientation.HORIZONTAL, false);
                 }
 
-                this.ext.gnome_forest.update_stack(inner);
+                inner.bar?.update();
                 break;
 
             case Direction.Right:
                 if (force_detach) {
                     Node.stack_remove(forest, inner, fentity);
                     detach(Clutter.Orientation.HORIZONTAL, true);
-                } else if (!Node.stack_move_right(this.ext, forest, inner, fentity)) {
+                } else if (!Node.stack_move_right(forest, inner, fentity)) {
                     detach(Clutter.Orientation.HORIZONTAL, true);
                 }
 
-                this.ext.gnome_forest.update_stack(inner);
+                inner.bar?.update();
                 break;
 
             case Direction.Up:
@@ -544,7 +544,7 @@ export class GnomeTilingMode {
                     gnome_forest.detach_window(focused);
                     focused.ignore_detach = false;
 
-                    gnome_forest.update_stack(stack);
+                    stack.bar?.update();
 
                     gnome_forest.tile(stack_fork, stack_fork.area);
 
