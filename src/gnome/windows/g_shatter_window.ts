@@ -364,7 +364,7 @@ export class GShatterWindow extends ShatterWindow {
 
             this.ext.gnome_windows.queue_move(this, rect);
 
-            ext.register_fn(() => {
+            ext.gnome_events.register_fn(() => {
                 on_complete?.();
                 if (follow_overlay) ext.set_overlay(this.frame());
                 ext.gnome_windows.size_signals_unblock(this);

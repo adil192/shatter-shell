@@ -20,7 +20,7 @@ export class GnomeWorkspaces {
     }
 
     on_active_workspace_changed() {
-        this.ext.register_fn(() => {
+        this.ext.gnome_events.register_fn(() => {
             this.ext.exit_modes();
 
             const activate_window = (window: GShatterWindow) => {

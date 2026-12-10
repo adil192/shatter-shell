@@ -277,7 +277,7 @@ export class GnomeForest {
         const fork = win.leaf?.parent ?? null;
         if (!fork) return;
 
-        this.ext.register_fn(() => {
+        this.ext.gnome_events.register_fn(() => {
             if (!fork.detached) this.tile(fork, fork.area);
         });
     }
@@ -294,7 +294,7 @@ export class GnomeForest {
         focused.toggle_floating(focused.was_tilable, this.tiler);
         focused.reconsider_tiling();
 
-        this.ext.register_fn(() => focused.request_activate(true));
+        this.ext.gnome_events.register_fn(() => focused.request_activate(true));
     }
 
     toggle_orientation(window: GShatterWindow) {

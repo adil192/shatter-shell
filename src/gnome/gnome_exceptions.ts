@@ -33,10 +33,10 @@ export class GnomeExceptions {
         const event_handler = (event: string): boolean => {
             switch (event) {
                 case 'MODIFIED':
-                    ext.register_fn(() => void this.reload());
+                    ext.gnome_events.register_fn(() => void this.reload());
                     break;
                 case 'SELECT':
-                    ext.register_fn(() => this.pick());
+                    ext.gnome_events.register_fn(() => this.pick());
                     return false;
             }
 
