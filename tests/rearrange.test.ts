@@ -38,17 +38,26 @@ describe('moving in a stack', () => {
     test('left and right move a tab past its neighbour, and keep it in the stack', () => {
         const { forest, stack, win } = stacked();
 
-        assert.equal(rearrange.move_in_stack(forest, stack, win(2), Direction.Right, false), false);
+        assert.equal(
+            rearrange.move_in_stack(forest, stack, win(2), Direction.Right, false, () => {}),
+            false,
+        );
         assert.deepEqual(ids(stack), [1, 3, 2]);
 
-        assert.equal(rearrange.move_in_stack(forest, stack, win(2), Direction.Left, false), false);
+        assert.equal(
+            rearrange.move_in_stack(forest, stack, win(2), Direction.Left, false, () => {}),
+            false,
+        );
         assert.deepEqual(ids(stack), [1, 2, 3]);
     });
 
     test('a tab at the end leaves to that side, into a new fork with the stack', () => {
         const { forest, top, stack, win } = stacked();
 
-        assert.equal(rearrange.move_in_stack(forest, stack, win(1), Direction.Left, false), true);
+        assert.equal(
+            rearrange.move_in_stack(forest, stack, win(1), Direction.Left, false, () => {}),
+            true,
+        );
 
         const turned = top.left;
         assert.ok(turned instanceof Fork);
@@ -62,7 +71,10 @@ describe('moving in a stack', () => {
     test('up and down always leave, above or below the stack', () => {
         const { forest, top, stack, win } = stacked();
 
-        assert.equal(rearrange.move_in_stack(forest, stack, win(2), Direction.Down, false), true);
+        assert.equal(
+            rearrange.move_in_stack(forest, stack, win(2), Direction.Down, false, () => {}),
+            true,
+        );
 
         const turned = top.left;
         assert.ok(turned instanceof Fork);
@@ -74,13 +86,27 @@ describe('moving in a stack', () => {
     test('a tab asked to leave leaves from the middle of the stack too', () => {
         const { forest, top, stack, win } = stacked();
 
-        assert.equal(rearrange.move_in_stack(forest, stack, win(2), Direction.Right, true), true);
+        assert.equal(
+            rearrange.move_in_stack(forest, stack, win(2), Direction.Right, true, () => {}),
+            true,
+        );
 
         const turned = top.left;
         assert.ok(turned instanceof Fork);
         assert.equal(turned.left, stack);
         assert.equal(lone(turned, 'right'), 2);
         assert.deepEqual(ids(stack), [1, 3]);
+    });
+    test('runs before_leave only when the window leaves, before it goes beside the stack', () => {
+        const { forest, top, stack, win } = stacked();
+        const calls: Array<boolean> = [];
+        const before_leave = () => calls.push(top.left === stack);
+
+        rearrange.move_in_stack(forest, stack, win(2), Direction.Right, false, before_leave);
+        assert.deepEqual(calls, []);
+
+        rearrange.move_in_stack(forest, stack, win(2), Direction.Right, false, before_leave);
+        assert.deepEqual(calls, [true]);
     });
 });
 

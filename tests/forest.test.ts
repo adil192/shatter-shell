@@ -332,7 +332,7 @@ describe('Forest', () => {
                             const side = fork && win !== undefined ? fork.find_branch(win.id) : null;
                             if (!side?.is_leaf() || !side.tabbed || side.windows.length < 2) break;
                             const direction = pick([Direction.Left, Direction.Up, Direction.Right, Direction.Down])!;
-                            rearrange.move_in_stack(forest, side, win!, direction, next() < 0.2);
+                            rearrange.move_in_stack(forest, side, win!, direction, next() < 0.2, () => {});
                             break;
                         }
                     }

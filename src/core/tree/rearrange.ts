@@ -38,7 +38,7 @@ export function put_beside_stack(forest: Forest, stack: Leaf, window: ShatterWin
 /**
  * Moves a window of `stack` in a direction. Left and right move its tab, and it leaves the stack at
  * its end, or always when `leave`. Up and down always leave. A window that leaves goes beside the
- * stack. Says whether it left.
+ * stack, after `before_leave` ran. Says whether it left.
  */
 export function move_in_stack(
     forest: Forest,
@@ -46,6 +46,7 @@ export function move_in_stack(
     window: ShatterWindow,
     direction: Direction,
     leave: boolean,
+    before_leave: () => void,
 ): boolean {
     let left_stack: boolean;
     if (leave || direction === Direction.Up || direction === Direction.Down) {
@@ -57,6 +58,9 @@ export function move_in_stack(
         left_stack = !stack.move_right(window.id);
     }
 
-    if (left_stack) put_beside_stack(forest, stack, window, direction);
+    if (left_stack) {
+        before_leave();
+        put_beside_stack(forest, stack, window, direction);
+    }
     return left_stack;
 }
