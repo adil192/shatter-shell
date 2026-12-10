@@ -111,22 +111,37 @@ export class Forest {
         }
     }
 
+    /**
+     * Puts a window back on a side of a fork, as when it's shown again after being minimized. A fork
+     * with two sides moves them into a new fork on the other side, lined up and split as they were,
+     * and turns to fit its area, which undoes what {@link detach} did when the window left.
+     */
     attach_fork(fork: Fork, window: ShatterWindow, is_left: boolean) {
         const node = new Leaf(window);
 
-        if (is_left) {
-            if (fork.right) {
-                fork.right = this.create_fork(fork.left, fork.right, fork.area_of_right(this.sizes), fork.tree);
-            } else {
-                fork.right = fork.left;
-            }
+        if (fork.right) {
+            const orientation = fork.orientation;
+            const ratio = fork.length_left / fork.length();
 
+            fork.rebalance_orientation();
+            fork.orientation_changed = false;
+            fork.set_ratio(fork.length() / 2);
+
+            const area = is_left ? fork.area_of_right(this.sizes) : fork.area_of_left(this.sizes);
+            const sides = this.create_fork(fork.left, fork.right, area, fork.tree, orientation);
+            sides.set_ratio(Math.round(ratio * sides.length()));
+
+            if (is_left) {
+                fork.right = sides;
+                fork.left = node;
+            } else {
+                fork.left = sides;
+                fork.right = node;
+            }
+        } else if (is_left) {
+            fork.right = fork.left;
             fork.left = node;
         } else {
-            if (fork.right) {
-                fork.left = this.create_fork(fork.left, fork.right, fork.area_of_left(this.sizes), fork.tree);
-            }
-
             fork.right = node;
         }
     }
@@ -188,8 +203,14 @@ export class Forest {
         return fork;
     }
 
-    create_fork(left: Branch, right: Branch | null, area: Mtk.Rectangle, tree: Tree): Fork {
-        const orientation = area.width > area.height ? Orientation.HORIZONTAL : Orientation.VERTICAL;
+    /** Creates a fork, lined up as `orientation` says, or else to fit `area` */
+    create_fork(
+        left: Branch,
+        right: Branch | null,
+        area: Mtk.Rectangle,
+        tree: Tree,
+        orientation: Orientation = area.width > area.height ? Orientation.HORIZONTAL : Orientation.VERTICAL,
+    ): Fork {
         return new Fork(left, right, area, tree, orientation);
     }
 
@@ -272,7 +293,9 @@ export class Forest {
             }
         }
 
-        if (reflow_fork && !stack_detach) {
+        // A fork left with one side turns to fit its area, for the window that joins it next. One that
+        // still has two keeps them lined up as they were.
+        if (reflow_fork && !stack_detach && reflow_fork.right === null) {
             reflow_fork.rebalance_orientation();
         }
 
@@ -336,9 +359,12 @@ export class Forest {
         return parent;
     }
 
+    /** Moves the sides of a child fork up to its parent, along with how the child had them lined up and split */
     private reassign_children_to_parent(parent: Fork, child: Fork) {
+        const ratio = child.length_left / child.length();
         parent.left = child.left;
         parent.right = child.right;
+        parent.restore(child.orientation, ratio);
 
         this.delete_fork(child);
     }

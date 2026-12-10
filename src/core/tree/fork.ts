@@ -269,6 +269,14 @@ export class Fork extends Node {
         return this.area;
     }
 
+    /** Lines the fork up as `orientation` says, and splits it at `ratio` of its length */
+    restore(orientation: Orientation, ratio: number) {
+        this.orientation = orientation;
+        this.orientation_changed = false;
+        this.prev_ratio = ratio;
+        this.length_left = this.prev_length_left = Math.round(ratio * this.length());
+    }
+
     /** Sets the ratio of this fork
      *
      * Ensures that the ratio is never smaller or larger than the constraints.
