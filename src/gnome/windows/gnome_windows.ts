@@ -150,7 +150,7 @@ export class GnomeWindows {
     }
 
     forget_window(win: WindowId) {
-        this.ext.movements.delete(win);
+        this.movements.delete(win);
         this.ext.snapped.delete(win);
         this.windows.delete(win);
     }
@@ -162,7 +162,7 @@ export class GnomeWindows {
         if (is_new_window) {
             win.dont_animate_next_movement();
             actor.connect('first-frame', () => {
-                if (!this.ext.movements.has(win.id)) win.maybe_animate_next_movement();
+                if (!this.movements.has(win.id)) win.maybe_animate_next_movement();
             });
         }
 
@@ -230,7 +230,7 @@ export class GnomeWindows {
         this.windows.set(window_id, win);
 
         const grab_focus = () => {
-            this.ext.when_movements_empty(() => {
+            this.when_movements_empty(() => {
                 const window = this.windows.get(window_id);
                 if (window) this.ext.register_fn(() => window.request_activate(false));
             });
@@ -611,6 +611,58 @@ export class GnomeWindows {
                 win.meta.unminimize();
                 this.size_signals_unblock(win);
             }
+        }
+    }
+
+    /** Stores movements that have been queued */
+    movements: Map<WindowId, Mtk.Rectangle> = new Map();
+
+    /** Calls a function once windows are no longer queued for movement. */
+    when_movements_empty(func: () => void) {
+        if (this.movements.size === 0) {
+            return func();
+        }
+        const source = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 20, () => {
+            if (this.movements.size === 0) {
+                func();
+                this.ext.timeouts.delete(source);
+                return GLib.SOURCE_REMOVE;
+            } else {
+                return GLib.SOURCE_CONTINUE;
+            }
+        });
+        this.ext.timeouts.add(source);
+    }
+
+    /** Applies the move queued for a window, animated or not as the settings and the window say */
+    apply_move(window: GShatterWindow) {
+        /** Validate that the window's actor still exists. */
+        if (!window.actor_exists()) return;
+
+        const movement = this.movements.get(window.id);
+        this.movements.delete(window.id);
+        if (!movement) return;
+
+        const actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
+        if (!actor) {
+            this.ext.gnome_forest?.detach_window(window);
+            return;
+        }
+
+        if (window.shouldnt_animate_next_movement) {
+            this.ext.window_animations.stop(actor);
+            window.maybe_animate_next_movement();
+        } else if (!this.ext.settings.get_animate_windows()) {
+            this.ext.window_animations.stop(actor);
+        } else {
+            this.ext.window_animations.start(window, actor, movement);
+        }
+
+        window.meta.move_resize_frame(false, movement.x, movement.y, movement.width, movement.height);
+
+        if (window.activate_after_move) {
+            window.activate_after_move = false;
+            window.request_activate();
         }
     }
 }

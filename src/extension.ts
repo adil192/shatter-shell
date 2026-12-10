@@ -122,9 +122,6 @@ export class Ext {
 
     readonly window_animations = new WindowAnimationController(this.signals);
 
-    /** Stores movements that have been queued */
-    movements: Map<WindowId, Mtk.Rectangle> = new Map();
-
     /** Set to true if a window is snapped to the grid */
     snapped: Set<WindowId> = new Set();
 
@@ -290,39 +287,9 @@ export class Ext {
                 event.callback();
                 break;
 
-            case 'window_move': {
-                const window = event.window;
-
-                /** Validate that the window's actor still exists. */
-                if (!window.actor_exists()) return;
-
-                const movement = this.movements.get(window.id);
-                this.movements.delete(window.id);
-                if (!movement) return;
-
-                const actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
-                if (!actor) {
-                    this.gnome_forest?.detach_window(window);
-                    return;
-                }
-
-                if (window.shouldnt_animate_next_movement) {
-                    this.window_animations.stop(actor);
-                    window.maybe_animate_next_movement();
-                } else if (!this.settings.get_animate_windows()) {
-                    this.window_animations.stop(actor);
-                } else {
-                    this.window_animations.start(window, actor, movement);
-                }
-
-                window.meta.move_resize_frame(false, movement.x, movement.y, movement.width, movement.height);
-
-                if (window.activate_after_move) {
-                    window.activate_after_move = false;
-                    window.request_activate();
-                }
+            case 'window_move':
+                this.gnome_windows.apply_move(event.window);
                 break;
-            }
 
             case 'window_event':
                 const win = event.window;
@@ -563,23 +530,6 @@ export class Ext {
         for (const window of this.gnome_windows.windows.values()) {
             if (window.is_tilable()) this.gnome_tiling_mode.snap(window);
         }
-    }
-
-    /** Calls a function once windows are no longer queued for movement. */
-    when_movements_empty(func: () => void) {
-        if (this.movements.size === 0) {
-            return func();
-        }
-        const source = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 20, () => {
-            if (this.movements.size === 0) {
-                func();
-                this.timeouts.delete(source);
-                return GLib.SOURCE_REMOVE;
-            } else {
-                return GLib.SOURCE_CONTINUE;
-            }
-        });
-        this.timeouts.add(source);
     }
 
     placement(win: Window.GShatterWindow): MonitorWorkspaceID {
