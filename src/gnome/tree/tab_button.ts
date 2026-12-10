@@ -20,6 +20,7 @@ export class TabButton extends St.Button {
     }
 
     declare _title: St.Label;
+    declare _inner: St.BoxLayout;
     declare _settings: Settings.ExtensionSettings;
 
     constructor(window: GShatterWindow, settings: Settings.ExtensionSettings) {
@@ -61,11 +62,11 @@ export class TabButton extends St.Button {
             close_button.disconnect(on_close);
         });
 
-        const container = new St.BoxLayout({
+        const container = (this._inner = new St.BoxLayout({
             y_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
             style_class: 'shatter-shell-tab-inner',
-        });
+        }));
         container.add_child(icon);
         container.add_child(title);
         container.add_child(close_button);
@@ -79,10 +80,17 @@ export class TabButton extends St.Button {
             window.meta.delete(global.get_current_time());
             return Clutter.EVENT_STOP;
         });
+
+        this.update_style();
     }
 
     set_title(text: string) {
         this._title.text = text;
+    }
+
+    /** Applies the current tab settings. St already applies the display scale to style pixels. */
+    update_style() {
+        this._inner.set_style(`border-radius: ${this._settings.get_tab_border_radius()}px;`);
     }
 
     set_active(tabActive: TabActive) {

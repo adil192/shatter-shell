@@ -98,7 +98,7 @@ export class GnomeTabBar implements TabBar {
         this.node = node;
         this.tab_height = get_tab_height(this.ext);
         this.tab_separation = get_tab_separation(this.ext);
-        this.style_watchers = ['tab-bar-border-radius'].map(key =>
+        this.style_watchers = ['tab-bar-border-radius', 'tab-border-radius'].map(key =>
             ext.settings.ext.connect(`changed::${key}`, () => this.update_style()),
         );
 
@@ -482,6 +482,7 @@ export class GnomeTabBar implements TabBar {
         if (!this.widgets) return;
 
         this.widgets.tabs.set_style(get_tab_bar_style(this.ext.settings));
+        for (const tab of this.tabs) tab.button.update_style();
     }
 
     /** Updates the dimensions and positions of the stack's actors */
