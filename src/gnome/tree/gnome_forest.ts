@@ -168,7 +168,7 @@ export class GnomeForest {
 
         for (const fork of this.forest.forks.values()) fork.leave();
 
-        this.ext.show_border_on_focused();
+        this.ext.gnome_windows.show_border_on_focused();
     }
 
     /** Detaches the window from a tiling branch, if it is attached to one. */

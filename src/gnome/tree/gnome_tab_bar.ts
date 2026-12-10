@@ -358,7 +358,11 @@ export class GnomeTabBar implements TabBar {
         parent.add_child(this.widgets.tabs);
 
         // Reposition actors on the screen, being careful about not displaying over maximized windows
-        if (!window.meta.is_fullscreen() && !window.is_maximized() && !this.ext.maximized_on_active_display()) {
+        if (
+            !window.meta.is_fullscreen()
+            && !window.is_maximized()
+            && !this.ext.gnome_windows.maximized_on_active_display()
+        ) {
             parent.set_child_above_sibling(this.widgets.tabs, actor);
         } else {
             parent.set_child_below_sibling(this.widgets.tabs, actor);
@@ -516,7 +520,7 @@ export class GnomeTabBar implements TabBar {
     }
 
     private window_changed() {
-        this.ext.show_border_on_focused();
+        this.ext.gnome_windows.show_border_on_focused();
     }
 
     private window_exec(tab: Tab, window_id: WindowId, func: (window: GShatterWindow) => void) {

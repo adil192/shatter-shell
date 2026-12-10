@@ -22,7 +22,6 @@ import * as PanelSettings from './panel_settings.js';
 import * as Settings from './settings.js';
 
 const display = global.display;
-const wim = global.window_manager;
 const wom = global.workspace_manager;
 
 import GLib from 'gi://GLib';
@@ -33,7 +32,7 @@ import St from 'gi://St';
 const { GlobalEvent, WindowEventType } = Events;
 const { cursor_rect } = Lib;
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-const { layoutManager, modalActorFocusStack, overview, panel, screenShield } = Main;
+const { layoutManager, overview, panel, screenShield } = Main;
 import type { Misc } from '@girs/gnome-shell';
 
 import { ScreenShield } from 'resource:///org/gnome/shell/ui/screenShield.js';
@@ -266,7 +265,7 @@ export class Ext {
 
     destroy() {
         this.exit_modes();
-        this.destroy_all_borders();
+        this.gnome_windows.destroy_all_borders();
 
         this.gnome_auto_tiling.off({ persist: false });
 
@@ -517,7 +516,7 @@ export class Ext {
             this.exit_modes();
 
             const activate_window = (window: Window.GShatterWindow) => {
-                this.on_focused(window);
+                this.gnome_windows.on_focused(window);
                 window.request_activate(true);
                 this.focus_history.restart_from(window.id);
             };
@@ -553,67 +552,6 @@ export class Ext {
         });
     }
 
-    /** Triggered when a window has been focused */
-    on_focused(win: Window.GShatterWindow) {
-        // Track history of focused windows, but do not permit duplicates.
-        this.focus_history.focused(win.id, this.active_workspace());
-
-        this.gnome_windows.size_signals_unblock(win);
-
-        if (this.gnome_exceptions.picking) {
-            this.gnome_exceptions.add(win);
-        }
-
-        // Update the active tab in the stack.
-        if (null !== this.gnome_forest && null !== win.stack) {
-            win.stack.activate(win.id);
-        }
-
-        this.unmaximize_workspace(win);
-
-        this.show_border_on_focused();
-
-        const previous = this.focus_history.previous;
-        if (this.gnome_forest && win.is_tilable() && previous !== null) {
-            const prev = this.gnome_windows.windows.get(previous);
-            const is_attached = (prev?.leaf ?? null) !== null;
-
-            if (
-                prev
-                && prev !== win
-                && is_attached
-                && prev.actor_exists()
-                && prev.name() !== win.name()
-                && prev.workspace_id() === win.workspace_id()
-            ) {
-                if (prev.frame().contains_rect(win.frame())) {
-                    if (prev.is_maximized()) {
-                        prev.meta.unmaximize();
-                    }
-                } else if (prev.stack != null) {
-                    prev.meta.unmaximize();
-                }
-            }
-        }
-
-        if (this.conf.log_on_focus) {
-            let msg =
-                `focused Window(${win.id}) {\n`
-                + `  class: "${win.meta.get_wm_class()}",\n`
-                + `  monitor: ${win.monitor_id()},\n`
-                + `  name: ${win.name()},\n`
-                + `  frame: ${geom.fmt(win.frame())},\n`
-                + `  workspace: ${win.workspace_id()},\n`
-                + `  stacked: ${win.stack !== null},\n`;
-
-            if (this.gnome_forest) {
-                msg += `  fork: (${win.leaf?.parent?.id ?? null}),\n`;
-            }
-
-            Log.debug(msg + '}');
-        }
-    }
-
     remember_place(window: WindowId) {
         const w = this.gnome_windows.windows.get(window);
         if (w && w.prev_rect === null) {
@@ -631,61 +569,6 @@ export class Ext {
         if (window?.prev_rect && !window.ignore_detach) {
             this.register(Events.window_move(this, window, window.prev_rect));
             window.prev_rect = null;
-        }
-    }
-
-    show_border_on_focused() {
-        const focus = this.gnome_windows.get_focused_window();
-        for (const win of this.gnome_windows.windows.values()) {
-            if (win != focus) win.hide_border();
-        }
-        if (focus) focus.show_border();
-    }
-
-    hide_all_borders() {
-        for (const win of this.gnome_windows.windows.values()) {
-            win.hide_border();
-        }
-    }
-
-    destroy_all_borders() {
-        for (const win of this.gnome_windows.windows.values()) {
-            win.destroy_border();
-        }
-        Window.GShatterWindow.remove_timeouts();
-    }
-
-    maximized_on_active_display(): boolean {
-        const aws = this.workspace_id();
-        for (const window of this.gnome_windows.windows.values()) {
-            if (!window.actor_exists()) continue;
-
-            const wws = this.workspace_id(window);
-            if (aws[0] === wws[0] && aws[1] === wws[1]) {
-                if (window.is_maximized()) return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** Unmaximize any maximized windows on the same workspace. */
-    unmaximize_workspace(win: Window.GShatterWindow) {
-        if (this.gnome_forest) {
-            if (!win.is_tilable()) {
-                return;
-            }
-
-            const mon = win.monitor_id();
-            const work = win.workspace_id();
-
-            for (const compare of this.gnome_windows.windows.values()) {
-                const is_same_space = compare.monitor_id() === mon && compare.workspace_id() === work;
-
-                if (is_same_space && !compare.floating && compare.is_maximized() && win.id !== compare.id) {
-                    compare.meta.unmaximize();
-                }
-            }
         }
     }
 
@@ -717,7 +600,7 @@ export class Ext {
             if (win.meta.minimized) {
                 win.hide_border();
             } else {
-                this.show_border_on_focused();
+                this.gnome_windows.show_border_on_focused();
             }
         }
 
@@ -856,37 +739,6 @@ export class Ext {
             }),
         );
 
-        this.signals.connect_with(wim, () =>
-            wim.connect('size-change', (_, actor, event) => {
-                if (!this.gnome_forest) return;
-
-                const meta = actor.get_meta_window();
-                if (!meta) return;
-                const win = this.gnome_windows.get_window(meta);
-                if (!win) return;
-
-                switch (event) {
-                    case Meta.SizeChange.MAXIMIZE:
-                    case Meta.SizeChange.UNMAXIMIZE:
-                        win.dont_animate_next_movement();
-                        this.register(Events.window_event(win, WindowEventType.Maximize));
-                        break;
-                    case Meta.SizeChange.FULLSCREEN:
-                    case Meta.SizeChange.UNFULLSCREEN:
-                        win.dont_animate_next_movement();
-                        this.register(Events.window_event(win, WindowEventType.Fullscreen));
-                        break;
-                    case Meta.SizeChange.MONITOR_MOVE:
-                        // TODO(adil192): Consider removing `notify::main-monitor` listener from window and emitting the `WindowEventType.Workspace` event here. Must not regress https://github.com/adil192/shatter-shell/issues/98
-                        break;
-                }
-            }),
-        );
-
-        this.signals.connect_with(this.settings.ext, settings =>
-            settings.connect('changed::active-hint', () => this.show_border_on_focused()),
-        );
-
         this.gnome_sizes.attach(this.signals);
 
         this.signals.connect_with(this.settings.mutter, mutter =>
@@ -908,93 +760,18 @@ export class Ext {
             }),
         );
 
-        this.signals.connect_with(overview, () =>
-            overview.connect('hiding', () => {
-                const window = this.gnome_windows.get_focused_window();
-                if (window) {
-                    this.on_focused(window);
-                }
-            }),
-        );
-
         // We have to connect this signal in an idle_add; otherwise work areas stop being calculated
         this.register_fn(() => {
             this.update_display_configuration();
 
-            this.signals.connect_with(display, () =>
-                display.connect('notify::focus-window', () => {
-                    // Disallow refocus if a modal window is active
-                    if (Main.modalCount !== 0 && modalActorFocusStack.length) {
-                        const { actor } = modalActorFocusStack[0]!;
-                        if (!('style_class' in actor)) return;
-                        if (actor.style_class !== 'switcher-popup') return;
-                    }
-
-                    const refocus_tiled_window = () => {
-                        // Re-focus a window that was unfocused.
-                        let window: Window.GShatterWindow | null = null;
-                        for (const window_id of this.focus_history.recent()) {
-                            window = this.gnome_windows.windows.get(window_id) ?? null;
-                            if (window) break;
-                        }
-
-                        if (window && window.same_monitor() && window.same_workspace() && !window.meta.minimized) {
-                            window.request_activate(false);
-                        } else {
-                            this.hide_all_borders();
-                        }
-                    };
-
-                    // Delay in case the focused window was not focused yet.
-                    // Note: Fixes Intellij IDE windows.
-                    this.register_fn(() => {
-                        const meta_window = global.display.get_focus_window() as Meta.Window | null;
-
-                        if (meta_window) {
-                            const shell_window = this.gnome_windows.get_window(meta_window);
-
-                            if (shell_window) {
-                                // Avoid re-focusing a window that's already focused.
-                                if (!this.focus_history.is_current(shell_window.id) && !shell_window.meta.minimized) {
-                                    this.on_focused(shell_window);
-                                }
-                            } else if (!meta_window.is_override_redirect()) {
-                                // Prevent focusing desktop extension in auto-tiler mode
-                                if (this.gnome_forest && meta_window.window_type === Meta.WindowType.DESKTOP) {
-                                    refocus_tiled_window();
-                                } else {
-                                    // This section fixes Steam's sub-menus.
-                                    meta_window.activate(global.get_current_time());
-                                }
-                            }
-                        } else if (this.gnome_forest) {
-                            refocus_tiled_window();
-                        }
-                    });
-                }),
-            );
-
-            const window = this.gnome_windows.get_focused_window();
-            if (window) {
-                this.on_focused(window);
-            }
+            this.gnome_windows.attach_focus(this.signals);
 
             return false;
         });
 
-        this.signals.connect_with(display, () =>
-            display.connect('window-created', (_, window) => {
-                this.register({ tag: 'window_create', window, is_new_window: true });
-            }),
-        );
-
         this.gnome_grab.attach(this.signals);
 
-        this.signals.connect_with(wim, () =>
-            wim.connect('switch-workspace', () => {
-                this.hide_all_borders();
-            }),
-        );
+        this.gnome_windows.attach(this.signals);
 
         this.signals.connect_with(workspace_manager, () =>
             workspace_manager.connect('active-workspace-changed', () => {
@@ -1017,20 +794,14 @@ export class Ext {
         // Bind show desktop and remove the active hint
         this.signals.connect_with(workspace_manager, () =>
             workspace_manager.connect('showing-desktop-changed', () => {
-                this.hide_all_borders();
+                this.gnome_windows.hide_all_borders();
                 this.focus_history.clear();
             }),
         );
 
         // Post-init
 
-        // Find any new available windows
-        this.gnome_windows.tab_list(Meta.TabList.NORMAL, null);
-
-        // Re-register existing windows
-        for (const window of this.gnome_windows.windows.values()) {
-            this.register({ tag: 'window_create', window: window.meta, is_new_window: false });
-        }
+        this.gnome_windows.manage_existing();
 
         // Unset `this.init` after all other idle tasks
         if (this.init) this.register_fn(() => (this.init = false));

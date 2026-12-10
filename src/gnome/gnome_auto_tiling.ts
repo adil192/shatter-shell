@@ -74,7 +74,7 @@ export class GnomeAutoTiling {
         if (persist) settings.set_tile_by_default(false);
 
         if (settings.get_active_hint()) {
-            ext.show_border_on_focused();
+            ext.gnome_windows.show_border_on_focused();
         }
     }
 
