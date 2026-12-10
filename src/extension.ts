@@ -1,5 +1,6 @@
 import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import type { ShatterWindow } from './core/shatter_window.js';
 import type { Fork } from './core/tree/fork.js';
 import type { Leaf } from './core/tree/leaf.js';
 import type { ExtEvent } from './events.js';
@@ -498,14 +499,14 @@ export class Ext {
 
     focus_left() {
         this.stack_select(
-            (id, stack) => (id === 0 ? null : stack.windows[id - 1]?.id),
+            (id, stack) => (id === 0 ? null : stack.windows[id - 1]),
             () => this.focus_selector.left(this, null)?.request_activate(),
         );
     }
 
     focus_right() {
         this.stack_select(
-            (id, stack) => (stack.windows.length > id + 1 ? stack.windows[id + 1]?.id : null),
+            (id, stack) => stack.windows[id + 1],
             () => this.focus_selector.right(this, null)?.request_activate(),
         );
     }
@@ -523,19 +524,16 @@ export class Ext {
         return meta ? this.get_window(meta) : null;
     }
 
-    stack_select(select: (id: number, stack: Leaf) => WindowId | null | undefined, focus_shift: () => void) {
+    stack_select(select: (id: number, stack: Leaf) => ShatterWindow | null | undefined, focus_shift: () => void) {
         const switched = this.stack_switch(stack => {
             if (stack.tabbed) {
                 const id = stack.find(stack.active.id);
                 if (id !== null) {
                     const next = select(id, stack);
                     if (next !== null && next !== undefined) {
-                        stack.activate(next);
-                        const window = this.windows.get(next);
-                        if (window) {
-                            window.request_activate();
-                            return true;
-                        }
+                        stack.activate(next.id);
+                        Window.GShatterWindow.of(next).request_activate();
+                        return true;
                     }
                 }
             }
@@ -671,7 +669,7 @@ export class Ext {
                 if (prev_window) {
                     if (prev_window.stack !== stack) {
                         this.focus_history.restart_from(stack.active.id);
-                        this.windows.get(stack.active.id)?.request_activate();
+                        Window.GShatterWindow.of(stack.active).request_activate();
                     }
                 }
             } else if (!stack.tabbed && prev !== null && this.windows.has(prev)) {
@@ -679,7 +677,7 @@ export class Ext {
                 const remaining = stack.windows[0];
                 if (remaining !== undefined && remaining.id !== win && remaining.id !== prev) {
                     this.focus_history.restart_from(remaining.id);
-                    this.windows.get(remaining.id)?.request_activate();
+                    Window.GShatterWindow.of(remaining).request_activate();
                 }
             }
         }
@@ -890,9 +888,8 @@ export class Ext {
                             gnome_forest.tile(fork, fork.area);
                             return;
                         } else {
-                            const active = attachment.tabbed ? this.windows.get(attachment.active.id) : undefined;
-                            if (active) {
-                                const stack_info = gnome_forest.find_stack(active);
+                            if (attachment.tabbed) {
+                                const stack_info = gnome_forest.find_stack(Window.GShatterWindow.of(attachment.active));
                                 if (stack_info) {
                                     const stack_node: Leaf = stack_info[1];
 

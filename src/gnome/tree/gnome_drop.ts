@@ -2,10 +2,10 @@ import type Mtk from 'gi://Mtk';
 
 import type { MoveByCursor } from '../../core/tree/forest.js';
 import type { Ext } from '../../extension.js';
-import type { GShatterWindow } from '../g_shatter_window.js';
 import type { GnomeForest } from './gnome_forest.js';
 
 import { type Direction, drop_action, drop_placement, swaps } from '../../core/tree/placement.js';
+import { GShatterWindow } from '../g_shatter_window.js';
 
 /** Tiles a window where it was dropped */
 export class GnomeDrop {
@@ -60,7 +60,7 @@ export class GnomeDrop {
             const left = fork.left.lone_window();
             const right = fork.right?.lone_window() ?? null;
             if (left && right) {
-                attach_to = ext.windows.get((left.id === win.id ? right : left).id) ?? null;
+                attach_to = GShatterWindow.of(left.id === win.id ? right : left);
             } else if (!windowless) {
                 at.tile(fork, fork.area);
             }

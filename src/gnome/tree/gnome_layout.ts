@@ -6,12 +6,12 @@ import type { Movement } from '../../core/movement.js';
 import type { Forest } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Ext } from '../../extension.js';
-import type { GShatterWindow } from '../g_shatter_window.js';
 
 import { Leaf } from '../../core/tree/leaf.js';
 import { Placements } from '../../core/tree/placements.js';
 import { resize } from '../../core/tree/resize.js';
 import { Log } from '../../log.js';
+import { GShatterWindow } from '../g_shatter_window.js';
 import { TAB_HEIGHT_UNSCALED } from './tab_button.js';
 
 export class GnomeLayout {
@@ -92,9 +92,8 @@ export class GnomeLayout {
                 // A fork's monitor and workspace are the tree's, which have already changed
                 if (!(child instanceof Leaf)) continue;
 
-                for (const { id } of child.windows) {
-                    const window = ext.windows.get(id);
-                    if (!window) continue;
+                for (const leaf_window of child.windows) {
+                    const window = GShatterWindow.of(leaf_window);
                     ext.size_signals_block(window);
                     window.meta.change_workspace_by_index(workspace, true);
                     blocked.push(window);

@@ -99,6 +99,12 @@ export class GShatterWindow implements ShatterWindow {
 
     private border_size = 0;
 
+    /** Throws if `window` isn't a GShatterWindow */
+    static of(window: ShatterWindow): GShatterWindow {
+        if (window instanceof GShatterWindow) return window;
+        throw new Error(`Window(${window.id}) is not a GNOME window`);
+    }
+
     get stack(): Leaf | null {
         return this.leaf?.tabbed ? this.leaf : null;
     }
