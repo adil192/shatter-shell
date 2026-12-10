@@ -33,7 +33,6 @@ import type { Misc } from '@girs/gnome-shell';
 import { ScreenShield } from 'resource:///org/gnome/shell/ui/screenShield.js';
 
 import * as geom from './core/geom.js';
-import { monitorID } from './core/ids.js';
 import { LayoutSizes } from './core/layout_sizes.js';
 import { Signals } from './core/signals.js';
 import { FocusHistory } from './core/windows/focus_history.js';
@@ -121,9 +120,6 @@ export class Ext {
 
     readonly window_animations = new WindowAnimationController(this.signals);
 
-    /** Set to true if a window is snapped to the grid */
-    snapped: Set<WindowId> = new Set();
-
     // Systems
 
     /** Manages automatic tiling behaviors in the shell */
@@ -145,7 +141,7 @@ export class Ext {
 
     toJson(): ExtJson {
         return {
-            snapped: [...this.snapped],
+            snapped: [...this.gnome_tiling_mode.snapped],
             windows: [...this.gnome_windows.windows.values()].map(win => win.toJson()),
             gnome_forest: this.gnome_forest?.toJson(),
             displays: [
@@ -176,7 +172,7 @@ export class Ext {
                 const meta = by_id.get(saved.id);
                 if (meta) ext.gnome_windows.windows.set(saved.id, Window.GShatterWindow.fromJson(ext, saved, meta));
             }
-            ext.snapped = new Set(json.snapped.filter(id => ext.gnome_windows.windows.has(id)));
+            ext.gnome_tiling_mode.snapped = new Set(json.snapped.filter(id => ext.gnome_windows.windows.has(id)));
 
             const forks = new Map<number, Fork>();
             if (json.gnome_forest)
@@ -217,7 +213,7 @@ export class Ext {
 
     initialize() {
         this.gnome_events.register_fn(() => {
-            if (this.gnome_forest) this.snap_windows();
+            if (this.gnome_forest) this.gnome_tiling_mode.snap_windows();
         });
 
         this.gnome_theme.pick_style();
@@ -373,29 +369,6 @@ export class Ext {
         }
 
         this.gnome_tiling_mode.queue.stop();
-    }
-
-    // Snaps all windows to the window grid
-    snap_windows() {
-        for (const window of this.gnome_windows.windows.values()) {
-            if (window.is_tilable()) this.gnome_tiling_mode.snap(window);
-        }
-    }
-
-    placement(win: Window.GShatterWindow): MonitorWorkspaceID {
-        const fork = win.leaf?.parent;
-        return fork ? [fork.monitor, fork.workspace] : this.workspace_id(win);
-    }
-
-    workspace_id(window: Window.GShatterWindow | null = null): MonitorWorkspaceID {
-        const id: MonitorWorkspaceID = window
-            ? [window.monitor_id(), window.workspace_id()]
-            : [this.gnome_monitors.active_monitor(), this.gnome_workspaces.active_workspace()];
-
-        if (id[0] < 0) id[0] = monitorID(0);
-        if (id[1] < 0) id[1] = 0;
-
-        return id;
     }
 }
 

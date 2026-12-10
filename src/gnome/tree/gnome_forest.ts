@@ -146,7 +146,7 @@ export class GnomeForest {
         this.detach_window(win);
         if (!result.ok) {
             Log.debug(`attach to workspace: ${result.why}`);
-            this.attach_to_workspace(win, this.ext.workspace_id(win));
+            this.attach_to_workspace(win, this.ext.gnome_windows.workspace_id(win));
         } else {
             Log.debug(`attaching to window ${win.id}`);
             this.attach_to_window(result.value, win, { auto: 0 });

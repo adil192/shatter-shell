@@ -151,7 +151,7 @@ export class GnomeGrab {
     }
 
     private overview_drag(win: GShatterWindow, at: GnomeForest) {
-        const rect = win.meta.get_work_area_for_monitor(this.ext.placement(win)[0]);
+        const rect = win.meta.get_work_area_for_monitor(this.ext.gnome_windows.placement(win)[0]);
         if (rect.contains_rect(lib.cursor_rect())) {
             at.reflow(win);
         } else {
@@ -162,7 +162,7 @@ export class GnomeGrab {
     private move(win: GShatterWindow, at: GnomeForest) {
         const { ext } = this;
 
-        const mon_drop = ext.placement(win)[0] !== win.monitor_id();
+        const mon_drop = ext.gnome_windows.placement(win)[0] !== win.monitor_id();
 
         const cursor = lib.cursor_rect();
         switch (this.grab.dropped(win, [cursor.x, cursor.y], win.leaf !== null)) {
@@ -197,7 +197,7 @@ export class GnomeGrab {
             crect.y -= tab_dimension;
         }
 
-        const tree = forest.find_tree(ext.workspace_id());
+        const tree = forest.find_tree(ext.gnome_windows.workspace_id());
         if (tree) {
             geom.clamp(crect, tree.root.area);
         }
