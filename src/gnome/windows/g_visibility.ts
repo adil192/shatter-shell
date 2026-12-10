@@ -3,7 +3,10 @@ import Meta from 'gi://Meta';
 
 const FADE_DURATION = 150;
 
-/** Shows, hides and fades a window's actor, with one set of rules for every caller */
+/**
+ * Shows, hides and fades a window's actor, with one set of rules for every caller. Fades only stop the
+ * actor's opacity transition, so that they don't cut short its movement or GNOME's own animations.
+ */
 export class GVisibility {
     /** Counts decisions about whether the window is drawn, so a fade can tell that a later one superseded it */
     private fade_id = 0;
@@ -51,7 +54,7 @@ export class GVisibility {
             return;
         }
 
-        actor.remove_all_transitions();
+        actor.remove_transition('opacity');
         if (actor.opacity > 250) actor.opacity = 0;
         actor.show();
         actor.ease({
@@ -67,7 +70,7 @@ export class GVisibility {
         const id = this.next_fade(true);
         if (!actor.visible) return;
 
-        actor.remove_all_transitions();
+        actor.remove_transition('opacity');
         actor.ease({
             opacity: 0,
             duration: FADE_DURATION * (actor.opacity / 255),
@@ -85,7 +88,7 @@ export class GVisibility {
         if (!actor) return;
 
         this.next_fade(false);
-        actor.remove_all_transitions();
+        actor.remove_transition('opacity');
         actor.opacity = 255;
         if (this.can_show()) actor.show();
     }
@@ -95,7 +98,7 @@ export class GVisibility {
         if (!actor) return;
 
         this.next_fade(true);
-        actor.remove_all_transitions();
+        actor.remove_transition('opacity');
         actor.hide();
         actor.opacity = 255;
     }
@@ -111,15 +114,15 @@ export class GVisibility {
     }
 
     /**
-     * Stops every transition on the window, such as before moving it, and applies the outcome that a fade
-     * cut short would have had. This goes by the latest decision rather than the opacity, as a fade-out
-     * that has just started is still opaque.
+     * Stops the window's fade, such as before moving it, and applies the outcome that the fade cut short
+     * would have had. This goes by the latest decision rather than the opacity, as a fade-out that has
+     * just started is still opaque.
      */
     settle() {
         const actor = this.get_actor();
         if (!actor) return;
 
-        actor.remove_all_transitions();
+        actor.remove_transition('opacity');
 
         if (this.fade_hides) {
             if (actor.visible) this.hide_now();
