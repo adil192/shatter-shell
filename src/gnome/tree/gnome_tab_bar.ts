@@ -1,0 +1,534 @@
+import Atk from 'gi://Atk';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
+import Mtk from 'gi://Mtk';
+import St from 'gi://St';
+
+import type { Leaf, TabBar } from '../../core/tree/leaf.js';
+import type { Ext } from '../../ext.js';
+
+import { GShatterWindow } from '../windows/g_shatter_window.js';
+import { TAB_HEIGHT_UNSCALED, TAB_SEPARATION_UNSCALED, TabActive, TabButton } from './tab_button.js';
+
+interface Tab {
+    id: WindowId;
+    button: InstanceType<typeof TabButton>;
+    button_signal: SignalID | null;
+    signals: Array<SignalID>;
+}
+
+interface StackWidgets {
+    tabs: St.Widget;
+}
+
+function stack_widgets_new(): StackWidgets {
+    const tabs = new St.BoxLayout({
+        style_class: 'shatter-shell-stack',
+        x_expand: true,
+        accessible_role: Atk.Role.PAGE_TAB_LIST,
+    });
+
+    tabs.get_layout_manager()?.set_homogeneous(true);
+
+    return { tabs };
+}
+
+/** The GNOME tab bar of a leaf with tabs */
+export class GnomeTabBar implements TabBar {
+    ext: Ext;
+
+    widgets: StackWidgets | null = null;
+
+    readonly node: Leaf;
+
+    tabs: Array<Tab> = [];
+
+    tab_height: number;
+    tab_separation: number;
+
+    stack_rect: Mtk.Rectangle = new Mtk.Rectangle({ x: 0, y: 0, width: 0, height: 0 });
+
+    private active_signals: [Meta.Window, SignalID, SignalID] | null = null;
+
+    private rect: Mtk.Rectangle = new Mtk.Rectangle({ x: 0, y: 0, width: 0, height: 0 });
+
+    private restacker: SignalID = global.display.connect('restacked', () => this.restack());
+
+    private focus_watcher: SignalID = global.display.connect('notify::focus-window', () => this.update_focus());
+
+    private workspace_watchers: Array<SignalID> = [
+        global.workspace_manager.connect('active-workspace-changed', () => this.restack_for_a_while()),
+        global.workspace_manager.connect('workspace-removed', () => this.restack_for_a_while()),
+    ];
+
+    private restacking: number | null = null;
+
+    private shown_active: WindowId | null = null;
+
+    private tabs_destroy: SignalID;
+
+    constructor(ext: Ext, node: Leaf) {
+        this.ext = ext;
+        this.node = node;
+        this.tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
+        this.tab_separation = TAB_SEPARATION_UNSCALED * this.ext.sizes.scale;
+
+        this.widgets = stack_widgets_new();
+
+        global.window_group.add_child(this.widgets.tabs);
+
+        this.reposition();
+
+        this.tabs_destroy = this.widgets.tabs.connect('destroy', () => this.recreate_widgets());
+    }
+
+    get active(): WindowId {
+        return this.node.active.id;
+    }
+
+    get prev_active(): WindowId | null {
+        return this.node.prev_active?.id ?? null;
+    }
+
+    get active_id(): number {
+        return this.tabs.findIndex(tab => tab.id === this.active);
+    }
+
+    update() {
+        this.sync();
+        if (this.node.rect) this.update_positions(this.node.rect);
+    }
+
+    sync() {
+        if (!this.widgets) return;
+
+        const windows = this.node.windows;
+        const same =
+            this.tabs.length === windows.length
+            && this.tabs.every((tab, idx) => {
+                const window = windows[idx];
+                return window !== undefined && tab.id === window.id;
+            });
+
+        if (!same) {
+            this.clear();
+            for (const window of windows) this.add(GShatterWindow.of(window));
+        }
+
+        this.show_active();
+    }
+
+    /** Adds a new window to the stack */
+    add(window: GShatterWindow) {
+        if (!this.widgets) return;
+
+        const window_id = window.id;
+        const active = window_id === this.active;
+
+        const button = new TabButton(window, this.ext.settings);
+        button.natural_height = this.tab_height - this.tab_separation;
+        button.set_active(active ? TabActive.active : TabActive.inactive);
+
+        const tab: Tab = { id: window_id, signals: [], button, button_signal: null };
+        this.bind_hint_events(tab);
+        this.tabs.push(tab);
+        this.update_focus();
+        this.watch_signals(tab, window);
+        this.widgets.tabs.add_child(button);
+
+        if (active) {
+            window.visibility.show_now();
+        } else {
+            window.visibility.hide_now();
+        }
+    }
+
+    activate_prev() {
+        if (this.prev_active !== null) this.activate(this.prev_active);
+    }
+
+    activate(window_id: WindowId) {
+        this.node.activate(window_id);
+    }
+
+    private show_active() {
+        const permitted = this.permitted_to_show();
+        if (this.widgets) this.widgets.tabs.visible = permitted;
+
+        this.active_connect(this.active_window().meta);
+
+        for (const tab of this.tabs) {
+            let tab_active: TabActive;
+
+            this.window_exec(tab, tab.id, window => {
+                if (this.active === tab.id) {
+                    tab_active = TabActive.active;
+                    window.visibility.fade_in();
+                } else {
+                    tab_active = TabActive.inactive;
+                    window.visibility.fade_out();
+                }
+
+                tab.button.set_active(tab_active);
+            });
+        }
+
+        this.reset_visibility(permitted);
+
+        // The tab bar goes above the window that it shows
+        if (this.shown_active !== this.active) {
+            this.shown_active = this.active;
+            this.restack();
+        }
+    }
+
+    /** Connects `on_window_changed` callbacks to the newly-active window */
+    private active_connect(window: Meta.Window) {
+        // Disconnect before attaching new window as active window
+        this.active_disconnect();
+
+        this.active_reconnect(window);
+    }
+
+    private active_reconnect(window: Meta.Window) {
+        // Attach this callback on both signals of the window
+        const on_window_changed = () =>
+            this.on_grab(() => {
+                this.update_positions(this.active_window().meta.get_frame_rect());
+                this.window_changed();
+            });
+
+        this.active_signals = [
+            window,
+            window.connect('size-changed', on_window_changed),
+            window.connect('position-changed', on_window_changed),
+        ];
+    }
+
+    /** Disconnects signals from the active window in the stack */
+    private active_disconnect() {
+        if (this.active_signals) {
+            const [meta, ...signals] = this.active_signals;
+            for (const s of signals) meta.disconnect(s);
+        }
+
+        this.active_signals = null;
+    }
+
+    private active_window(): GShatterWindow {
+        return GShatterWindow.of(this.node.active);
+    }
+
+    private active_meta(): Meta.Window {
+        return this.active_window().meta;
+    }
+
+    private bind_hint_events(tab: Tab) {
+        const settings = this.ext.settings;
+        const button = tab.button;
+        const change_id = settings.ext.connect('changed', (_, key) => {
+            if (key === 'hint-color-rgba') {
+                const active = tab.id === this.active;
+                button.set_active(active ? TabActive.active : TabActive.inactive);
+            }
+            return false;
+        });
+        button.connect('destroy', () => {
+            settings.ext.disconnect(change_id);
+        });
+        const active = tab.id === this.active;
+        button.set_active(active ? TabActive.active : TabActive.inactive);
+    }
+
+    /** Clears watched tabs and removes all tabs */
+    clear() {
+        this.active_disconnect();
+        for (const c of this.tabs.splice(0)) this.tab_disconnect(c);
+        this.widgets?.tabs.destroy_all_children();
+    }
+
+    /** Disconnects a tab from the stack */
+    tab_disconnect(c: Tab) {
+        const window = this.ext.gnome_windows.windows.get(c.id);
+        if (window) {
+            for (const s of c.signals) window.meta.disconnect(s);
+            if (this.on_active_workspace()) window.visibility.fade_in();
+        }
+
+        c.signals = [];
+
+        if (c.button_signal != null) {
+            c.button.disconnect(c.button_signal);
+            c.button_signal = null;
+        }
+    }
+
+    /** Disconnects this stack's signal, and destroys its widgets */
+    destroy() {
+        global.display.disconnect(this.restacker);
+        global.display.disconnect(this.focus_watcher);
+        for (const id of this.workspace_watchers) global.workspace_manager.disconnect(id);
+        if (this.restacking !== null) GLib.source_remove(this.restacking);
+        this.restacking = null;
+        this.active_disconnect();
+
+        // Disconnect stack signals from each window, and unhide them.
+        for (const c of this.tabs) {
+            this.tab_disconnect(c);
+            if (this.on_active_workspace()) this.ext.gnome_windows.windows.get(c.id)?.visibility.fade_in();
+        }
+
+        for (const c of this.tabs) c.button.destroy();
+
+        if (this.widgets) {
+            const tabs = this.widgets.tabs;
+            this.widgets = null;
+            tabs.destroy();
+        }
+    }
+
+    private on_grab(or: () => void) {
+        if (this.ext.grab.window !== null) {
+            if (this.ext.grab.window === this.active_window()) {
+                if (this.widgets) {
+                    const parent = this.widgets.tabs.get_parent();
+                    const actor = this.active_meta().get_compositor_private<Meta.WindowActor | null>();
+                    if (actor && parent) {
+                        parent.set_child_below_sibling(this.widgets.tabs, actor);
+                    }
+                }
+
+                return;
+            }
+        }
+
+        or();
+    }
+
+    /** Workaround for when GNOME Shell destroys our widgets when they're reparented
+     *  in an active workspace change. */
+    recreate_widgets() {
+        if (this.widgets !== null) {
+            this.widgets.tabs.disconnect(this.tabs_destroy);
+            this.widgets = stack_widgets_new();
+
+            global.window_group.add_child(this.widgets.tabs);
+
+            this.tabs_destroy = this.widgets.tabs.connect('destroy', () => this.recreate_widgets());
+
+            this.active_disconnect();
+
+            for (const c of this.tabs.splice(0)) {
+                this.tab_disconnect(c);
+                const window = this.ext.gnome_windows.windows.get(c.id);
+                if (window) this.add(window);
+            }
+
+            this.update_positions(this.rect);
+            this.restack();
+
+            this.active_reconnect(this.active_meta());
+        }
+    }
+
+    /** Repositions the stack, arranging the stack's actors around the active window */
+    reposition() {
+        if (!this.widgets) return;
+
+        const window = this.active_window();
+        const actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
+        if (!actor) {
+            this.active_disconnect();
+            return;
+        }
+
+        window.visibility.fade_in();
+
+        const parent = actor.get_parent();
+
+        if (!parent) {
+            return;
+        }
+
+        const stack_parent = this.widgets.tabs.get_parent();
+        if (stack_parent) {
+            stack_parent.remove_child(this.widgets.tabs);
+        }
+
+        parent.add_child(this.widgets.tabs);
+
+        // Reposition actors on the screen, being careful about not displaying over maximized windows
+        if (
+            !window.meta.is_fullscreen()
+            && !window.is_maximized()
+            && !this.ext.gnome_windows.maximized_on_active_display()
+        ) {
+            parent.set_child_above_sibling(this.widgets.tabs, actor);
+        } else {
+            parent.set_child_below_sibling(this.widgets.tabs, actor);
+        }
+    }
+
+    private on_active_workspace(): boolean {
+        return this.active_meta().get_workspace() === global.workspace_manager.get_active_workspace();
+    }
+
+    /** Whether the stack is permitted to show on the active workspace. */
+    permitted_to_show(): boolean {
+        const active = global.workspace_manager.get_active_workspace();
+        const window = this.active_meta();
+        return window.located_on_workspace(active);
+    }
+
+    reset_visibility(permitted: boolean) {
+        let idx = 0;
+
+        for (const c of this.tabs) {
+            this.window_exec(c, c.id, window => {
+                if (this.active_id === idx) {
+                    if (permitted) {
+                        window.visibility.fade_in();
+                    } else {
+                        window.visibility.restore_opacity();
+                    }
+                } else {
+                    window.visibility.fade_out();
+                }
+            });
+
+            idx += 1;
+        }
+    }
+
+    /** Repositions the stack, and hides all but the active window in the stack */
+    restack() {
+        this.on_grab(() => {
+            if (!this.widgets) return;
+
+            const permitted = this.permitted_to_show();
+
+            this.widgets.tabs.visible = permitted;
+
+            if (permitted) this.reposition();
+
+            this.reset_visibility(permitted);
+        });
+    }
+
+    // GNOME Shell shows the windows that a stack hides for a while after the workspace changes
+    private restack_for_a_while() {
+        if (this.restacking !== null) GLib.source_remove(this.restacking);
+
+        let attempts = 0;
+        this.restacking = GLib.timeout_add(GLib.PRIORITY_LOW, 50, () => {
+            this.restack();
+
+            if (attempts < 10) {
+                ++attempts;
+                return GLib.SOURCE_CONTINUE;
+            }
+
+            this.restacking = null;
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    /** Draws the tabs at half opacity unless the stack has the focused window, as libadwaita does with unfocused header bars. */
+    private update_focus() {
+        const focus_window = global.display.focus_window;
+        const focused = this.tabs.some(tab => this.ext.gnome_windows.windows.get(tab.id)?.meta === focus_window);
+
+        for (const tab of this.tabs) tab.button.opacity = focused ? 255 : 128;
+    }
+
+    /** Changes visibility of the stack's actors */
+    private set_visible(visible: boolean) {
+        if (!this.widgets) return;
+
+        this.widgets.tabs.visible = visible;
+
+        if (visible) {
+            this.widgets.tabs.show();
+        } else {
+            this.widgets.tabs.hide();
+        }
+    }
+
+    /** Updates the dimensions and positions of the stack's actors */
+    update_positions(rect: Mtk.Rectangle) {
+        if (!this.widgets) return;
+
+        this.rect = rect;
+
+        this.tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
+        this.tab_separation = TAB_SEPARATION_UNSCALED * this.ext.sizes.scale;
+
+        this.stack_rect = new Mtk.Rectangle({
+            x: rect.x,
+            y: rect.y - this.tab_height,
+            width: rect.width,
+            height: rect.height + this.tab_height,
+        });
+
+        this.widgets.tabs.x = rect.x;
+        this.widgets.tabs.y = this.stack_rect.y;
+        this.widgets.tabs.height = this.tab_height - this.tab_separation;
+        this.widgets.tabs.width = rect.width;
+    }
+
+    private watch_signals(tab: Tab, window: GShatterWindow) {
+        const window_id = window.id;
+        const widget = tab.button;
+
+        // Detach button signal if it's still attached
+        if (tab.button_signal != null) widget.disconnect(tab.button_signal);
+
+        // Connect tab-clicked signal
+        tab.button_signal = widget.connect('clicked', () => {
+            this.activate(window_id);
+            this.window_exec(tab, window_id, window => {
+                this.ext.gnome_events.register_fn(() => window.request_activate(false));
+                this.reposition();
+            });
+        });
+
+        // Detach signals if they're still attached
+        for (const signal of tab.signals) window.meta.disconnect(signal);
+
+        // Attach new signals
+        tab.signals = [
+            window.meta.connect('notify::title', () => {
+                this.window_exec(tab, window_id, window => {
+                    tab.button.set_title(window.title());
+                });
+            }),
+
+            window.meta.connect('notify::urgent', () => {
+                this.window_exec(tab, window_id, window => {
+                    if (!window.meta.has_focus()) {
+                        tab.button.set_active(TabActive.urgent);
+                    }
+                });
+            }),
+
+            window.meta.connect('notify::fullscreen', () => this.set_visible(!window.meta.is_fullscreen())),
+
+            window.meta.connect('notify::maximized-horizontally', () => this.restack()),
+
+            window.meta.connect('notify::maximized-vertically', () => this.restack()),
+        ];
+    }
+
+    private window_changed() {
+        this.ext.gnome_windows.show_border_on_focused();
+    }
+
+    private window_exec(tab: Tab, window_id: WindowId, func: (window: GShatterWindow) => void) {
+        const window = this.ext.gnome_windows.windows.get(window_id);
+        if (window && window.actor_exists()) {
+            func(window);
+        } else {
+            this.tab_disconnect(tab);
+        }
+    }
+}

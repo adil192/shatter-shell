@@ -2,22 +2,14 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { ShatterWindow } from '../src/core/shatter_window.js';
-
-import { DropAction, Grab, GrabKind, type Target } from '../src/core/grab.js';
 import { Movement } from '../src/core/movement.js';
-
-class FakeWindow implements ShatterWindow {
-    constructor(public rect: Mtk.Rectangle) {}
-    frame(): Mtk.Rectangle {
-        return this.rect.copy();
-    }
-}
+import { DropAction, Grab, GrabKind, type Target } from '../src/core/windows/grab.js';
+import { FakeWindow } from './fake_tree.js';
 
 const at = (x: number, y: number, width = 100, height = 100) => Mtk.Rectangle.new(x, y, width, height);
 
 function grabbed(kind = GrabKind.MouseMove) {
-    const window = new FakeWindow(at(0, 0));
+    const window = new FakeWindow(0, at(0, 0));
     const grab = new Grab();
     grab.start(window, kind, false);
     return { window, grab };
@@ -26,7 +18,7 @@ function grabbed(kind = GrabKind.MouseMove) {
 describe('Grab', () => {
     describe('start', () => {
         test('previews only a move with the mouse, outside the overview', () => {
-            const window = new FakeWindow(at(0, 0));
+            const window = new FakeWindow(0, at(0, 0));
             assert.equal(new Grab().start(window, GrabKind.MouseMove, false), true);
             assert.equal(new Grab().start(window, GrabKind.MouseMove, true), false);
             assert.equal(new Grab().start(window, GrabKind.KeyboardMove, false), false);
@@ -69,7 +61,7 @@ describe('Grab', () => {
         });
 
         test('nothing happens without a grab', () => {
-            const window = new FakeWindow(at(300, 0));
+            const window = new FakeWindow(0, at(300, 0));
             assert.equal(new Grab().dropped(window, [350, 50], true), DropAction.None);
         });
     });

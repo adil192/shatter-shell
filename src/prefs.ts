@@ -8,9 +8,9 @@ import {
     pgettext,
 } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import { LogLevel } from './core/common/log_level.js';
 import { FocusPosition } from './core/focus_position.js';
-import { LogLevel } from './log_level.js';
-import * as settings from './settings.js';
+import * as settings from './gnome/settings/settings.js';
 
 export default class ShatterShellPreferences extends ExtensionPreferences {
     override fillPreferencesWindow(window: Adw.PreferencesWindow) {

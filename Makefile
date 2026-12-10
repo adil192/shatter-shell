@@ -13,7 +13,7 @@ INSTALLBASE = $(DESTDIR)/usr/share/gnome-shell/extensions
 endif
 INSTALLNAME = $(UUID)
 
-SOURCES = src/*.ts src/*/*.ts *.scss icons/*.svg schemas/*.gschema.xml po/* metadata.json README.md
+SOURCES = src/*.ts src/*/*.ts src/*/*/*.ts *.scss icons/*.svg schemas/*.gschema.xml po/* metadata.json README.md
 
 .PHONY: help clean compile debug listen install local-install uninstall zip-file lint fmt fmt-check test i18n-rescan
 .DEFAULT_GOAL := zip-file
@@ -98,4 +98,4 @@ test: node_modules/.package-lock.json
 	npx tsx --import ./tests/polyfill/loader.ts --test 'tests/**/*.test.ts'
 
 i18n-rescan:
-	xgettext --from-code=UTF-8 --output=po/shatter-shell@adilhanney.com.pot src/*.ts src/**/*.ts schemas/*.xml keybindings/*.xml
+	xgettext --from-code=UTF-8 --output=po/shatter-shell@adilhanney.com.pot $(shell find src -name "*.ts" ! -name "*.d.ts" | sort) schemas/*.xml keybindings/*.xml

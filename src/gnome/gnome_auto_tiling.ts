@@ -1,11 +1,12 @@
 import type Meta from 'gi://Meta';
 
-import type { Entity } from '../ecs.js';
-import type { Ext } from '../extension.js';
-import type { ExtensionSettings } from '../settings.js';
+import type { Ext } from '../ext.js';
+import type { ExtensionSettings } from './settings/settings.js';
 
-import { Forest } from '../forest.js';
-import { GnomeForest } from './gnome_forest.js';
+import { Forest } from '../core/tree/forest.js';
+import { Log } from './common/log.js';
+import { MutterWorkspaces } from './desktop/mutter_workspaces.js';
+import { GnomeForest } from './tree/gnome_forest.js';
 
 /** Switches auto-tiling on and off, keeping the setting and GNOME's edge tiling in step */
 export class GnomeAutoTiling {
@@ -16,13 +17,17 @@ export class GnomeAutoTiling {
 
     /** An auto-tiler over a new, empty forest */
     private create(): GnomeForest {
+        return new GnomeForest(this.ext, this.forest());
+    }
+
+    /** A new, empty forest */
+    forest(): Forest {
         const { ext } = this;
-        return new GnomeForest(
-            ext,
-            new Forest()
-                .connect_on_attach(ext.on_tile_attach.bind(ext))
-                .connect_on_detach(ext.on_tile_detach.bind(ext)),
-            ext.register_storage<Entity>(),
+        return new Forest(
+            new MutterWorkspaces(),
+            ext.sizes,
+            { has_focus: window => ext.gnome_windows.windows.get(window)?.meta.has_focus() ?? false },
+            message => Log.warn(message),
         );
     }
 
@@ -32,9 +37,6 @@ export class GnomeAutoTiling {
         if (settings.get_tile_by_default()) {
             if (ext.gnome_forest) {
                 settings.set_edge_tiling(false);
-                ext.gnome_forest.forest
-                    .connect_on_attach(ext.on_tile_attach.bind(ext))
-                    .connect_on_detach(ext.on_tile_detach.bind(ext));
             } else {
                 this.on();
             }
@@ -65,7 +67,6 @@ export class GnomeAutoTiling {
         settings.set_edge_tiling(true);
 
         if (ext.gnome_forest) {
-            ext.unregister_storage(ext.gnome_forest.attached);
             ext.gnome_forest.destroy();
             ext.gnome_forest = null;
         }
@@ -73,7 +74,7 @@ export class GnomeAutoTiling {
         if (persist) settings.set_tile_by_default(false);
 
         if (settings.get_active_hint()) {
-            ext.show_border_on_focused();
+            ext.gnome_windows.show_border_on_focused();
         }
     }
 
@@ -82,14 +83,14 @@ export class GnomeAutoTiling {
         const { ext, settings } = this;
         settings.set_edge_tiling(false);
 
-        const original_workspace = ext.active_workspace();
+        const original_workspace = ext.gnome_workspaces.active_workspace();
 
         const gnome_forest = this.create();
         ext.gnome_forest = gnome_forest;
 
         settings.set_tile_by_default(true);
 
-        for (const window of ext.windows.values()) {
+        for (const window of ext.gnome_windows.windows.values()) {
             if (!window.is_tilable()) continue;
             if (!window.meta.get_compositor_private<Meta.WindowActor | null>()) continue;
             if (window.meta.minimized) continue;
@@ -97,6 +98,6 @@ export class GnomeAutoTiling {
             gnome_forest.auto_tile(window, true);
         }
 
-        ext.register_fn(() => ext.switch_to_workspace(original_workspace));
+        ext.gnome_events.register_fn(() => ext.gnome_workspaces.switch_to_workspace(original_workspace));
     }
 }

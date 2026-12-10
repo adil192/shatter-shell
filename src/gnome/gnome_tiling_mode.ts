@@ -1,43 +1,36 @@
-import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Entity } from '../ecs.js';
-import type { Ext } from '../extension.js';
-import type { NodeStack } from '../node.js';
+import type { Ext } from '../ext.js';
 
 import * as geom from '../core/geom.js';
 import { monitorID } from '../core/ids.js';
 import * as movement from '../core/movement.js';
-import * as exec from '../executor.js';
-import { Fork } from '../fork.js';
-// import * as Ecs from './ecs.js';
-import * as Lib from '../lib.js';
-import { Log } from '../log.js';
-import * as Node from '../node.js';
-import { Tags } from '../tags.js';
-import * as window from './g_shatter_window.js';
+import { Fork } from '../core/tree/fork.js';
+import { Leaf } from '../core/tree/leaf.js';
+import { Direction } from '../core/tree/placement.js';
+import * as rearrange from '../core/tree/rearrange.js';
+import * as gaps from '../core/tree/smart_gaps.js';
+import * as exec from './common/executor.js';
+import * as Lib from './common/lib.js';
+import { Log } from './common/log.js';
+import * as window from './windows/g_shatter_window.js';
 const { GShatterWindow } = window;
 
-export enum Direction {
-    Left,
-    Up,
-    Right,
-    Down,
-}
+export { Direction };
 
 /** The keyboard's tiling mode: the user moves, resizes and swaps the focused window, and accepts or rejects it */
 export class GnomeTilingMode {
     private keybindings;
 
-    window: Entity | null = null;
+    window: WindowId | null = null;
 
     moving: boolean = false;
     resizing_window: boolean = false;
 
-    private swap_window: Entity | null = null;
+    private swap_window: WindowId | null = null;
 
     queue: exec.ChannelExecutor<() => void> = new exec.ChannelExecutor();
 
@@ -63,16 +56,16 @@ export class GnomeTilingMode {
     }
 
     toggle_orientation() {
-        const window = this.ext.get_focused_window();
+        const window = this.ext.gnome_windows.get_focused_window();
         if (window && this.ext.gnome_forest) {
             this.ext.gnome_forest.toggle_orientation(window);
-            this.ext.register_fn(() => window.request_activate(true));
+            this.ext.gnome_events.register_fn(() => window.request_activate(true));
         }
     }
 
     toggle_stacking() {
         this.ext.gnome_forest?.toggle_stacking();
-        const win = this.ext.get_focused_window();
+        const win = this.ext.gnome_windows.get_focused_window();
         if (win) this.overlay_watch(win);
     }
 
@@ -167,39 +160,8 @@ export class GnomeTilingMode {
         return this;
     }
 
-    unstack_from_fork(
-        stack: NodeStack,
-        focused: window.GShatterWindow,
-        fork: Fork,
-        left: Node.Node,
-        right: Node.Node,
-        is_left: boolean,
-    ): Fork | null {
-        if (!this.ext.gnome_forest) return null;
-
-        const forest = this.ext.gnome_forest.forest;
-        const new_fork = forest.create_fork(left, right, fork.area, fork.workspace, fork.monitor);
-
-        if (is_left) {
-            fork.left = Node.Node.fork(new_fork[0]);
-        } else {
-            fork.right = Node.Node.fork(new_fork[0]);
-        }
-
-        // Associate the new fork with its parent
-        this.ext.gnome_forest.forest.parents.insert(new_fork[0], fork.entity);
-
-        // Update parent assignments
-        forest.on_attach(new_fork[0], focused.entity);
-        for (const e of stack.entities) {
-            forest.on_attach(new_fork[0], e);
-        }
-
-        return new_fork[1];
-    }
-
     move(
-        window: Entity | null,
+        window: WindowId | null,
         x: number,
         y: number,
         w: number,
@@ -207,18 +169,18 @@ export class GnomeTilingMode {
         direction: Direction,
         focus: () => window.GShatterWindow | MonitorID | null,
     ) {
-        if (!window) return;
-        const win = this.ext.windows.get(window);
+        if (window === null) return;
+        const win = this.ext.gnome_windows.windows.get(window);
         if (!win) return;
 
         const place_pointer = () => {
-            this.ext.register_fn(() => win.request_activate(true));
+            this.ext.gnome_events.register_fn(() => win.request_activate(true));
         };
 
         if (this.ext.gnome_forest && win.is_tilable()) {
             if (this.queue.length === 2) return;
             this.queue.send(() => {
-                const focused = this.ext.get_focused_window();
+                const focused = this.ext.gnome_windows.get_focused_window();
                 if (focused) {
                     // The window that the focused window is being moved onto
                     const move_to = focus();
@@ -226,7 +188,7 @@ export class GnomeTilingMode {
                     this.moving = true;
 
                     if (this.ext.gnome_forest) {
-                        const s = this.ext.gnome_forest.find_stack(focused.entity);
+                        const s = this.ext.gnome_forest.find_stack(focused);
                         if (s) {
                             this.move_from_stack(s, focused, direction);
                             this.moving = false;
@@ -249,177 +211,46 @@ export class GnomeTilingMode {
     }
 
     move_alongside_stack(
-        [fork, branch, is_left]: [Fork, Node.Node<NodeStack>, boolean],
+        [fork, branch, is_left]: [Fork, Leaf, boolean],
         focused: window.GShatterWindow,
         direction: Direction,
     ) {
-        let new_fork: Fork | null = null;
-
-        if (fork.is_toplevel && fork.smart_gapped) {
-            fork.smart_gapped = false;
-            const rect = this.ext.monitor_work_area(fork.monitor);
-
-            rect.x += this.ext.sizes.gap_outer;
-            rect.y += this.ext.sizes.gap_outer;
-            rect.width -= this.ext.sizes.gap_outer * 2;
-            rect.height -= this.ext.sizes.gap_outer * 2;
-
-            fork.set_area(rect);
-        }
-
-        let orientation: Clutter.Orientation, reverse: boolean;
-
-        const { HORIZONTAL, VERTICAL } = Clutter.Orientation;
-
-        switch (direction) {
-            case Direction.Left:
-                orientation = HORIZONTAL;
-                reverse = false;
-                break;
-            case Direction.Right:
-                orientation = HORIZONTAL;
-                reverse = true;
-                break;
-            case Direction.Up:
-                orientation = VERTICAL;
-                reverse = false;
-                break;
-            case Direction.Down:
-                orientation = VERTICAL;
-                reverse = true;
-                break;
-        }
+        gaps.before_split(fork, this.ext.sizes, this.ext.gnome_monitors.monitor_work_area(fork.monitor));
 
         if (!this.ext.gnome_forest) return;
 
-        const inner = branch.inner;
-        Node.stack_remove(this.ext.gnome_forest.forest, inner, focused.entity);
-        this.ext.gnome_forest.detach_window(focused.entity);
+        branch.remove(focused.id);
+        focused.ignore_detach = false;
 
-        focused.stack = null;
-
-        if (fork.right) {
-            let left, right;
-            if (reverse) {
-                left = branch;
-                right = Node.Node.window(focused.entity);
-            } else {
-                left = Node.Node.window(focused.entity);
-                right = branch;
-            }
-
-            new_fork = this.unstack_from_fork(branch.inner, focused, fork, left, right, is_left);
-        } else if (reverse) {
-            fork.right = Node.Node.window(focused.entity);
-        } else {
-            fork.right = fork.left;
-            fork.left = Node.Node.window(focused.entity);
-        }
-
-        const modifier = new_fork ?? fork;
-        modifier.set_orientation(orientation);
-        this.ext.gnome_forest.forest.on_attach(modifier.entity, focused.entity);
+        rearrange.put_beside_stack(this.ext.gnome_forest.forest, fork, branch, is_left, focused, direction);
         this.ext.gnome_forest.tile(fork, fork.area);
         this.overlay_watch(focused);
     }
 
     move_from_stack(
-        [fork, branch, is_left]: [Fork, Node.Node<NodeStack>, boolean],
+        [fork, branch, is_left]: [Fork, Leaf, boolean],
         focused: window.GShatterWindow,
         direction: Direction,
         force_detach: boolean = false,
     ) {
         if (!this.ext.gnome_forest) return;
 
-        const inner = branch.inner;
-
-        if (inner.entities.length === 1) {
+        if (branch.windows.length === 1) {
             this.ext.gnome_forest.toggle_stacking();
             this.overlay_watch(focused);
             return;
         }
 
-        let new_fork: Fork | null = null;
-
-        if (fork.is_toplevel && fork.smart_gapped) {
-            fork.smart_gapped = false;
-            const rect = this.ext.monitor_work_area(fork.monitor);
-
-            rect.x += this.ext.sizes.gap_outer;
-            rect.y += this.ext.sizes.gap_outer;
-            rect.width -= this.ext.sizes.gap_outer * 2;
-            rect.height -= this.ext.sizes.gap_outer * 2;
-
-            fork.set_area(rect);
-        }
+        gaps.before_split(fork, this.ext.sizes, this.ext.gnome_monitors.monitor_work_area(fork.monitor));
 
         const forest = this.ext.gnome_forest.forest;
-        const fentity = focused.entity;
-
-        const detach = (orientation: Clutter.Orientation, reverse: boolean) => {
-            if (!this.ext.gnome_forest) return;
-            focused.stack = null;
-
-            if (fork.right) {
-                let left, right;
-                if (reverse) {
-                    left = branch;
-                    right = Node.Node.window(fentity);
-                } else {
-                    left = Node.Node.window(fentity);
-                    right = branch;
-                }
-
-                new_fork = this.unstack_from_fork(inner, focused, fork, left, right, is_left);
-            } else if (reverse) {
-                fork.right = Node.Node.window(fentity);
-            } else {
-                fork.right = fork.left;
-                fork.left = Node.Node.window(fentity);
-            }
-
-            const modifier = new_fork ?? fork;
-            modifier.set_orientation(orientation);
-            forest.on_attach(modifier.entity, fentity);
+        if (rearrange.move_in_stack(forest, fork, branch, is_left, focused, direction, force_detach)) {
             this.ext.gnome_forest.tile(fork, fork.area);
             this.overlay_watch(focused);
-        };
-
-        switch (direction) {
-            case Direction.Left:
-                if (force_detach) {
-                    Node.stack_remove(forest, inner, fentity);
-                    detach(Clutter.Orientation.HORIZONTAL, false);
-                } else if (!Node.stack_move_left(this.ext, forest, inner, fentity)) {
-                    detach(Clutter.Orientation.HORIZONTAL, false);
-                }
-
-                this.ext.gnome_forest.update_stack(inner);
-                break;
-
-            case Direction.Right:
-                if (force_detach) {
-                    Node.stack_remove(forest, inner, fentity);
-                    detach(Clutter.Orientation.HORIZONTAL, true);
-                } else if (!Node.stack_move_right(this.ext, forest, inner, fentity)) {
-                    detach(Clutter.Orientation.HORIZONTAL, true);
-                }
-
-                this.ext.gnome_forest.update_stack(inner);
-                break;
-
-            case Direction.Up:
-                Node.stack_remove(forest, inner, fentity);
-                detach(Clutter.Orientation.VERTICAL, false);
-                break;
-
-            case Direction.Down:
-                Node.stack_remove(forest, inner, fentity);
-                detach(Clutter.Orientation.VERTICAL, true);
-                break;
         }
+        if (direction === Direction.Left || direction === Direction.Right) branch.bar?.update();
 
-        this.ext.gnome_forest.dissolve_single_stack(inner);
+        this.ext.gnome_forest.dissolve_single_stack(branch);
     }
 
     move_auto_(
@@ -427,25 +258,17 @@ export class GnomeTilingMode {
         mov2: Mtk.Rectangle,
         callback: (m: Mtk.Rectangle, a: Mtk.Rectangle, mov: Mtk.Rectangle) => boolean,
     ) {
-        if (this.ext.gnome_forest && this.window) {
-            const entity = this.ext.gnome_forest.attached.get(this.window);
-            if (entity) {
-                const fork = this.ext.gnome_forest.forest.forks.get(entity);
-                const window = this.ext.windows.get(this.window);
+        if (this.ext.gnome_forest && this.window !== null) {
+            const window = this.ext.gnome_windows.windows.get(this.window);
+            const fork = window?.leaf?.parent ?? null;
+            if (window && fork) {
+                const workspace_id = this.ext.gnome_windows.workspace_id(window);
 
-                if (!fork || !window) return;
+                const tree = this.ext.gnome_forest.forest.find_tree(workspace_id);
 
-                const workspace_id = this.ext.workspace_id(window);
+                if (!tree) return;
 
-                const toplevel = this.ext.gnome_forest.forest.find_toplevel(workspace_id);
-
-                if (!toplevel) return;
-
-                const topfork = this.ext.gnome_forest.forest.forks.get(toplevel);
-
-                if (!topfork) return;
-
-                const toparea = topfork.area;
+                const toparea = tree.root.area;
 
                 const before = window.frame();
 
@@ -459,39 +282,32 @@ export class GnomeTilingMode {
                 ) => {
                     if (func(toparea, crect, mov) || crect.equal(last)) return;
 
-                    this.ext.gnome_forest!.forest.resize(
-                        this.ext,
-                        entity,
-                        fork,
-                        this.window!,
-                        movement.calculate(last, crect),
-                        crect,
-                    );
+                    this.ext.gnome_layout.resize(fork, this.window!, movement.calculate(last, crect), crect);
                     last = crect.copy();
                 };
 
                 resize(mov1, callback);
                 resize(mov2, callback);
 
-                this.ext.gnome_forest.forest.arrange(this.ext);
+                this.ext.gnome_layout.arrange();
 
-                this.ext.register_fn(() => this.ext.set_overlay(window.frame()));
+                this.ext.gnome_events.register_fn(() => this.ext.set_overlay(window.frame()));
             }
         }
     }
 
     overlay_watch(window: window.GShatterWindow) {
-        this.ext.register_fn(() => {
+        this.ext.gnome_events.register_fn(() => {
             this.ext.set_overlay(window.frame());
             window.request_activate(false);
         });
     }
 
     rect_by_active_area(callback: (monitor: Mtk.Rectangle, area: Mtk.Rectangle) => void) {
-        if (this.window) {
-            const monitor_id = this.ext.monitors.get(this.window);
-            if (monitor_id) {
-                const monitor = this.ext.monitor_work_area(monitor_id[0]);
+        if (this.window !== null) {
+            const window = this.ext.gnome_windows.windows.get(this.window);
+            if (window) {
+                const monitor = this.ext.gnome_monitors.monitor_work_area(this.ext.gnome_windows.placement(window)[0]);
                 const rect = this.rect(monitor);
 
                 if (rect) {
@@ -551,47 +367,41 @@ export class GnomeTilingMode {
         if (gnome_forest) {
             if (move_to instanceof GShatterWindow) {
                 // Check if we are moving onto a stack, and if so, move into the stack.
-                const stack_info = gnome_forest.find_stack(move_to.entity);
+                const stack_info = gnome_forest.find_stack(move_to);
                 if (stack_info) {
                     const [stack_fork, branch] = stack_info;
-                    const stack = branch.inner;
+                    const stack = branch;
 
                     const placement = { auto: 0 } as const;
 
                     focused.ignore_detach = true;
-                    gnome_forest.detach_window(focused.entity);
+                    gnome_forest.detach_window(focused);
+                    focused.ignore_detach = false;
 
-                    gnome_forest.forest.on_attach(stack_fork.entity, focused.entity);
-                    gnome_forest.update_stack(stack);
+                    stack.bar?.update();
 
                     gnome_forest.tile(stack_fork, stack_fork.area);
 
-                    focused.ignore_detach = true;
-                    gnome_forest.detach_window(focused.entity);
                     gnome_forest.attach_to_window(move_to, focused, placement, stack_from_left);
                     watching = focused;
                 } else {
-                    const parent = gnome_forest.windows_are_siblings(focused.entity, move_to.entity);
-                    if (parent) {
-                        const fork = gnome_forest.forest.forks.get(parent);
-                        if (fork) {
-                            if (!fork.right) {
-                                Log.error('move_auto: detected as sibling, but fork lacks right branch');
-                                return;
-                            }
+                    const fork = gnome_forest.windows_are_siblings(focused, move_to);
+                    if (fork) {
+                        if (!fork.right) {
+                            Log.error('move_auto: detected as sibling, but fork lacks right branch');
+                            return;
+                        }
 
-                            if (fork.left.inner.kind === Node.NodeKind.STACK) {
-                                Node.stack_remove(gnome_forest.forest, fork.left.inner, focused.entity);
-                                focused.stack = null;
-                            } else {
-                                const temp = fork.right;
+                        if (fork.left instanceof Leaf && fork.left.tabbed) {
+                            fork.left.remove(focused.id);
+                        } else {
+                            const temp = fork.right;
 
-                                fork.right = fork.left;
-                                fork.left = temp;
+                            fork.right = fork.left;
+                            fork.left = temp;
 
-                                gnome_forest.tile(fork, fork.area);
-                                watching = focused;
-                            }
+                            gnome_forest.tile(fork, fork.area);
+                            watching = focused;
                         }
                     }
 
@@ -599,15 +409,15 @@ export class GnomeTilingMode {
                         const movement = { src: focused.meta.get_frame_rect() };
 
                         focused.ignore_detach = true;
-                        gnome_forest.detach_window(focused.entity);
+                        gnome_forest.detach_window(focused);
                         gnome_forest.attach_to_window(move_to, focused, movement, false);
                         watching = focused;
                     }
                 }
             } else {
                 focused.ignore_detach = true;
-                gnome_forest.detach_window(focused.entity);
-                gnome_forest.attach_to_workspace(focused, [move_to, this.ext.active_workspace()]);
+                gnome_forest.detach_window(focused);
+                gnome_forest.attach_to_workspace(focused, [move_to, this.ext.gnome_workspaces.active_workspace()]);
                 watching = focused;
             }
         }
@@ -619,7 +429,7 @@ export class GnomeTilingMode {
         }
     }
 
-    move_left(window?: Entity) {
+    move_left(window?: WindowId) {
         this.move(
             window ?? this.window,
             -1,
@@ -629,13 +439,13 @@ export class GnomeTilingMode {
             Direction.Left,
             move_window_or_monitor(
                 this.ext,
-                this.ext.focus_selector.left.bind(this.ext.focus_selector),
+                this.ext.gnome_focus.focus_selector.left.bind(this.ext.gnome_focus.focus_selector),
                 Meta.DisplayDirection.LEFT,
             ),
         );
     }
 
-    move_down(window?: Entity) {
+    move_down(window?: WindowId) {
         this.move(
             window ?? this.window,
             0,
@@ -645,13 +455,13 @@ export class GnomeTilingMode {
             Direction.Down,
             move_window_or_monitor(
                 this.ext,
-                this.ext.focus_selector.down.bind(this.ext.focus_selector),
+                this.ext.gnome_focus.focus_selector.down.bind(this.ext.gnome_focus.focus_selector),
                 Meta.DisplayDirection.DOWN,
             ),
         );
     }
 
-    move_up(window?: Entity) {
+    move_up(window?: WindowId) {
         this.move(
             window ?? this.window,
             0,
@@ -661,13 +471,13 @@ export class GnomeTilingMode {
             Direction.Up,
             move_window_or_monitor(
                 this.ext,
-                this.ext.focus_selector.up.bind(this.ext.focus_selector),
+                this.ext.gnome_focus.focus_selector.up.bind(this.ext.gnome_focus.focus_selector),
                 Meta.DisplayDirection.UP,
             ),
         );
     }
 
-    move_right(window?: Entity) {
+    move_right(window?: WindowId) {
         this.move(
             window ?? this.window,
             1,
@@ -677,17 +487,17 @@ export class GnomeTilingMode {
             Direction.Right,
             move_window_or_monitor(
                 this.ext,
-                this.ext.focus_selector.right.bind(this.ext.focus_selector),
+                this.ext.gnome_focus.focus_selector.right.bind(this.ext.gnome_focus.focus_selector),
                 Meta.DisplayDirection.RIGHT,
             ),
         );
     }
 
     resize(direction: Direction) {
-        if (!this.window) return;
+        if (this.window === null) return;
         this.resizing_window = true;
 
-        if (this.ext.gnome_forest && !this.ext.contains_tag(this.window, Tags.Floating)) {
+        if (this.ext.gnome_forest && !this.ext.gnome_windows.windows.get(this.window)?.floating) {
             this.resize_auto(direction);
         } else {
             let array: [number, number, number, number];
@@ -720,56 +530,52 @@ export class GnomeTilingMode {
     swap(selector: window.GShatterWindow | null) {
         if (selector) {
             this.ext.set_overlay(selector.frame());
-            this.swap_window = selector.entity;
+            this.swap_window = selector.id;
         }
     }
 
     swap_left() {
-        if (this.swap_window) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.left(this.ext, window));
-            });
+        if (this.swap_window !== null) {
+            const window = this.ext.gnome_windows.windows.get(this.swap_window);
+            if (window) this.swap(this.ext.gnome_focus.focus_selector.left(this.ext, window));
         } else {
-            this.swap(this.ext.focus_selector.left(this.ext, null));
+            this.swap(this.ext.gnome_focus.focus_selector.left(this.ext, null));
         }
     }
 
     swap_down() {
-        if (this.swap_window) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.down(this.ext, window));
-            });
+        if (this.swap_window !== null) {
+            const window = this.ext.gnome_windows.windows.get(this.swap_window);
+            if (window) this.swap(this.ext.gnome_focus.focus_selector.down(this.ext, window));
         } else {
-            this.swap(this.ext.focus_selector.down(this.ext, null));
+            this.swap(this.ext.gnome_focus.focus_selector.down(this.ext, null));
         }
     }
 
     swap_up() {
-        if (this.swap_window) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.up(this.ext, window));
-            });
+        if (this.swap_window !== null) {
+            const window = this.ext.gnome_windows.windows.get(this.swap_window);
+            if (window) this.swap(this.ext.gnome_focus.focus_selector.up(this.ext, window));
         } else {
-            this.swap(this.ext.focus_selector.up(this.ext, null));
+            this.swap(this.ext.gnome_focus.focus_selector.up(this.ext, null));
         }
     }
 
     swap_right() {
-        if (this.swap_window) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.right(this.ext, window));
-            });
+        if (this.swap_window !== null) {
+            const window = this.ext.gnome_windows.windows.get(this.swap_window);
+            if (window) this.swap(this.ext.gnome_focus.focus_selector.right(this.ext, window));
         } else {
-            this.swap(this.ext.focus_selector.right(this.ext, null));
+            this.swap(this.ext.gnome_focus.focus_selector.right(this.ext, null));
         }
     }
 
     enter() {
-        if (!this.window) {
-            const win = this.ext.get_focused_window();
+        if (this.window === null) {
+            const win = this.ext.gnome_windows.get_focused_window();
             if (!win) return;
 
-            this.window = win.entity;
+            this.window = win.id;
 
             if (win.is_maximized()) {
                 win.meta.unmaximize();
@@ -779,7 +585,7 @@ export class GnomeTilingMode {
             this.ext.set_overlay(win.frame());
             this.ext.overlay.visible = true;
 
-            if (!this.ext.gnome_forest || this.ext.contains_tag(win.entity, Tags.Floating)) {
+            if (!this.ext.gnome_forest || win.floating) {
                 // Make sure overlay is valid
                 this.rect_by_active_area((_monitor, rect) => {
                     this.change(this.ext.overlay, rect, 0, 0, 0, 0);
@@ -791,31 +597,31 @@ export class GnomeTilingMode {
     }
 
     accept() {
-        if (this.window) {
-            const meta = this.ext.windows.get(this.window);
+        if (this.window !== null) {
+            const meta = this.ext.gnome_windows.windows.get(this.window);
             if (meta) {
                 let tree_swapped = false;
 
-                if (this.swap_window) {
-                    const meta_swap = this.ext.windows.get(this.swap_window);
+                if (this.swap_window !== null) {
+                    const meta_swap = this.ext.gnome_windows.windows.get(this.swap_window);
                     if (meta_swap) {
                         if (this.ext.gnome_forest) {
                             tree_swapped = true;
-                            this.ext.gnome_forest.attach_swap(this.swap_window, this.window);
+                            this.ext.gnome_forest.attach_swap(meta_swap, meta);
                         } else {
-                            this.ext.size_signals_block(meta_swap);
+                            this.ext.gnome_windows.size_signals_block(meta_swap);
 
                             meta_swap.move(meta.frame(), () => {
-                                this.ext.size_signals_unblock(meta_swap);
+                                this.ext.gnome_windows.size_signals_unblock(meta_swap);
                             });
                         }
 
-                        this.ext.register_fn(() => meta.request_activate(true));
+                        this.ext.gnome_events.register_fn(() => meta.request_activate(true));
                     }
                 }
 
                 if (!tree_swapped) {
-                    this.ext.size_signals_block(meta);
+                    this.ext.gnome_windows.size_signals_block(meta);
                     const overlay = this.ext.overlay;
                     const movement = new Mtk.Rectangle({
                         x: overlay.x,
@@ -824,7 +630,7 @@ export class GnomeTilingMode {
                         height: overlay.height,
                     });
                     meta.move(movement, () => {
-                        this.ext.size_signals_unblock(meta);
+                        this.ext.gnome_windows.size_signals_unblock(meta);
                     });
                 }
             }
@@ -838,7 +644,7 @@ export class GnomeTilingMode {
     exit() {
         this.queue.clear();
 
-        if (this.window) {
+        if (this.window !== null) {
             this.window = null;
 
             // Disable overlay
@@ -850,7 +656,7 @@ export class GnomeTilingMode {
     }
 
     snap(win: window.GShatterWindow) {
-        const mon_geom = this.ext.monitor_work_area(win.monitor_id());
+        const mon_geom = this.ext.gnome_monitors.monitor_work_area(win.monitor_id());
         const rect = win.frame();
         const columns = Math.floor(mon_geom.width / this.ext.sizes.column_size);
         const rows = Math.floor(mon_geom.height / this.ext.sizes.row_size);
@@ -858,7 +664,30 @@ export class GnomeTilingMode {
 
         win.move(rect);
 
-        this.ext.snapped.insert(win.entity, true);
+        this.snapped.add(win.id);
+    }
+
+    /** Set to true if a window is snapped to the grid */
+    snapped: Set<WindowId> = new Set();
+
+    // Snaps all windows to the window grid
+    snap_windows() {
+        for (const window of this.ext.gnome_windows.windows.values()) {
+            if (window.is_tilable()) this.snap(window);
+        }
+    }
+
+    /** Starts running the queued moves */
+    attach() {
+        this.queue.start(100, movement => {
+            movement();
+            return true;
+        });
+    }
+
+    /** Stops running the queued moves */
+    detach() {
+        this.queue.stop();
     }
 }
 
@@ -935,11 +764,11 @@ function move_window_or_monitor(
     direction: Meta.DisplayDirection,
 ): () => window.GShatterWindow | MonitorID | null {
     return () => {
-        let next_window = method.call(ext.focus_selector, ext, null);
+        let next_window = method.call(ext.gnome_focus.focus_selector, ext, null);
         next_window = next_window && next_window.actor_exists() ? next_window : null;
 
         // Check if a display exists between the next window and the focused window.
-        const focus = ext.get_focused_window();
+        const focus = ext.gnome_windows.get_focused_window();
         if (focus) {
             // Return display number if the next window didn't exist.
             const next_monitor = locate_monitor(focus, direction);

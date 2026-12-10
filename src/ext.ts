@@ -1,0 +1,236 @@
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import Mtk from 'gi://Mtk';
+import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import type ShatterShellExtension from './extension.js';
+
+import { OverviewShown } from './core/events/events.js';
+import { GnomeEvents } from './gnome/common/gnome_events.js';
+import * as Keybindings from './gnome/controls/keybindings.js';
+import { GnomeMonitors } from './gnome/desktop/gnome_monitors.js';
+import { GnomeWorkspaces } from './gnome/desktop/gnome_workspaces.js';
+import { GnomeSizes } from './gnome/gnome_sizes.js';
+import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
+import * as Config from './gnome/settings/config.js';
+import * as Settings from './gnome/settings/settings.js';
+import { GnomeForest } from './gnome/tree/gnome_forest.js';
+import { GnomeLayout } from './gnome/tree/gnome_layout.js';
+import { GnomeFocus } from './gnome/windows/gnome_focus.js';
+import { GnomeGrab } from './gnome/windows/gnome_grab.js';
+import { GnomeWindows } from './gnome/windows/gnome_windows.js';
+const { layoutManager, overview } = Main;
+import type { Misc } from '@girs/gnome-shell';
+
+import { LayoutSizes } from './core/layout_sizes.js';
+import { Signals } from './core/signals.js';
+import { FocusHistory } from './core/windows/focus_history.js';
+import { Grab } from './core/windows/grab.js';
+import { GnomeAutoTiling } from './gnome/gnome_auto_tiling.js';
+import { GnomeExceptions } from './gnome/gnome_exceptions.js';
+import { GnomeTheme } from './gnome/gnome_theme.js';
+import { WindowAnimationController } from './gnome/windows/window_animation_controller.js';
+import { get_current_path } from './paths.js';
+
+export class Ext {
+    /** The event queue; first, as the parts below queue work as they're built */
+    readonly gnome_events = new GnomeEvents(this);
+
+    /** Mechanism for managing keybindings */
+    keybindings: Keybindings.Keybindings = new Keybindings.Keybindings(this);
+
+    /** Manage interactions with GSettings */
+    settings: Settings.ExtensionSettings = new Settings.ExtensionSettings();
+
+    // Widgets
+
+    /** An overlay which shows a preview of where a window will be moved */
+    overlay = new St.BoxLayout({ style_class: 'shatter-shell-overlay', visible: false });
+
+    // State
+
+    /** Loads the extension's stylesheet that goes with GNOME's color scheme */
+    readonly gnome_theme = new GnomeTheme(this.settings, func => this.gnome_events.register_fn(func));
+
+    /** The sizes in pixels that the layout uses: the gaps, the snap-to-grid cells, and the scale factor */
+    readonly sizes = new LayoutSizes(St.ThemeContext.get_for_stage(global.stage).scale_factor);
+
+    /** Opens the floating exceptions, and applies them to the windows */
+    readonly gnome_exceptions: GnomeExceptions;
+
+    readonly grab = new Grab();
+
+    readonly gnome_grab = new GnomeGrab(this, this.grab);
+
+    /** The windows the extension manages */
+    readonly gnome_windows = new GnomeWindows(this);
+
+    /** Moves the focus by keyboard */
+    readonly gnome_focus = new GnomeFocus(this);
+
+    /** The workspaces */
+    readonly gnome_workspaces = new GnomeWorkspaces(this);
+
+    /** The monitors */
+    readonly gnome_monitors = new GnomeMonitors(this);
+
+    readonly gnome_sizes = new GnomeSizes(this);
+
+    readonly gnome_layout = new GnomeLayout(this);
+
+    /** Misc GLib timeouts that will need to be removed when the extension is `disable`d. */
+    readonly timeouts = new Set<number>();
+
+    /** Which windows were focused most recently, overall and on each workspace */
+    readonly focus_history = new FocusHistory<WindowId, WorkspaceID>((a, b) => a === b);
+
+    /** Initially set to true when the extension is initializing */
+    init: boolean = true;
+
+    /** The signals connected to global objects, which are disconnected when the extension is disabled. */
+    readonly signals = new Signals<GObject.Object | Misc.signals.EventEmitter>();
+
+    readonly window_animations = new WindowAnimationController(this.signals);
+
+    // Systems
+
+    /** Manages automatic tiling behaviors in the shell */
+    gnome_forest: GnomeForest | null = null;
+
+    /** Switches auto-tiling on and off */
+    readonly gnome_auto_tiling = new GnomeAutoTiling(this.settings, this);
+
+    /** Calculates window placements when tiling and focus-switching */
+    readonly gnome_tiling_mode = new GnomeTilingMode(this);
+
+    constructor(
+        readonly extension: ShatterShellExtension,
+        readonly conf: Config.Config,
+    ) {
+        this.load_sizes();
+        this.gnome_exceptions = new GnomeExceptions(conf, this);
+    }
+
+    initialize() {
+        this.gnome_events.register_fn(() => {
+            if (this.gnome_forest) this.gnome_tiling_mode.snap_windows();
+        });
+
+        this.gnome_theme.pick_style();
+        this.gnome_events.register_fn(() => this.gnome_theme.inject());
+
+        this.signals_attach();
+
+        layoutManager.addChrome(this.overlay);
+
+        this.keybindings.enable(this.keybindings.global).enable(this.keybindings.window_focus);
+
+        if (this.settings.get_need_overrides_setup()) {
+            const path = get_current_path() + '/apps/shortcuts_dialog/main.js';
+            GLib.spawn_command_line_async(`gjs --module "${path}" -- --need-overrides-setup`);
+        }
+
+        this.gnome_auto_tiling.restore();
+    }
+
+    destroy() {
+        this.exit_modes();
+        this.gnome_windows.destroy_all_borders();
+
+        this.gnome_auto_tiling.off({ persist: false });
+
+        this.keybindings.disable(this.keybindings.global).disable(this.keybindings.window_focus);
+
+        layoutManager.removeChrome(this.overlay);
+        this.overlay.destroy();
+
+        this.signals_remove();
+
+        this.gnome_theme.unload();
+
+        this.window_animations.stop_all();
+
+        this.gnome_events.clear_events();
+    }
+
+    exit_modes() {
+        this.gnome_tiling_mode.exit();
+        this.overlay.visible = false;
+    }
+
+    private load_sizes() {
+        this.sizes.set_gap_inner(this.settings.get_gap_inner());
+        this.sizes.set_gap_outer(this.settings.get_gap_outer());
+        this.sizes.set_column_size(this.settings.get_column_size());
+        this.sizes.set_row_size(this.settings.get_row_size());
+    }
+
+    on_overview_shown() {
+        this.exit_modes();
+        this.gnome_grab.cancel();
+    }
+
+    set_overlay(rect: Mtk.Rectangle) {
+        this.overlay.x = rect.x;
+        this.overlay.y = rect.y;
+        this.overlay.width = rect.width;
+        this.overlay.height = rect.height;
+    }
+
+    /** Begin listening for signals from windows, and add any pre-existing windows. */
+    signals_attach() {
+        this.gnome_theme.attach(this.signals);
+
+        this.gnome_tiling_mode.attach();
+
+        this.gnome_monitors.attach(this.signals);
+
+        this.gnome_sizes.attach(this.signals);
+
+        this.signals.connect_with(overview, () =>
+            overview.connect('showing', () => {
+                this.gnome_events.register(new OverviewShown());
+            }),
+        );
+
+        // We have to connect this signal in an idle_add; otherwise work areas stop being calculated
+        this.gnome_events.register_fn(() => {
+            this.gnome_monitors.update_display_configuration();
+
+            this.gnome_windows.attach_focus(this.signals);
+
+            return false;
+        });
+
+        this.gnome_grab.attach(this.signals);
+
+        this.gnome_windows.attach(this.signals);
+
+        this.gnome_workspaces.attach(this.signals);
+
+        // Post-init
+
+        this.gnome_windows.manage_existing();
+
+        // Unset `this.init` after all other idle tasks
+        if (this.init) this.gnome_events.register_fn(() => (this.init = false));
+    }
+
+    signals_remove() {
+        this.signals.disconnect_all();
+
+        this.gnome_windows.detach();
+
+        for (const tag of this.timeouts) {
+            GLib.source_remove(tag);
+        }
+        this.timeouts.clear();
+
+        this.gnome_grab.cancel();
+
+        this.gnome_monitors.detach();
+
+        this.gnome_tiling_mode.detach();
+    }
+}

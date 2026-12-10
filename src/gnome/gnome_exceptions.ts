@@ -3,14 +3,14 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ControlsState } from 'resource:///org/gnome/shell/ui/overviewControls.js';
 
-import type { Config } from '../config.js';
-import type { Ext } from '../extension.js';
-import type { GShatterWindow } from './g_shatter_window.js';
+import type { Ext } from '../ext.js';
+import type { Config } from './settings/config.js';
+import type { GShatterWindow } from './windows/g_shatter_window.js';
 
-import * as add_exception from '../dialog_add_exception.js';
-import { Log } from '../log.js';
 import { get_current_path } from '../paths.js';
-import * as utils from '../utils.js';
+import { Log } from './common/log.js';
+import * as utils from './common/utils.js';
+import * as add_exception from './controls/add_exception_dialog.js';
 
 /**
  * The GNOME side of the floating exceptions: it opens their dialog, lets the user pick a window in
@@ -28,15 +28,15 @@ export class GnomeExceptions {
     /** Opens the dialog that lists the exceptions, in a process of its own */
     open() {
         const { ext } = this;
-        const path = get_current_path() + '/floating_exceptions/main.js';
+        const path = get_current_path() + '/apps/floating_exceptions/main.js';
 
         const event_handler = (event: string): boolean => {
             switch (event) {
                 case 'MODIFIED':
-                    ext.register_fn(() => void this.reload());
+                    ext.gnome_events.register_fn(() => void this.reload());
                     break;
                 case 'SELECT':
-                    ext.register_fn(() => this.pick());
+                    ext.gnome_events.register_fn(() => this.pick());
                     return false;
             }
 
@@ -118,14 +118,14 @@ export class GnomeExceptions {
         const gnome_forest = ext.gnome_forest;
         if (!gnome_forest) return;
 
-        for (const [entity, window] of ext.windows.iter()) {
-            const attachment = gnome_forest.attached.get(entity);
+        for (const window of ext.gnome_windows.windows.values()) {
+            const attachment = window.leaf?.parent ?? null;
             if (window.is_tilable()) {
                 if (!attachment) {
                     gnome_forest.auto_tile(window, ext.init);
                 }
             } else if (attachment) {
-                gnome_forest.detach_window(entity);
+                gnome_forest.detach_window(window);
             }
         }
     }

@@ -1,0 +1,349 @@
+import Mtk from 'gi://Mtk';
+
+import type { LayoutSizes } from '../layout_sizes.js';
+import type { ShatterWindow } from '../windows/shatter_window.js';
+import type * as Node from './node.js';
+
+import { workspaceID } from '../ids.js';
+import * as Fork from './fork.js';
+import { Leaf } from './leaf.js';
+import { Orientation } from './orientation.js';
+import { place, place_by_keyboard } from './placement.js';
+import { Tree, type WorkspaceList } from './tree.js';
+
+export interface MoveByCursor {
+    orientation: Orientation;
+    swap: boolean;
+}
+
+interface MoveByKeyboard {
+    src: Mtk.Rectangle;
+}
+
+interface MoveByAuto {
+    auto: 0;
+}
+
+export type MoveBy = MoveByCursor | MoveByKeyboard | MoveByAuto;
+
+export type ForestJson = {
+    trees: Array<[Fork.ForkJson, MonitorWorkspaceID, on_primary_display: boolean]>;
+};
+
+/** A collection of forks separated into trees
+ *
+ * Each display on each workspace has their own unique tree. A tree is a
+ * collection of starting from an uppermost fork, and branching into
+ * deeply-nested sub-forks.
+ *
+ * Each fork represents two nodes and an orientation, whereby a node may either
+ * be a window or another fork. As windows are attached to other windows,
+ * forks will be dynamically removed and created to accomodate the new
+ * arrangement.
+ */
+export interface WindowStates {
+    has_focus(window: WindowId): boolean;
+}
+
+export class Forest {
+    constructor(
+        private readonly workspaces: WorkspaceList,
+        private readonly sizes: LayoutSizes,
+        private readonly windows: WindowStates,
+        private readonly warn: (message: string) => void,
+    ) {}
+
+    private readonly _trees = new Set<Tree>();
+
+    forks: Set<Fork.Fork> = new Set();
+
+    toJson(): ForestJson {
+        return {
+            trees: [...this.trees].map(tree => [
+                tree.root.toJson(),
+                [tree.monitor, workspaceID(tree.index())],
+                tree.on_primary_display,
+            ]),
+        };
+    }
+
+    /**
+     * Revives saved trees into this empty forest. Fills `revived` with each
+     * revived fork by the id it was saved with, and returns the leaves that
+     * had tabs.
+     */
+    revive(
+        json: ForestJson,
+        window_of: (id: WindowId) => ShatterWindow | null,
+        revived: Map<number, Fork.Fork>,
+    ): Leaf[] {
+        const tabbed: Leaf[] = [];
+
+        // Windows closed while the extension was off are left out, and a fork that
+        // loses a branch to them gives way to its other branch
+        const revive = (json: Node.NodeJson, tree: Tree): Node.Node | null => {
+            if (json.kind === 'fork') return revive_fork(json, tree, false);
+            const leaf = Leaf.fromJson(json, window_of);
+            if (leaf && json.tabbed) tabbed.push(leaf);
+            return leaf;
+        };
+
+        const revive_fork = (json: Fork.ForkJson, tree: Tree, root: boolean): Node.Node | null => {
+            const left = revive(json.left, tree);
+            const right = json.right ? revive(json.right, tree) : null;
+            const rest = left ?? right;
+            const whole = left !== null && right !== null;
+            if (!rest || (!whole && !root)) return rest;
+
+            // A root that keeps only a fork takes that fork's branches, as detaching does
+            let branches: [Node.Node, Node.Node | null] = whole ? [rest, right] : [rest, null];
+            if (!whole && rest instanceof Fork.Fork) {
+                branches = [rest.left, rest.right];
+                const saved = left ? json.left : json.right;
+                this.forks.delete(rest);
+                if (saved?.kind === 'fork') revived.delete(saved.id);
+            }
+
+            const fork = Fork.Fork.fromJson(json, ...branches, tree);
+            this.forks.add(fork);
+            revived.set(json.id, fork);
+            return fork;
+        };
+
+        const open = (json: Node.NodeJson): boolean =>
+            json.kind === 'fork'
+                ? open(json.left) || (json.right !== undefined && open(json.right))
+                : json.ids.some(id => window_of(id) !== null);
+
+        for (const [saved, [monitor, workspace], on_primary] of json.trees) {
+            if (!open(saved)) continue;
+            const place = this.workspaces.at(workspace) ?? this.workspaces.active();
+            const tree = new Tree(monitor, place, on_primary, this.workspaces, tree => {
+                const root = revive_fork(saved, tree, true);
+                if (!(root instanceof Fork.Fork)) throw new Error('a saved tree with open windows lost its root');
+                return root;
+            });
+            this._trees.add(tree);
+        }
+
+        return tabbed;
+    }
+
+    attach_fork(fork: Fork.Fork, window: ShatterWindow, is_left: boolean) {
+        const node = new Leaf(window);
+
+        if (is_left) {
+            if (fork.right) {
+                fork.right = this.create_fork(fork.left, fork.right, fork.area_of_right(this.sizes), fork.tree);
+            } else {
+                fork.right = fork.left;
+            }
+
+            fork.left = node;
+        } else {
+            if (fork.right) {
+                fork.left = this.create_fork(fork.left, fork.right, fork.area_of_left(this.sizes), fork.tree);
+            }
+
+            fork.right = node;
+        }
+    }
+
+    attach_stack(stack: Leaf, fork: Fork.Fork, window: ShatterWindow, stack_from_left: boolean): Fork.Fork | null {
+        stack.insert(window, stack_from_left);
+        if (this.windows.has_focus(window.id)) stack.activate(window.id);
+
+        return fork;
+    }
+
+    /** Attaches a `new` window to the fork which `onto` is attached to. */
+    attach_window(
+        onto: ShatterWindow,
+        new_window: ShatterWindow,
+        place_by: MoveBy,
+        stack_from_left: boolean,
+    ): Fork.Fork | null {
+        const fork = onto.leaf?.parent;
+        if (!fork) return null;
+
+        const side = fork.find_branch(onto.id);
+        if (!side) return null;
+        const on_left = side === fork.left;
+
+        if (side.tabbed) return this.attach_stack(side, fork, new_window, stack_from_left);
+
+        const leaf = new Leaf(new_window);
+        if (on_left && !fork.right) {
+            fork.right = leaf;
+            fork.set_ratio(fork.length() / 2);
+            if ('src' in place_by) place_by_keyboard(fork, place_by.src);
+        } else {
+            const area = on_left ? fork.area_of_left(this.sizes) : fork.area_of_right(this.sizes);
+            const split = this.create_fork(side, leaf, area, fork.tree);
+            if (on_left) {
+                fork.left = split;
+            } else {
+                fork.right = split;
+            }
+            place(split, place_by);
+        }
+
+        return fork;
+    }
+
+    create_fork(left: Node.Node, right: Node.Node | null, area: Mtk.Rectangle, tree: Tree): Fork.Fork {
+        const orientation = area.width > area.height ? Orientation.HORIZONTAL : Orientation.VERTICAL;
+        const fork = new Fork.Fork(left, right, area, tree, orientation);
+        this.forks.add(fork);
+        return fork;
+    }
+
+    /** Moves every tree `change` pixels in from each edge, except smart-gapped ones */
+    move_in(change: number) {
+        for (const { root: fork } of this.trees) {
+            if (fork.smart_gapped) continue;
+
+            fork.area.x += change;
+            fork.area.y += change;
+            fork.area.width -= change * 2;
+            fork.area.height -= change * 2;
+        }
+    }
+
+    /** The trees that hold a single window, with their monitors */
+    *lone_trees(): Generator<[Fork.Fork, MonitorID], void> {
+        for (const { root: fork } of this.trees) {
+            if (fork.right === null) yield [fork, fork.monitor];
+        }
+    }
+
+    add_tree(window: ShatterWindow, area: Mtk.Rectangle, id: MonitorWorkspaceID, on_primary: boolean): Tree {
+        const workspace = this.workspaces.at(id[1]) ?? this.workspaces.active();
+        const tree = new Tree(id[0], workspace, on_primary, this.workspaces, tree =>
+            this.create_fork(new Leaf(window), null, area, tree),
+        );
+        this._trees.add(tree);
+
+        return tree;
+    }
+
+    delete_fork(fork: Fork.Fork) {
+        if (!this.forks.delete(fork)) return;
+
+        fork.detached = true;
+        fork.leave();
+        if (fork.is_root) this._trees.delete(fork.tree);
+    }
+
+    /** Detaches a window from its fork, re-arranging the fork's tree as necessary */
+    detach(fork: Fork.Fork, window: WindowId): Fork.Fork | null {
+        if (fork.detached) return null;
+
+        // The fork which has been modified, and requires rebalancing
+        let reflow_fork: Fork.Fork | null = null,
+            // Stack detachments, however, need not rebalance the fork
+            stack_detach = false;
+
+        const parent = fork.parent;
+        const branch = fork.find_branch(window);
+        const on_left = branch !== null && branch === fork.left;
+
+        if (branch && branch.windows.length > 1) {
+            reflow_fork = fork;
+            stack_detach = true;
+            branch.remove(window);
+        } else if (branch) {
+            branch.take_tabs();
+
+            if (on_left) {
+                if (parent && fork.right) {
+                    reflow_fork = this.reassign_child_to_parent(fork, parent, fork.right);
+                    if (!reflow_fork) return null;
+                } else if (fork.right) {
+                    reflow_fork = fork;
+                    if (fork.right instanceof Leaf) {
+                        fork.left = fork.right;
+                        fork.right = null;
+                    } else {
+                        this.reassign_children_to_parent(fork, fork.right);
+                    }
+                } else {
+                    this.delete_fork(fork);
+                }
+            } else if (parent) {
+                reflow_fork = this.reassign_child_to_parent(fork, parent, fork.left);
+                if (!reflow_fork) return null;
+            } else {
+                reflow_fork = fork;
+
+                if (fork.left instanceof Leaf) {
+                    fork.right = null;
+                } else {
+                    this.reassign_children_to_parent(fork, fork.left);
+                }
+            }
+        }
+
+        if (reflow_fork && !stack_detach) {
+            reflow_fork.rebalance_orientation();
+        }
+
+        return reflow_fork;
+    }
+
+    get trees(): ReadonlySet<Tree> {
+        return this._trees;
+    }
+
+    find_tree([src_mon, src_work]: MonitorWorkspaceID): Tree | null {
+        for (const tree of this.trees) {
+            if (tree.monitor == src_mon && tree.is_on(src_work)) return tree;
+        }
+
+        return null;
+    }
+
+    *iter(start: Fork.Fork) {
+        let fork: Fork.Fork | undefined = start.detached ? undefined : start;
+        const forks = Array.from<Fork.Fork>({ length: 2 });
+
+        while (fork) {
+            for (const branch of [fork.left, fork.right]) {
+                if (!branch) continue;
+                if (branch instanceof Fork.Fork && !branch.detached) forks.push(branch);
+                yield branch;
+            }
+
+            fork = forks.pop()!;
+        }
+    }
+
+    /**
+     * Reassigns the child of a fork to the parent
+     */
+    private reassign_child_to_parent(child: Fork.Fork, parent: Fork.Fork, branch: Node.Node): Fork.Fork | null {
+        if (parent.detached) return null;
+
+        if (parent.left === child) {
+            parent.left = branch;
+        } else {
+            parent.right = branch;
+        }
+
+        this.delete_fork(child);
+
+        return parent;
+    }
+
+    private reassign_children_to_parent(p_fork: Fork.Fork, c_fork: Fork.Fork) {
+        if (c_fork.detached) {
+            this.warn(`Fork(${c_fork.id}) does not exist`);
+            return;
+        }
+
+        p_fork.left = c_fork.left;
+        p_fork.right = c_fork.right;
+
+        this.delete_fork(c_fork);
+    }
+}

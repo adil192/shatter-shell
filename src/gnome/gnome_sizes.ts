@@ -5,7 +5,7 @@ import Gio from 'gi://Gio';
 import St from 'gi://St';
 
 import type { Signals } from '../core/signals.js';
-import type { Ext } from '../extension.js';
+import type { Ext } from '../ext.js';
 
 /** Applies gap and scale changes to {@link LayoutSizes}, and lays the windows out again */
 export class GnomeSizes {
@@ -46,11 +46,11 @@ export class GnomeSizes {
         if (ext.gnome_forest) {
             const smart_gaps = ext.settings.get_smart_gaps();
             for (const [fork, monitor] of Array.from(ext.gnome_forest.forest.lone_trees())) {
-                ext.gnome_forest.update_toplevel(fork, monitor, smart_gaps);
+                ext.gnome_forest.update_tree(fork, monitor, smart_gaps);
             }
         }
 
-        ext.show_border_on_focused();
+        ext.gnome_windows.show_border_on_focused();
     }
 
     private on_scale() {
@@ -71,9 +71,8 @@ export class GnomeSizes {
             return;
         }
 
-        for (const [entity] of ext.gnome_forest.forest.toplevel.values()) {
-            const fork = ext.gnome_forest.forest.forks.get(entity);
-            if (fork) ext.gnome_forest.tile(fork, fork.area);
+        for (const { root: fork } of ext.gnome_forest.forest.trees) {
+            ext.gnome_forest.tile(fork, fork.area);
         }
     }
 
@@ -90,8 +89,8 @@ export class GnomeSizes {
 
     private snap_again() {
         const { ext } = this;
-        for (const entity of ext.snapped.find(val => val)) {
-            const window = ext.windows.get(entity);
+        for (const window_id of ext.gnome_tiling_mode.snapped) {
+            const window = ext.gnome_windows.windows.get(window_id);
             if (window) ext.gnome_tiling_mode.snap(window);
         }
     }
