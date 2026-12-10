@@ -1,12 +1,25 @@
 import Mtk from 'gi://Mtk';
 
 import type { EdgeSide } from '../movement.js';
-import type { MoveBy } from './forest.js';
 import type { Fork } from './fork.js';
 import type { Leaf } from './leaf.js';
 
 import { shortest_side, Side } from '../geom.js';
 import { Orientation } from './orientation.js';
+
+interface MoveBySide {
+    side: EdgeSide;
+}
+
+interface MoveByKeyboard {
+    src: Mtk.Rectangle;
+}
+
+interface MoveByAuto {
+    auto: 0;
+}
+
+export type MoveBy = MoveBySide | MoveByKeyboard | MoveByAuto;
 
 export enum Direction {
     Left,

@@ -1,8 +1,9 @@
 import Mtk from 'gi://Mtk';
 
-import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
+import type { Forest, ForestJson } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Leaf } from '../../core/tree/leaf.js';
+import type { MoveBy } from '../../core/tree/placement.js';
 import type { Tiler } from '../../core/windows/tiler.js';
 import type { Ext } from '../../ext.js';
 

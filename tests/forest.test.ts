@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { MoveBy } from '../src/core/tree/forest.js';
 import type { Fork } from '../src/core/tree/fork.js';
+import type { MoveBy } from '../src/core/tree/placement.js';
 
 import { monitorID, workspaceID, type MonitorWorkspaceID } from '../src/core/common/ids.js';
 import { Side } from '../src/core/geom.js';

@@ -2,7 +2,6 @@ import Mtk from 'gi://Mtk';
 
 import type { MonitorID, MonitorWorkspaceID, WindowID } from '../common/ids.js';
 import type { LayoutSizes } from '../layout_sizes.js';
-import type { EdgeSide } from '../movement.js';
 import type { ShatterWindow } from '../windows/shatter_window.js';
 import type { Branch, NodeJson } from './node.js';
 import type { TabBar } from './tab_bar.js';
@@ -11,22 +10,8 @@ import type { WorkspaceList } from './workspace_list.js';
 import { Fork, type ForkJson } from './fork.js';
 import { Leaf } from './leaf.js';
 import { Orientation } from './orientation.js';
-import { place, place_by_keyboard } from './placement.js';
+import { place, place_by_keyboard, type MoveBy } from './placement.js';
 import { Tree } from './tree.js';
-
-interface MoveBySide {
-    side: EdgeSide;
-}
-
-interface MoveByKeyboard {
-    src: Mtk.Rectangle;
-}
-
-interface MoveByAuto {
-    auto: 0;
-}
-
-export type MoveBy = MoveBySide | MoveByKeyboard | MoveByAuto;
 
 export type ForestJson = {
     trees: Array<[ForkJson, MonitorWorkspaceID]>;

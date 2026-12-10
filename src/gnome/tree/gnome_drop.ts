@@ -1,5 +1,5 @@
 import type { MonitorWorkspaceID } from '../../core/common/ids.js';
-import type { MoveBy } from '../../core/tree/forest.js';
+import type { MoveBy } from '../../core/tree/placement.js';
 import type { Direction } from '../../core/tree/placement.js';
 import type { ShatterWindow } from '../../core/windows/shatter_window.js';
 import type { Ext } from '../../ext.js';

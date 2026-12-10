@@ -1,7 +1,7 @@
 import type { MonitorWorkspaceID } from '../common/ids.js';
 import type { ShatterWindow } from '../windows/shatter_window.js';
-import type { MoveBy } from './forest.js';
 import type { Layout } from './layout.js';
+import type { MoveBy } from './placement.js';
 
 import { nearest_side, Side } from '../geom.js';
 import { type Direction, direction_of, orientation_of, should_swap } from './placement.js';
