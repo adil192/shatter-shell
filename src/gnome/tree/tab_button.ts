@@ -27,7 +27,7 @@ export class TabButton extends St.Button {
         super({
             x_expand: true,
             y_expand: true,
-            y_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.FILL,
             toggle_mode: true,
             accessible_role: Atk.Role.PAGE_TAB,
         });
@@ -64,7 +64,7 @@ export class TabButton extends St.Button {
 
         const container = (this._inner = new St.BoxLayout({
             y_expand: true,
-            y_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.FILL,
             style_class: 'shatter-shell-tab-inner',
         }));
         container.add_child(icon);
