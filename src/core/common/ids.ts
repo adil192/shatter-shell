@@ -1,8 +1,8 @@
-/** The ID of a monitor in the display server. */
+/** A monitor's index in mutter; -1 when a window is on none */
 export type MonitorID = number & { readonly __type: unique symbol };
 
-/** The ID of a workspace in GNOME Shell */
-export type WorkspaceID = (number & { readonly __type: unique symbol }) | 0;
+/** A workspace's index in mutter; -1 once it has been removed */
+export type WorkspaceID = number & { readonly __type: unique symbol };
 
 export type MonitorWorkspaceID = [monitor: MonitorID, workspace: WorkspaceID];
 
@@ -11,19 +11,22 @@ export type SignalID = number;
 /** The ID of a window: mutter's stable sequence for it, which it never reuses */
 export type WindowID = number;
 
-type _CastNumber<Input, Output> = Input extends number
-    ? Input extends { readonly __type: symbol }
-        ? Input
-        : Output
-    : Input;
-/**
- * Casts Input to Output if Input is a number.
- *
- * This is safer than `as` since it won't suppress type errors and nullability.
- */
-function _castNumber<Output>() {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    return <Input>(value: Input) => value as _CastNumber<Input, Output>;
+function is_monitor(index: number): index is MonitorID {
+    return Number.isInteger(index);
 }
-export const workspaceID = _castNumber<WorkspaceID>();
-export const monitorID = _castNumber<MonitorID>();
+
+function is_workspace(index: number): index is WorkspaceID {
+    return Number.isInteger(index);
+}
+
+/** Mutter's monitor index as a MonitorID */
+export function monitorID(index: number): MonitorID {
+    if (!is_monitor(index)) throw new RangeError(`not a monitor index: ${index}`);
+    return index;
+}
+
+/** Mutter's workspace index as a WorkspaceID */
+export function workspaceID(index: number): WorkspaceID {
+    if (!is_workspace(index)) throw new RangeError(`not a workspace index: ${index}`);
+    return index;
+}

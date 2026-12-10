@@ -143,7 +143,7 @@ export function snapshot_monitors<Tree extends _Tree>(
         }
         if (
             is_pinned(target)
-            && (snapshot.workspace !== 0 || occupied.get(target)?.has(0) || movers.get(target)?.length)
+            && (snapshot.workspace !== 0 || occupied.get(target)?.has(workspaceID(0)) || movers.get(target)?.length)
         ) {
             // Pinned monitors only support workspace 0. Move others to primary monitor.
             target = primary;

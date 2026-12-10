@@ -1,12 +1,12 @@
 import Mtk from 'gi://Mtk';
 
-import type { MonitorID, MonitorWorkspaceID, WorkspaceID } from '../../core/common/ids.js';
 import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Leaf } from '../../core/tree/leaf.js';
 import type { Tiler } from '../../core/windows/tiler.js';
 import type { Ext } from '../../ext.js';
 
+import { workspaceID, type MonitorID, type WorkspaceID, type MonitorWorkspaceID } from '../../core/common/ids.js';
 import { Result, Ok, Err } from '../../core/common/result.js';
 import * as gaps from '../../core/tree/smart_gaps.js';
 import { Log } from '../common/log.js';
@@ -134,7 +134,7 @@ export class GnomeForest {
     /** Tile a window onto a workspace */
     attach_to_workspace(win: GShatterWindow, id: MonitorWorkspaceID) {
         if (this.ext.gnome_monitors.should_ignore_workspace(id[0])) {
-            id = [id[0], 0];
+            id = [id[0], workspaceID(0)];
         }
 
         const tree = this.forest.find_tree(id);
