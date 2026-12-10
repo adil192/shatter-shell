@@ -24,11 +24,11 @@ export class GnomeForest {
 
     private readonly tiler: Tiler = {
         tile: id => {
-            const window = this.ext.windows.get(id);
+            const window = this.ext.gnome_windows.windows.get(id);
             if (window) this.auto_tile(window, false);
         },
         untile: id => {
-            const window = this.ext.windows.get(id);
+            const window = this.ext.gnome_windows.windows.get(id);
             if (window?.leaf?.parent) this.detach_window(window);
         },
     };
@@ -52,7 +52,7 @@ export class GnomeForest {
         this.forest.revive(
             json.forest,
             leaf => new GnomeTabBar(ext, leaf),
-            id => ext.windows.get(id) ?? null,
+            id => ext.gnome_windows.windows.get(id) ?? null,
             monitor => global.display.get_primary_monitor() === monitor,
             revived,
         );
@@ -284,7 +284,7 @@ export class GnomeForest {
     }
 
     toggle_floating() {
-        const focused = this.ext.get_focused_window();
+        const focused = this.ext.gnome_windows.get_focused_window();
         if (!focused) return;
 
         focused.toggle_floating(focused.was_tilable, this.tiler);
@@ -301,7 +301,7 @@ export class GnomeForest {
     }
 
     toggle_stacking(window?: GShatterWindow) {
-        const focused = window ?? this.ext.get_focused_window();
+        const focused = window ?? this.ext.gnome_windows.get_focused_window();
         if (!focused) return;
 
         // Disable floating if floating is enabled
@@ -352,7 +352,7 @@ export class GnomeForest {
             return Err('no window has been previously focused');
         }
 
-        const onto = this.ext.windows.get(prev);
+        const onto = this.ext.gnome_windows.windows.get(prev);
 
         if (!onto) {
             return Err('no focus window');

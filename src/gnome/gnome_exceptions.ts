@@ -118,7 +118,7 @@ export class GnomeExceptions {
         const gnome_forest = ext.gnome_forest;
         if (!gnome_forest) return;
 
-        for (const window of ext.windows.values()) {
+        for (const window of ext.gnome_windows.windows.values()) {
             const attachment = window.leaf?.parent ?? null;
             if (window.is_tilable()) {
                 if (!attachment) {

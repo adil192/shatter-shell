@@ -26,7 +26,7 @@ export class GnomeDrop implements DropPort {
             {
                 pointer: [cursor.x, cursor.y],
                 pointer_place,
-                under_pointer: ext.windows_at_pointer(cursor, ...pointer_place),
+                under_pointer: ext.gnome_windows.windows_at_pointer(cursor, ...pointer_place),
                 has_tree: this.gnome_forest.forest.find_tree(pointer_place) !== null,
                 on_different_monitor,
             },

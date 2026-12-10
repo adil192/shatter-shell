@@ -359,7 +359,7 @@ export class GShatterWindow extends ShatterWindow {
             // Tiling mode's overlay stays on its window when the tree moves it
             const follow_overlay = ext.gnome_tiling_mode.window === this.id;
 
-            ext.size_signals_block(this);
+            ext.gnome_windows.size_signals_block(this);
             if (this.is_maximized()) {
                 meta.unmaximize();
             }
@@ -370,7 +370,7 @@ export class GShatterWindow extends ShatterWindow {
             ext.register_fn(() => {
                 on_complete?.();
                 if (follow_overlay) ext.set_overlay(this.frame());
-                ext.size_signals_unblock(this);
+                ext.gnome_windows.size_signals_unblock(this);
             });
             if (meta.appears_focused) {
                 this.update_border_rect();
@@ -382,9 +382,9 @@ export class GShatterWindow extends ShatterWindow {
     }
 
     change_workspace(workspace: WorkspaceID) {
-        this.ext.size_signals_block(this);
+        this.ext.gnome_windows.size_signals_block(this);
         this.meta.change_workspace_by_index(workspace, true);
-        this.ext.size_signals_unblock(this);
+        this.ext.gnome_windows.size_signals_unblock(this);
     }
 
     name(): string {
@@ -443,7 +443,7 @@ export class GShatterWindow extends ShatterWindow {
             return (
                 !this.destroying
                 && this.actor_exists()
-                && this.ext.get_focused_window() == this
+                && this.ext.gnome_windows.get_focused_window() == this
                 && !this.meta.is_fullscreen()
                 && (!this.is_single_max_screen() || this.is_snap_edge())
                 && !this.meta.minimized
@@ -604,12 +604,12 @@ export class GShatterWindow extends ShatterWindow {
         this.was_tilable = is_tilable;
 
         if (is_tilable) {
-            this.ext.connect_tilable_window_signals(this);
+            this.ext.gnome_windows.connect_tilable_window_signals(this);
             if (!this.meta.minimized) {
                 if (update_auto_tiler) this.ext.gnome_forest?.auto_tile(this, this.ext.init);
             }
         } else {
-            this.ext.disconnect_tilable_window_signals(this);
+            this.ext.gnome_windows.disconnect_tilable_window_signals(this);
             if (this.is_maximized() || this.meta.is_fullscreen()) {
                 // Retain tiled position for when the window is unmaximized.
             } else {
