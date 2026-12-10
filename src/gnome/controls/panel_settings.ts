@@ -41,8 +41,8 @@ export class Indicator {
 
         this.button.add_child(icon);
 
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion (not PopupDummyMenu)
-        const bm = this.button.menu as PopupMenu;
+        const bm = this.button.menu;
+        if (!(bm instanceof PopupMenu)) throw new Error('the panel button has no menu');
 
         this.toggle_tiled = tiled(ext);
 
