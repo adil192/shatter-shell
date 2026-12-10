@@ -17,13 +17,13 @@ export class Keybindings {
         };
 
         this.window_focus = {
-            'focus-left': () => ext.focus_left(),
+            'focus-left': () => ext.gnome_focus.focus_left(),
 
-            'focus-down': () => ext.focus_down(),
+            'focus-down': () => ext.gnome_focus.focus_down(),
 
-            'focus-up': () => ext.focus_up(),
+            'focus-up': () => ext.gnome_focus.focus_up(),
 
-            'focus-right': () => ext.focus_right(),
+            'focus-right': () => ext.gnome_focus.focus_right(),
 
             'tile-orientation': () => {
                 const win = ext.gnome_windows.get_focused_window();

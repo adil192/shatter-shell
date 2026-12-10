@@ -1,8 +1,8 @@
-import type { EdgeSide } from './core/movement.js';
-import type { Ext } from './extension.js';
-import type { GShatterWindow } from './gnome/windows/g_shatter_window.js';
+import type { EdgeSide } from '../../core/movement.js';
+import type { Ext } from '../../extension.js';
+import type { GShatterWindow } from './g_shatter_window.js';
 
-import * as Geom from './core/geom.js';
+import * as Geom from '../../core/geom.js';
 
 export class FocusSelector {
     select(
