@@ -2,9 +2,9 @@ import type Mtk from 'gi://Mtk';
 
 import type { ShatterWindow } from './shatter_window.js';
 
-import { nearest_side, overlay_area, Side } from './geom.js';
-import * as movement from './movement.js';
-import { Movement } from './movement.js';
+import { nearest_side, overlay_area, Side } from '../geom.js';
+import * as movement from '../movement.js';
+import { Movement } from '../movement.js';
 
 export enum GrabKind {
     MouseMove,

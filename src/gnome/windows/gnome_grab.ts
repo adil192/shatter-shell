@@ -5,20 +5,20 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Grab, Target } from '../core/grab.js';
-import type { EdgeSide } from '../core/movement.js';
-import type { Signals } from '../core/signals.js';
-import type { Ext } from '../extension.js';
-import type { GnomeForest } from './tree/gnome_forest.js';
+import type { EdgeSide } from '../../core/movement.js';
+import type { Signals } from '../../core/signals.js';
+import type { Grab, Target } from '../../core/windows/grab.js';
+import type { Ext } from '../../extension.js';
+import type { GnomeForest } from '../tree/gnome_forest.js';
 
-import * as geom from '../core/geom.js';
-import { DropAction, GrabKind } from '../core/grab.js';
-import { Movement, movement_is_valid } from '../core/movement.js';
-import * as lib from '../lib.js';
-import { Log } from '../log.js';
+import * as geom from '../../core/geom.js';
+import { Movement, movement_is_valid } from '../../core/movement.js';
+import { DropAction, GrabKind } from '../../core/windows/grab.js';
+import * as lib from '../../lib.js';
+import { Log } from '../../log.js';
+import { GnomeDrop } from '../tree/gnome_drop.js';
+import { TAB_HEIGHT_UNSCALED } from '../tree/tab_button.js';
 import { GShatterWindow } from './g_shatter_window.js';
-import { GnomeDrop } from './tree/gnome_drop.js';
-import { TAB_HEIGHT_UNSCALED } from './tree/tab_button.js';
 
 const { overview } = Main;
 

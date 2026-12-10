@@ -4,7 +4,7 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import type * as Settings from '../../settings.js';
-import type { GShatterWindow } from '../g_shatter_window.js';
+import type { GShatterWindow } from '../windows/g_shatter_window.js';
 
 export enum TabActive {
     active,

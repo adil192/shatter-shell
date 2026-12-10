@@ -1,9 +1,9 @@
 import Mtk from 'gi://Mtk';
 
-import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { Fork } from '../src/core/tree/fork.js';
 import type { TabBar } from '../src/core/tree/leaf.js';
 import type { LayoutSource } from '../src/core/tree/placements.js';
+import type { ShatterWindow } from '../src/core/windows/shatter_window.js';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';

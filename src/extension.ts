@@ -1,20 +1,20 @@
 import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import type { ShatterWindow } from './core/shatter_window.js';
 import type { Fork } from './core/tree/fork.js';
 import type { Leaf } from './core/tree/leaf.js';
+import type { ShatterWindow } from './core/windows/shatter_window.js';
 import type { ExtEvent } from './events.js';
 
 import * as Config from './config.js';
 import * as Events from './events.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
-import * as Window from './gnome/g_shatter_window.js';
-import { GnomeGrab } from './gnome/gnome_grab.js';
 import { GnomeSizes } from './gnome/gnome_sizes.js';
 import { GnomeTilingMode } from './gnome/gnome_tiling_mode.js';
 import { GnomeForest, type GnomeForestJson } from './gnome/tree/gnome_forest.js';
 import { GnomeLayout } from './gnome/tree/gnome_layout.js';
+import * as Window from './gnome/windows/g_shatter_window.js';
+import { GnomeGrab } from './gnome/windows/gnome_grab.js';
 import * as Keybindings from './keybindings.js';
 import * as Lib from './lib.js';
 import * as PanelSettings from './panel_settings.js';
@@ -38,9 +38,7 @@ import type { Misc } from '@girs/gnome-shell';
 
 import { ScreenShield } from 'resource:///org/gnome/shell/ui/screenShield.js';
 
-import { FocusHistory } from './core/focus_history.js';
 import * as geom from './core/geom.js';
-import { Grab } from './core/grab.js';
 import { monitorID, workspaceID } from './core/ids.js';
 import { LayoutSizes } from './core/layout_sizes.js';
 import {
@@ -51,12 +49,14 @@ import {
     snapshot_monitors,
 } from './core/monitor_changes.js';
 import { Signals } from './core/signals.js';
+import { FocusHistory } from './core/windows/focus_history.js';
+import { Grab } from './core/windows/grab.js';
 import { GnomeAutoTiling } from './gnome/gnome_auto_tiling.js';
 import { GnomeExceptions } from './gnome/gnome_exceptions.js';
 import { GnomeTheme } from './gnome/gnome_theme.js';
+import { WindowAnimationController } from './gnome/windows/window_animation_controller.js';
 import { Log } from './log.js';
 import { get_current_path } from './paths.js';
-import { WindowAnimationController } from './window_animation_controller.js';
 
 type Migration = _Migration<Fork>;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };

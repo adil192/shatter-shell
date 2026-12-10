@@ -1,4 +1,4 @@
-import type { ShatterWindow } from '../shatter_window.js';
+import type { ShatterWindow } from '../windows/shatter_window.js';
 import type { Forest } from './forest.js';
 import type { Fork } from './fork.js';
 

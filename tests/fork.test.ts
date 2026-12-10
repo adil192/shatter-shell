@@ -2,8 +2,8 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { Layout, Node } from '../src/core/tree/node.js';
+import type { ShatterWindow } from '../src/core/windows/shatter_window.js';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';

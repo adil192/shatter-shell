@@ -16,7 +16,7 @@ import * as gaps from '../core/tree/smart_gaps.js';
 import * as exec from '../executor.js';
 import * as Lib from '../lib.js';
 import { Log } from '../log.js';
-import * as window from './g_shatter_window.js';
+import * as window from './windows/g_shatter_window.js';
 const { GShatterWindow } = window;
 
 export { Direction };

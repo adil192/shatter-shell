@@ -3,7 +3,7 @@ import Mtk from 'gi://Mtk';
 
 import type { Ext } from './extension.js';
 
-import * as Window from './gnome/g_shatter_window.js';
+import * as Window from './gnome/windows/g_shatter_window.js';
 
 /** Events handled by the extension's system. */
 export type ExtEvent = CallbackEvent | WindowMove | CreateWindow | WindowEvent | GlobalEventMessage;

@@ -5,7 +5,7 @@ import type { Ext } from '../../extension.js';
 import type { GnomeForest } from './gnome_forest.js';
 
 import { type Direction, drop_action, drop_placement, swaps } from '../../core/tree/placement.js';
-import { GShatterWindow } from '../g_shatter_window.js';
+import { GShatterWindow } from '../windows/g_shatter_window.js';
 
 /** Tiles a window where it was dropped */
 export class GnomeDrop {

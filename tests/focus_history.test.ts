@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { FocusHistory } from '../src/core/focus_history.js';
+import { FocusHistory } from '../src/core/windows/focus_history.js';
 
 const same = (a: number, b: number) => a === b;
 

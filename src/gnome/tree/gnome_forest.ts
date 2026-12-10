@@ -8,7 +8,7 @@ import { Leaf } from '../../core/tree/leaf.js';
 import * as gaps from '../../core/tree/smart_gaps.js';
 import { Log } from '../../log.js';
 import { Result, Ok, Err } from '../../result.js';
-import { GShatterWindow } from '../g_shatter_window.js';
+import { GShatterWindow } from '../windows/g_shatter_window.js';
 import { GnomeTabBar } from './gnome_tab_bar.js';
 
 export type GnomeForestJson = {

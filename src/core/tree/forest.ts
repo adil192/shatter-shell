@@ -1,7 +1,7 @@
 import Mtk from 'gi://Mtk';
 
 import type { LayoutSizes } from '../layout_sizes.js';
-import type { ShatterWindow } from '../shatter_window.js';
+import type { ShatterWindow } from '../windows/shatter_window.js';
 import type * as Node from './node.js';
 
 import { workspaceID } from '../ids.js';
