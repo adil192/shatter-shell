@@ -52,7 +52,12 @@ export class GnomeDrop implements DropPort {
 
     beside_stack(window: ShatterWindow, target: ShatterWindow, direction: Direction) {
         const stack = GShatterWindow.of(target).stack;
-        if (stack) this.ext.gnome_tiling_mode.move_alongside_stack(stack, GShatterWindow.of(window), direction);
+        if (!stack) return;
+
+        const win = GShatterWindow.of(window);
+        win.ignore_detach = true;
+        this.gnome_forest.detach_window(win);
+        this.ext.gnome_tiling_mode.move_alongside_stack(stack, win, direction);
     }
 
     into_tree(window: ShatterWindow, place: MonitorWorkspaceID) {
