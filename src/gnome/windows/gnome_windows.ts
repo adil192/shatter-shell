@@ -28,6 +28,7 @@ import {
     WindowWorkspaceChanged,
 } from '../../core/events/events.js';
 import * as geom from '../../core/geom.js';
+import * as gaps from '../../core/tree/smart_gaps.js';
 import { focus_after_close } from '../../core/windows/focus_after_close.js';
 import { Log } from '../common/log.js';
 import { GShatterWindow, window_tracker } from './g_shatter_window.js';
@@ -567,6 +568,7 @@ export class GnomeWindows {
                 const fork = gnome_forest.forest.return_window(win);
                 if (fork) {
                     this.remember_place(win.id);
+                    gaps.after_join(fork, this.ext.sizes, this.ext.gnome_monitors.monitor_work_area(fork.monitor));
                     gnome_forest.tile(fork, fork.area);
                     return;
                 }
