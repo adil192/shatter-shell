@@ -29,7 +29,6 @@ export const TAB_HEIGHT_UNSCALED = 43 as const;
 const TAB_SEPARATION_UNSCALED = 3 as const;
 
 interface Tab {
-    active: boolean;
     entity: Entity;
     button: number;
     button_signal: SignalID | null;
@@ -242,7 +241,7 @@ export class Stack {
         button.set_active(active ? TabActive.active : TabActive.inactive);
         const id = this.buttons.insert(button);
 
-        const tab: Tab = { active, entity, signals: [], button: id, button_signal: null };
+        const tab: Tab = { entity, signals: [], button: id, button_signal: null };
         this.bind_hint_events(tab);
         this.tabs.push(tab);
         this.update_focus();
@@ -299,11 +298,9 @@ export class Stack {
             this.window_exec(tab, tab.entity, window => {
                 if (Ecs.entity_eq(entity, tab.entity)) {
                     this.active_id = id;
-                    tab.active = true;
                     tab_active = TabActive.active;
                     window.visibility.fade_in();
                 } else {
-                    tab.active = false;
                     tab_active = TabActive.inactive;
                     window.visibility.fade_out();
                 }
