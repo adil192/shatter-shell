@@ -363,7 +363,7 @@ export class GShatterWindow extends ShatterWindow {
             if (this.is_maximized()) {
                 meta.unmaximize();
             }
-            if (!this.shouldnt_animate_next_movement) this.visibility.stop_transitions();
+            if (!this.shouldnt_animate_next_movement) this.visibility.settle();
 
             this.ext.gnome_windows.queue_move(this, rect);
 
