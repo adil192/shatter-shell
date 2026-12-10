@@ -86,7 +86,7 @@ export class GnomeForest {
 
         const on_primary = global.display.get_primary_monitor() === workspace_id[0];
         const fork = this.forest.add_tree(win, rect.copy(), workspace_id, on_primary).root;
-        this.ext.remember_place(win.id);
+        this.ext.gnome_windows.remember_place(win.id);
         fork.smart_gapped = smart_gaps;
         win.smart_gapped = smart_gaps;
 
@@ -103,7 +103,7 @@ export class GnomeForest {
         const attached = this.forest.attach_window(attachee, attacher, move_by, stack_from_left);
 
         if (attached) {
-            this.ext.remember_place(attacher.id);
+            this.ext.gnome_windows.remember_place(attacher.id);
             const fork = attached;
             gaps.after_join(fork, this.ext.sizes, this.ext.monitor_work_area(fork.monitor));
 
@@ -159,7 +159,7 @@ export class GnomeForest {
             for (const node of this.forest.iter(fork)) {
                 if (node instanceof Leaf) {
                     for (const window of node.windows) {
-                        this.ext.restore_place(window.id);
+                        this.ext.gnome_windows.restore_place(window.id);
                     }
                     node.take_tabs();
                 }
@@ -178,7 +178,7 @@ export class GnomeForest {
         const prev_fork = win.leaf?.parent ?? null;
         if (prev_fork) {
             const reflow_fork = this.forest.detach(prev_fork, win.id);
-            this.ext.restore_place(win.id);
+            this.ext.gnome_windows.restore_place(win.id);
 
             if (reflow_fork) {
                 const fork = reflow_fork;

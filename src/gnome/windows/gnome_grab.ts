@@ -115,7 +115,7 @@ export class GnomeGrab {
         ext.gnome_windows.size_signals_unblock(win);
 
         if (win.meta.minimized) {
-            ext.on_minimize(win);
+            ext.gnome_windows.on_minimize(win);
             return;
         }
 
