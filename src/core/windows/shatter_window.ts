@@ -67,10 +67,13 @@ export abstract class ShatterWindow {
         const [fork, at] = this.was_attached_to;
         delete this.was_attached_to;
 
-        // The fork may have left the tree while the window was minimized
-        if (fork.detached) return null;
-        if (typeof at === 'boolean') return { fork, left: at };
-        return at.tabbed && at.parent ? { fork, tabs: at } : null;
+        if (typeof at === 'boolean') {
+            // The fork may have left the tree while the window was minimized
+            return fork.detached ? null : { fork, left: at };
+        }
+
+        // The stack keeps its leaf when its fork folds into the parent, so it is found by the leaf
+        return at.tabbed && at.parent ? { fork: at.parent, tabs: at } : null;
     }
 
     abstract minimum_size(): [number, number];

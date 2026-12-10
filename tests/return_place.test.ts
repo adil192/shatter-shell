@@ -87,6 +87,23 @@ describe('the place a minimized window returns to', () => {
         assert.equal(fork.detached, true);
         assert.equal(made.win(3).take_return(), null);
     });
+
+    test("a tab goes back to its stack after the stack's fork folded into its parent", () => {
+        const made = forest_with_one();
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, false);
+        made.forest.attach_window(made.win(2), made.win(3), AUTO, false);
+        const fork = made.win(2).leaf!.parent!;
+        made.win(2).leaf!.create_tab_bar(() => new FakeTabBar());
+        const stack = made.win(2).leaf!;
+        stack.insert(made.win(4), true);
+        made.win(4).leaf = stack;
+
+        minimize(made, 4);
+        // Window 3 leaves, so the stack's fork folds into the root
+        minimize(made, 3);
+        assert.equal(fork.detached, true);
+        assert.deepEqual(made.win(4).take_return(), { fork: made.top, tabs: stack });
+    });
 });
 
 describe('an unminimized window going back', () => {
