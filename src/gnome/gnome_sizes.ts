@@ -50,7 +50,7 @@ export class GnomeSizes {
             }
         }
 
-        ext.show_border_on_focused();
+        ext.gnome_windows.show_border_on_focused();
     }
 
     private on_scale() {

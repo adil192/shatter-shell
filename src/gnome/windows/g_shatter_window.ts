@@ -374,7 +374,7 @@ export class GShatterWindow extends ShatterWindow {
             });
             if (meta.appears_focused) {
                 this.update_border_rect();
-                this.ext.show_border_on_focused();
+                this.ext.gnome_windows.show_border_on_focused();
             } else {
                 this.hide_border();
             }
@@ -621,12 +621,12 @@ export class GShatterWindow extends ShatterWindow {
 
     private window_resized() {
         this.update_border_rect();
-        this.ext.show_border_on_focused();
+        this.ext.gnome_windows.show_border_on_focused();
     }
 
     private window_raised() {
         this.restack(RESTACK_STATE.RAISED);
-        this.ext.show_border_on_focused();
+        this.ext.gnome_windows.show_border_on_focused();
     }
 
     private workspace_changed() {
