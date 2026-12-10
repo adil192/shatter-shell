@@ -5,7 +5,7 @@ import { ControlsState } from 'resource:///org/gnome/shell/ui/overviewControls.j
 
 import type { Config } from '../config.js';
 import type { Ext } from '../extension.js';
-import type { GShatterWindow } from './g_shatter_window.js';
+import type { GShatterWindow } from './windows/g_shatter_window.js';
 
 import * as add_exception from '../dialog_add_exception.js';
 import { Log } from '../log.js';

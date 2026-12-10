@@ -1,6 +1,6 @@
 import type Mtk from 'gi://Mtk';
 
-import type { Leaf } from './tree/leaf.js';
+import type { Leaf } from '../tree/leaf.js';
 
 /**
  * An interface for a window.

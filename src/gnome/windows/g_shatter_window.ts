@@ -6,21 +6,21 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Fork } from '../core/tree/fork.js';
-import type { Leaf } from '../core/tree/leaf.js';
-import type { Ext } from '../extension.js';
+import type { Fork } from '../../core/tree/fork.js';
+import type { Leaf } from '../../core/tree/leaf.js';
+import type { Ext } from '../../extension.js';
 
-import { FocusPosition } from '../core/focus_position.js';
-import * as geom from '../core/geom.js';
-import { monitorID, workspaceID } from '../core/ids.js';
-import { ShatterWindow } from '../core/shatter_window.js';
-import * as Events from '../events.js';
-import * as lib from '../lib.js';
-import { Log } from '../log.js';
-import { DEFAULT_HINT_COLOR } from '../settings.js';
-import * as utils from '../utils.js';
+import { FocusPosition } from '../../core/focus_position.js';
+import * as geom from '../../core/geom.js';
+import { monitorID, workspaceID } from '../../core/ids.js';
+import { ShatterWindow } from '../../core/windows/shatter_window.js';
+import * as Events from '../../events.js';
+import * as lib from '../../lib.js';
+import { Log } from '../../log.js';
+import { DEFAULT_HINT_COLOR } from '../../settings.js';
+import * as utils from '../../utils.js';
+import { TAB_HEIGHT_UNSCALED } from '../tree/tab_button.js';
 import { GVisibility } from './g_visibility.js';
-import { TAB_HEIGHT_UNSCALED } from './tree/tab_button.js';
 
 const wom = global.workspace_manager;
 

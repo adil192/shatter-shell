@@ -2,12 +2,12 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { MoveBy } from '../src/core/tree/forest.js';
 import type { Fork } from '../src/core/tree/fork.js';
 import type { Layout } from '../src/core/tree/layout.js';
 import type { TabBar } from '../src/core/tree/tab_bar.js';
 import type { Workspace } from '../src/core/tree/workspace_list.js';
+import type { ShatterWindow } from '../src/core/windows/shatter_window.js';
 
 import { Side } from '../src/core/geom.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';

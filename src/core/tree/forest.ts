@@ -2,7 +2,7 @@ import Mtk from 'gi://Mtk';
 
 import type { LayoutSizes } from '../layout_sizes.js';
 import type { EdgeSide } from '../movement.js';
-import type { ShatterWindow } from '../shatter_window.js';
+import type { ShatterWindow } from '../windows/shatter_window.js';
 import type { Branch, NodeJson } from './node.js';
 import type { TabBar } from './tab_bar.js';
 import type { WorkspaceList } from './workspace_list.js';
