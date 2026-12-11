@@ -510,20 +510,20 @@ export class GnomeForest {
     unstack(fork: Fork, win: GShatterWindow, toggled: boolean = false) {
         if (toggled && fork.left.is_window(win.id)) {
             this.add_tabs(fork.left);
-            fork.lay_out(this.forest, this.ext, fork.area);
+            fork.lay_out(this.ext.gnome_layout.layout(), fork.area);
         } else if (fork.left.is_in_stack(win.id)) {
             if (fork.left.inner.windows.length === 1) {
                 this.remove_tabs(fork.left);
-                fork.lay_out(this.forest, this.ext, fork.area);
+                fork.lay_out(this.ext.gnome_layout.layout(), fork.area);
                 if (!fork.right) this.forest.reassign_to_parent(fork, fork.left);
             }
         } else if (toggled && fork.right && fork.right.is_window(win.id)) {
             this.add_tabs(fork.right);
-            fork.lay_out(this.forest, this.ext, fork.area);
+            fork.lay_out(this.ext.gnome_layout.layout(), fork.area);
         } else if (fork.right && fork.right.is_in_stack(win.id)) {
             if (fork.right.inner.windows.length === 1) {
                 this.remove_tabs(fork.right);
-                fork.lay_out(this.forest, this.ext, fork.area);
+                fork.lay_out(this.ext.gnome_layout.layout(), fork.area);
             }
         }
 
@@ -552,7 +552,7 @@ export class GnomeForest {
         if (!leaf) return;
 
         this.add_tabs(leaf);
-        fork.lay_out(this.forest, this.ext, fork.area);
+        fork.lay_out(this.ext.gnome_layout.layout(), fork.area);
     }
 
     windows_are_siblings(a: GShatterWindow, b: GShatterWindow): Fork | null {

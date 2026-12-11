@@ -1,12 +1,10 @@
 import Mtk from 'gi://Mtk';
 
 import type { TabBar } from './core/tab_bar.js';
-import type { Ext } from './extension.js';
-import type { Forest } from './forest.js';
 import type { Fork, ForkJson } from './fork.js';
+import type { Layout } from './layout.js';
 
 import { GShatterWindow } from './gnome/g_shatter_window.js';
-import { TAB_HEIGHT_UNSCALED } from './stack.js';
 import { MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
 
 export enum NodeKind {
@@ -255,15 +253,15 @@ export class Node<T extends NodeADT = NodeADT> {
     }
 
     /** Moves this node's windows into the area */
-    lay_out(tiler: Forest, ext: Ext, area: Mtk.Rectangle) {
+    lay_out(layout: Layout, area: Mtk.Rectangle) {
         switch (this.inner.kind) {
             case NodeKind.FORK:
-                this.inner.fork.lay_out(tiler, ext, area);
+                this.inner.fork.lay_out(layout, area);
                 break;
             case NodeKind.LEAF:
                 this.inner.rect = area.copy();
                 if (this.inner.tabbed) {
-                    const tab_height = ext.sizes.scale * TAB_HEIGHT_UNSCALED;
+                    const tab_height = layout.tab_height();
                     this.inner.rect.y += tab_height;
                     this.inner.rect.height -= tab_height;
                 }

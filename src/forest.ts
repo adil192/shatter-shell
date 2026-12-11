@@ -10,7 +10,7 @@ import * as Fork from './fork.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 import { Log } from './log.js';
 import * as Node from './node.js';
-import { Stack, StackJson } from './stack.js';
+import { Stack, type StackJson } from './stack.js';
 import { Tree } from './tree.js';
 
 const { Arena } = arena;
@@ -135,7 +135,7 @@ export class Forest {
 
     /** Lays out the tree from the given fork in the given area */
     tile(ext: Ext, fork: Fork.Fork, area: Mtk.Rectangle) {
-        fork.lay_out(this, ext, area);
+        fork.lay_out(ext.gnome_layout.layout(), area);
     }
 
     attach_fork(ext: Ext, fork: Fork.Fork, window: GShatterWindow, is_left: boolean) {
@@ -144,7 +144,7 @@ export class Forest {
         if (is_left) {
             if (fork.right) {
                 fork.right = Node.Node.fork(
-                    this.create_fork(fork.left, fork.right, fork.area_of_right(ext), fork.tree),
+                    this.create_fork(fork.left, fork.right, fork.area_of_right(ext.sizes), fork.tree),
                 );
             } else {
                 fork.right = fork.left;
@@ -153,7 +153,9 @@ export class Forest {
             fork.left = node;
         } else {
             if (fork.right) {
-                fork.left = Node.Node.fork(this.create_fork(fork.left, fork.right, fork.area_of_left(ext), fork.tree));
+                fork.left = Node.Node.fork(
+                    this.create_fork(fork.left, fork.right, fork.area_of_left(ext.sizes), fork.tree),
+                );
             }
 
             fork.right = node;
@@ -238,7 +240,7 @@ export class Forest {
 
         /** Create a fork and place this new fork on the left branch */
         const fork_and_place_on_left = (fork: Fork.Fork): Fork.Fork | null => {
-            const area = fork.area_of_left(ext);
+            const area = fork.area_of_left(ext.sizes);
 
             const new_fork = this.create_fork(fork.left, right_node, area, fork.tree);
 
@@ -252,7 +254,7 @@ export class Forest {
 
         /** Create a new fork and place this new fork on the right branch */
         const fork_and_place_on_right = (fork: Fork.Fork, right_branch: Node.Node): Fork.Fork | null => {
-            const area = fork.area_of_right(ext);
+            const area = fork.area_of_right(ext.sizes);
             const new_fork = this.create_fork(right_branch, right_node, area, fork.tree);
 
             fork.right = Node.Node.fork(new_fork);
@@ -560,7 +562,7 @@ export class Forest {
 
     /** Readjusts the division of space between the left and right siblings of a fork */
     private readjust_fork_ratio_by_left(ext: Ext, left_length: number, fork: Fork.Fork) {
-        fork.set_ratio(left_length).lay_out(this, ext, fork.area);
+        fork.set_ratio(left_length).lay_out(ext.gnome_layout.layout(), fork.area);
     }
 
     /** Readjusts the division of space between the left and right siblings of a fork
@@ -583,7 +585,7 @@ export class Forest {
         let parent = child.parent;
 
         if (!parent) {
-            child.lay_out(this, ext, child.area);
+            child.lay_out(ext.gnome_layout.layout(), child.area);
             return;
         }
 
@@ -645,7 +647,7 @@ export class Forest {
 
         child.set_ratio(length);
 
-        child.lay_out(this, ext, child.area);
+        child.lay_out(ext.gnome_layout.layout(), child.area);
     }
 
     /** Shrinks the sibling of a fork, possibly shrinking the fork itself */

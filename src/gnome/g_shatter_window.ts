@@ -395,6 +395,12 @@ export class GShatterWindow implements ShatterWindow {
         }
     }
 
+    change_workspace(workspace: WorkspaceID) {
+        this.ext.size_signals_block(this);
+        this.meta.change_workspace_by_index(workspace, true);
+        this.ext.size_signals_unblock(this);
+    }
+
     name(): string {
         return this.name_;
     }
