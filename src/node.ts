@@ -254,17 +254,11 @@ export class Node<T extends NodeADT = NodeADT> {
         return this.is_leaf() && !this.inner.tabbed ? (this.inner.windows[0] ?? null) : null;
     }
 
-    /** Calculates the future arrangement of windows in this node */
-    measure(
-        tiler: Forest,
-        ext: Ext,
-        parent: Fork,
-        area: Mtk.Rectangle,
-        record: (win: WindowID, parent: Fork, area: Mtk.Rectangle) => void,
-    ) {
+    /** Moves this node's windows into the area */
+    lay_out(tiler: Forest, ext: Ext, area: Mtk.Rectangle) {
         switch (this.inner.kind) {
             case NodeKind.FORK:
-                this.inner.fork.measure(tiler, ext, area, record);
+                this.inner.fork.lay_out(tiler, ext, area);
                 break;
             case NodeKind.LEAF:
                 this.inner.rect = area.copy();
@@ -275,12 +269,10 @@ export class Node<T extends NodeADT = NodeADT> {
                 }
 
                 for (const window of this.inner.windows) {
-                    record(window.id, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
+                    window.move(this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
                 }
 
-                if (this.inner.tabbed && ext.gnome_forest) {
-                    ext.gnome_forest.forest.stack_updates.push([this.inner, parent]);
-                }
+                if (this.inner.tabbed) this.inner.bar?.update();
         }
     }
 }

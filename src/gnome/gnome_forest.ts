@@ -510,20 +510,20 @@ export class GnomeForest {
     unstack(fork: Fork, win: GShatterWindow, toggled: boolean = false) {
         if (toggled && fork.left.is_window(win.id)) {
             this.add_tabs(fork.left);
-            fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+            fork.lay_out(this.forest, this.ext, fork.area);
         } else if (fork.left.is_in_stack(win.id)) {
             if (fork.left.inner.windows.length === 1) {
                 this.remove_tabs(fork.left);
-                fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+                fork.lay_out(this.forest, this.ext, fork.area);
                 if (!fork.right) this.forest.reassign_to_parent(fork, fork.left);
             }
         } else if (toggled && fork.right && fork.right.is_window(win.id)) {
             this.add_tabs(fork.right);
-            fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+            fork.lay_out(this.forest, this.ext, fork.area);
         } else if (fork.right && fork.right.is_in_stack(win.id)) {
             if (fork.right.inner.windows.length === 1) {
                 this.remove_tabs(fork.right);
-                fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+                fork.lay_out(this.forest, this.ext, fork.area);
             }
         }
 
@@ -552,7 +552,7 @@ export class GnomeForest {
         if (!leaf) return;
 
         this.add_tabs(leaf);
-        fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+        fork.lay_out(this.forest, this.ext, fork.area);
     }
 
     windows_are_siblings(a: GShatterWindow, b: GShatterWindow): Fork | null {
@@ -617,17 +617,15 @@ export class GnomeForest {
         if (!fork.right) return Ok(void 0);
 
         fork.toggle_orientation();
-        this.forest.measure(this.ext, fork, fork.area);
+        this.forest.tile(this.ext, fork, fork.area);
 
         for (const child of this.forest.iter(fork)) {
             if (child.inner.kind != NodeKind.FORK) continue;
 
             const child_fork = child.inner.fork;
             child_fork.rebalance_orientation();
-            this.forest.measure(this.ext, child_fork, child_fork.area);
+            this.forest.tile(this.ext, child_fork, child_fork.area);
         }
-
-        this.forest.arrange(this.ext);
 
         return Ok(void 0);
     }

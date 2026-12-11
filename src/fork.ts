@@ -275,13 +275,8 @@ export class Fork {
         return this;
     }
 
-    /** Calculates the future arrangement of windows in this fork */
-    measure(
-        tiler: Forest,
-        ext: Ext,
-        area: Mtk.Rectangle,
-        record: (win: WindowID, parent: Fork, area: Mtk.Rectangle) => void,
-    ) {
+    /** Splits the area between the branches and moves their windows into it */
+    lay_out(tiler: Forest, ext: Ext, area: Mtk.Rectangle) {
         let ratio = null;
 
         const manually_moved = ext.grab.window !== null || ext.gnome_tiling_mode.resizing_window;
@@ -340,14 +335,14 @@ export class Fork {
 
             region[l] = length - ext.sizes.gap_inner_half;
 
-            this.left.measure(tiler, ext, this, region, record);
+            this.left.lay_out(tiler, ext, region);
 
             region[p] = region[p] + length + ext.sizes.gap_inner_half;
             region[l] = this.area[l] - length - ext.sizes.gap_inner_half;
 
-            this.right.measure(tiler, ext, this, region, record);
+            this.right.lay_out(tiler, ext, region);
         } else {
-            this.left.measure(tiler, ext, this, this.area, record);
+            this.left.lay_out(tiler, ext, this.area);
         }
     }
 
@@ -381,8 +376,7 @@ export class Fork {
             area.height -= ext.sizes.gap_outer * 2;
 
             this.set_area(area.copy());
-            this.measure(forest, ext, area, forest.on_record());
-            forest.arrange(ext);
+            this.lay_out(forest, ext, area);
 
             for (const window of blocked) {
                 ext.size_signals_unblock(window);

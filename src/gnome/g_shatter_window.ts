@@ -369,14 +369,23 @@ export class GShatterWindow implements ShatterWindow {
         const actor = meta.get_compositor_private<Meta.WindowActor | null>();
 
         if (actor) {
+            const { ext } = this;
+            // Tiling mode's overlay stays on its window when the tree moves it
+            const follow_overlay = ext.gnome_tiling_mode.window === this.id;
+
+            ext.size_signals_block(this);
             if (this.is_maximized()) {
                 meta.unmaximize();
             }
             if (!this.shouldnt_animate_next_movement) this.visibility.stop_transitions();
 
-            this.ext.register(Events.window_move(this.ext, this, rect));
+            ext.register(Events.window_move(ext, this, rect));
 
-            if (on_complete) this.ext.register_fn(on_complete);
+            ext.register_fn(() => {
+                on_complete?.();
+                if (follow_overlay) ext.set_overlay(this.frame());
+                ext.size_signals_unblock(this);
+            });
             if (meta.appears_focused) {
                 this.update_border_rect();
                 this.ext.show_border_on_focused();

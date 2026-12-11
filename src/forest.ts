@@ -1,4 +1,3 @@
-import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 
 import type { Ext } from './extension.js';
@@ -13,7 +12,6 @@ import { Log } from './log.js';
 import * as Node from './node.js';
 import { Stack, StackJson } from './stack.js';
 import { Tree } from './tree.js';
-import { rectFromJson, rectToJson, type MtkRectangleJson } from './utils.js';
 
 const { Arena } = arena;
 const { Movement } = movement;
@@ -35,15 +33,8 @@ interface MoveByAuto {
 
 export type MoveBy = MoveByCursor | MoveByKeyboard | MoveByAuto;
 
-/** A request to move a window into a new location. */
-interface Request {
-    parent: Fork.Fork;
-    rect: Mtk.Rectangle;
-}
-
 export type ForestJson = {
     trees: Array<[Fork.ForkJson, MonitorWorkspaceID]>;
-    requested: Array<[WindowID, { parent: number; rect: MtkRectangleJson }]>;
     stacks: Array<StackJson | null>;
 };
 
@@ -61,21 +52,11 @@ export type ForestJson = {
 export class Forest {
     private readonly _trees = new Set<Tree>();
 
-    /** Stores window positions that have been requested. */
-    requested: Map<WindowID, Request> = new Map();
-
-    /** Stores stacks which must have their containers redrawn */
-    stack_updates: Array<[Node.NodeLeaf, Fork.Fork]> = [];
-
     stacks: arena.Arena<Stack> = new Arena();
 
     toJson(): ForestJson {
         return {
             trees: [...this.trees].map(tree => [tree.root.toJson(), [tree.monitor, tree.index()]]),
-            requested: Array.from(this.requested).map(([window, { parent, rect }]) => [
-                window,
-                { parent: parent.id, rect: rectToJson(rect) },
-            ]),
             stacks: this.stacks.toJson(stack => stack.toJson()),
         };
     }
@@ -138,12 +119,6 @@ export class Forest {
             forest._trees.add(tree);
         }
 
-        forest.requested = new Map();
-        for (const [window, { parent, rect }] of json.requested) {
-            const fork = revived.get(parent);
-            if (fork) forest.requested.set(window, { parent: fork, rect: rectFromJson(rect) });
-        }
-
         // Each stack keeps its slot, which minimized windows remember it by
         const slots = json.stacks.map((saved, idx) => {
             const node = stacks.get(idx);
@@ -158,44 +133,9 @@ export class Forest {
         return leaf.idx === null ? null : this.stacks.get(leaf.idx);
     }
 
-    measure(ext: Ext, fork: Fork.Fork, area: Mtk.Rectangle) {
-        fork.measure(this, ext, area, this.on_record());
-    }
-
-    /** Measures and arranges windows in the tree from the given fork to the specified area. */
+    /** Lays out the tree from the given fork in the given area */
     tile(ext: Ext, fork: Fork.Fork, area: Mtk.Rectangle) {
-        this.measure(ext, fork, area);
-        this.arrange(ext);
-    }
-
-    /** Place all windows into their calculated positions. */
-    arrange(ext: Ext) {
-        for (const [window_id, r] of this.requested) {
-            const window = ext.windows.get(window_id);
-            if (!window) continue;
-
-            let on_complete = () => {
-                if (!window.actor_exists()) return;
-            };
-
-            if (ext.gnome_tiling_mode.window !== null) {
-                if (ext.gnome_tiling_mode.window === window_id) {
-                    on_complete = () => {
-                        ext.set_overlay(window.frame());
-
-                        if (!window.actor_exists()) return;
-                    };
-                }
-            }
-
-            move_window(ext, window, r.rect, on_complete);
-        }
-
-        this.requested.clear();
-
-        for (const [stack] of this.stack_updates.splice(0)) {
-            stack.bar?.update();
-        }
+        fork.lay_out(this, ext, area);
     }
 
     attach_fork(ext: Ext, fork: Fork.Fork, window: GShatterWindow, is_left: boolean) {
@@ -576,19 +516,6 @@ export class Forest {
         }
     }
 
-    /** Higher order function which forwards record events to our record method. */
-    on_record(): (window_id: WindowID, parent: Fork.Fork, rect: Mtk.Rectangle) => void {
-        return (e, p, a) => this.record(e, p, a);
-    }
-
-    /** Records window movements which have been queued. */
-    private record(window_id: WindowID, parent: Fork.Fork, rect: Mtk.Rectangle) {
-        this.requested.set(window_id, {
-            parent: parent,
-            rect: rect,
-        });
-    }
-
     /**
      * Reassigns the child of a fork to the parent
      */
@@ -633,7 +560,7 @@ export class Forest {
 
     /** Readjusts the division of space between the left and right siblings of a fork */
     private readjust_fork_ratio_by_left(ext: Ext, left_length: number, fork: Fork.Fork) {
-        fork.set_ratio(left_length).measure(this, ext, fork.area, this.on_record());
+        fork.set_ratio(left_length).lay_out(this, ext, fork.area);
     }
 
     /** Readjusts the division of space between the left and right siblings of a fork
@@ -656,7 +583,7 @@ export class Forest {
         let parent = child.parent;
 
         if (!parent) {
-            child.measure(this, ext, child.area, this.on_record());
+            child.lay_out(this, ext, child.area);
             return;
         }
 
@@ -718,7 +645,7 @@ export class Forest {
 
         child.set_ratio(length);
 
-        child.measure(this, ext, child.area, this.on_record());
+        child.lay_out(this, ext, child.area);
     }
 
     /** Shrinks the sibling of a fork, possibly shrinking the fork itself */
@@ -760,24 +687,4 @@ export class Forest {
             }
         }
     }
-}
-
-function move_window(ext: Ext, window: GShatterWindow, rect: Mtk.Rectangle, on_complete: () => void) {
-    if (!(window.meta instanceof Meta.Window)) {
-        Log.error(`attempting to move a window in a tree which lacks a Meta.Window`);
-        return;
-    }
-
-    const actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
-
-    if (!actor) {
-        Log.warn(`Window(${window.id}) does not have an actor, and therefore cannot be moved`);
-        return;
-    }
-
-    ext.size_signals_block(window);
-    window.move(rect, () => {
-        on_complete();
-        ext.size_signals_unblock(window);
-    });
 }

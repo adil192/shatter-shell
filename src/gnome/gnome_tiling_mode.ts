@@ -442,8 +442,6 @@ export class GnomeTilingMode {
                 resize(mov1, callback);
                 resize(mov2, callback);
 
-                this.ext.gnome_forest.forest.arrange(this.ext);
-
                 this.ext.register_fn(() => this.ext.set_overlay(window.frame()));
             }
         }
@@ -759,11 +757,7 @@ export class GnomeTilingMode {
                             tree_swapped = true;
                             this.ext.gnome_forest.attach_swap(meta_swap, meta);
                         } else {
-                            this.ext.size_signals_block(meta_swap);
-
-                            meta_swap.move(meta.frame(), () => {
-                                this.ext.size_signals_unblock(meta_swap);
-                            });
+                            meta_swap.move(meta.frame());
                         }
 
                         this.ext.register_fn(() => meta.request_activate(true));
@@ -771,7 +765,6 @@ export class GnomeTilingMode {
                 }
 
                 if (!tree_swapped) {
-                    this.ext.size_signals_block(meta);
                     const overlay = this.ext.overlay;
                     const movement = new Mtk.Rectangle({
                         x: overlay.x,
@@ -779,9 +772,7 @@ export class GnomeTilingMode {
                         width: overlay.width,
                         height: overlay.height,
                     });
-                    meta.move(movement, () => {
-                        this.ext.size_signals_unblock(meta);
-                    });
+                    meta.move(movement);
                 }
             }
         }
