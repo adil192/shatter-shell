@@ -4,6 +4,7 @@ import type { Layout } from './layout.js';
 import type { LayoutSizes } from './layout_sizes.js';
 import type { Leaf } from './leaf.js';
 import type { Logger } from './logger.js';
+import type { EdgeSide } from './movement.js';
 import type { ShatterWindow } from './shatter_window.js';
 import type { TabBar } from './tab_bar.js';
 import type { WorkspaceList } from './workspace_list.js';
@@ -14,6 +15,7 @@ import * as geom from './geom.js';
 import * as movement from './movement.js';
 import * as Node from './node.js';
 import { Orientation } from './orientation.js';
+import { direction_of, orientation_of, should_swap } from './placement.js';
 import { Tree, type TreeJson } from './tree.js';
 
 const { Arena } = arena;
@@ -21,9 +23,8 @@ const { Movement } = movement;
 
 const { DOWN, UP, LEFT, RIGHT } = Movement;
 
-export interface MoveByCursor {
-    orientation: Orientation;
-    swap: boolean;
+interface MoveBySide {
+    side: EdgeSide;
 }
 
 interface MoveByKeyboard {
@@ -34,7 +35,7 @@ interface MoveByAuto {
     auto: 0;
 }
 
-export type MoveBy = MoveByCursor | MoveByKeyboard | MoveByAuto;
+export type MoveBy = MoveBySide | MoveByKeyboard | MoveByAuto;
 
 export type ForestJson = {
     trees: TreeJson[];
@@ -155,12 +156,12 @@ export class Forest<B extends TabBar = TabBar> {
             if (lside < rside) fork.swap_branches();
         }
 
-        /** By default, new attachments are positioned on the left of a branch */
+        /** Turns `fork` and puts the new window on `place_by`'s side */
         function place(place_by: MoveBy, fork: Fork, left: Mtk.Rectangle, right: Mtk.Rectangle) {
-            if ('swap' in place_by) {
-                const { orientation, swap } = place_by;
-                fork.set_orientation(orientation);
-                if (swap) fork.swap_branches();
+            if ('side' in place_by) {
+                const { side } = place_by;
+                fork.set_orientation(orientation_of(side));
+                if (should_swap(fork, new_node.inner, direction_of(side))) fork.swap_branches();
             } else if ('src' in place_by) {
                 place_by_keyboard(fork, place_by.src, left, right);
             }
@@ -188,7 +189,7 @@ export class Forest<B extends TabBar = TabBar> {
         const fork_and_place_on_left = (fork: Fork): Fork | null => {
             const area = fork.area_of_left(this.sizes);
 
-            const new_fork = this.create_fork(fork.left, right_node, area, fork.tree);
+            const new_fork = this.create_fork(fork.left, new_node, area, fork.tree);
 
             fork.left = Node.Node.fork(new_fork);
 
@@ -201,7 +202,7 @@ export class Forest<B extends TabBar = TabBar> {
         /** Create a new fork and place this new fork on the right branch */
         const fork_and_place_on_right = (fork: Fork, right_branch: Node.Node): Fork | null => {
             const area = fork.area_of_right(this.sizes);
-            const new_fork = this.create_fork(right_branch, right_node, area, fork.tree);
+            const new_fork = this.create_fork(right_branch, new_node, area, fork.tree);
 
             fork.right = Node.Node.fork(new_fork);
 
@@ -211,7 +212,7 @@ export class Forest<B extends TabBar = TabBar> {
             return fork;
         };
 
-        const right_node = Node.Node.window(new_window);
+        const new_node = Node.Node.window(new_window);
 
         const leaf = onto.leaf;
         const fork = leaf?.parent;
@@ -223,7 +224,7 @@ export class Forest<B extends TabBar = TabBar> {
             if (fork.right) {
                 return fork_and_place_on_left(fork);
             } else {
-                fork.right = right_node;
+                fork.right = new_node;
                 fork.set_ratio(fork.length() / 2);
 
                 if ('src' in place_by) {
