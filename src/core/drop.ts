@@ -3,7 +3,7 @@ import type { Layout } from './layout.js';
 import type { ShatterWindow } from './shatter_window.js';
 
 import { nearest_side, Side } from './geom.js';
-import { type Direction, direction_of, placement_of, should_swap } from './placement.js';
+import { type Direction, direction_of, orientation_of, should_swap } from './placement.js';
 
 export interface DropPort {
     move(window: ShatterWindow, target: ShatterWindow, move_by: MoveBy): void;
@@ -43,10 +43,9 @@ export class Drop {
             return;
         }
 
-        const placement = placement_of(side);
-        const direction = direction_of(placement);
+        const direction = direction_of(side);
         const turn = () => {
-            fork.set_orientation(placement.orientation);
+            fork.set_orientation(orientation_of(side));
             if (window.leaf && should_swap(fork, window.leaf, direction)) fork.swap_branches();
             fork.lay_out(layout, fork.area);
         };
@@ -58,10 +57,10 @@ export class Drop {
         } else if (unstacked_sibling) {
             turn();
         } else if (fork.is_root && fork.right === null) {
-            this.port.move(window, target, placement);
+            this.port.move(window, target, { side });
             turn();
         } else {
-            this.port.move(window, target, placement);
+            this.port.move(window, target, { side });
         }
     }
 }
