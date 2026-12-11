@@ -502,10 +502,10 @@ export class GnomeForest {
         const leaf = win.leaf;
         if (toggled && leaf && !leaf.tabbed) {
             this.add_tabs(leaf);
-            fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+            fork.lay_out(this.forest, this.ext, fork.area);
         } else if (leaf?.tabbed && leaf.windows.length === 1) {
             this.remove_tabs(leaf);
-            fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+            fork.lay_out(this.forest, this.ext, fork.area);
             if (fork.left.inner === leaf && !fork.right) this.forest.reassign_to_parent(fork, fork.left);
         }
 
@@ -532,7 +532,7 @@ export class GnomeForest {
         if (!leaf || !fork || leaf.tabbed) return;
 
         this.add_tabs(leaf);
-        fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+        fork.lay_out(this.forest, this.ext, fork.area);
     }
 
     windows_are_siblings(a: GShatterWindow, b: GShatterWindow): Fork | null {
@@ -597,17 +597,15 @@ export class GnomeForest {
         if (!fork.right) return Ok(void 0);
 
         fork.toggle_orientation();
-        this.forest.measure(this.ext, fork, fork.area);
+        this.forest.tile(this.ext, fork, fork.area);
 
         for (const child of this.forest.iter(fork)) {
             if (child.inner.kind != NodeKind.FORK) continue;
 
             const child_fork = child.inner.fork;
             child_fork.rebalance_orientation();
-            this.forest.measure(this.ext, child_fork, child_fork.area);
+            this.forest.tile(this.ext, child_fork, child_fork.area);
         }
-
-        this.forest.arrange(this.ext);
 
         return Ok(void 0);
     }
