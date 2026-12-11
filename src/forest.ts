@@ -119,7 +119,7 @@ export class Forest extends Ecs.World {
 
         // Windows closed while the extension was off are left out, and a fork that
         // loses a branch to them gives way to its other branch
-        const revive = (json: Node.NodeJson): Node.Node | null => {
+        const revive_node = (json: Node.NodeJson): Node.Node | null => {
             if (json.kind === Node.NodeKind.FORK) {
                 const saved = saved_fork(json.entity);
                 return saved ? revive_fork(saved, false) : null;
@@ -130,24 +130,28 @@ export class Forest extends Ecs.World {
         };
 
         const revive_fork = (json: Fork.ForkJson, root: boolean): Node.Node | null => {
-            const left = revive(json.left);
-            const right = json.right ? revive(json.right) : null;
-            const rest = left ?? right;
-            const whole = left !== null && right !== null;
-            if (!rest || (!whole && !root)) {
+            let left = revive_node(json.left);
+            let right = json.right ? revive_node(json.right) : null;
+            if (right && !left) {
+                // Swap so that left is not null
+                left = right;
+                right = null;
+            }
+
+            if (!left || (!right && !root)) {
                 forest.delete_entity(json.entity);
-                return rest;
+                return left ?? right;
             }
 
             // A root that keeps only a fork takes that fork's branches, as detaching does
-            let branches: [Node.Node, Node.Node | null] = whole ? [rest, right] : [rest, null];
-            if (!whole && rest.inner.kind === Node.NodeKind.FORK) {
-                const child = rest.inner.fork;
-                branches = [child.left, child.right];
+            if (!right && left.inner.kind === Node.NodeKind.FORK) {
+                const child = left.inner.fork;
+                left = child.left;
+                right = child.right;
                 forest.delete_entity(child.entity);
             }
 
-            const fork = Fork.Fork.fromJson(json, ...branches);
+            const fork = Fork.Fork.fromJson(json, left, right);
             forest.forks.insert(json.entity, fork);
             return Node.Node.fork(fork);
         };
