@@ -224,10 +224,8 @@ export class Stack implements TabBar {
 
         if (!same) {
             this.clear();
-            for (const { id } of windows) {
-                const window = this.ext.windows.get(id);
-                if (window) this.add(window);
-            }
+            // The extension's leaves only hold GShatterWindows
+            for (const window of windows) this.add(window as GShatterWindow);
         }
 
         this.show_active();
