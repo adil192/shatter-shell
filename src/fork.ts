@@ -272,7 +272,7 @@ export class Fork {
     }
 
     /** Replaces the association of a window in a fork with another */
-    replace_window(ext: Ext, a: GShatterWindow, b: GShatterWindow): (() => void) | null {
+    replace_window(a: GShatterWindow, b: GShatterWindow): (() => void) | null {
         let closure = null;
 
         const check_right = () => {
@@ -283,15 +283,14 @@ export class Fork {
                         node.window_set(inner, b);
                     };
                 } else if (inner.kind === NodeKind.STACK) {
-                    const idx = node.stack_find(inner, a.entity);
+                    const idx = inner.find(a.entity);
                     if (idx === null) {
                         closure = null;
                         return;
                     }
 
                     closure = () => {
-                        node.stack_replace(ext, inner, b);
-                        node.stack_set(inner, idx, b);
+                        inner.replace(a.entity, b);
                     };
                 }
             }
@@ -314,12 +313,10 @@ export class Fork {
                 break;
             case NodeKind.STACK:
                 const inner_s = this.left.inner;
-                const idx = node.stack_find(inner_s, a.entity);
+                const idx = inner_s.find(a.entity);
                 if (idx !== null) {
-                    const id = idx;
                     closure = () => {
-                        node.stack_replace(ext, inner_s, b);
-                        node.stack_set(inner_s, id, b);
+                        inner_s.replace(a.entity, b);
                     };
                 } else {
                     check_right();
@@ -459,11 +456,6 @@ export class Fork {
                         break;
                     case NodeKind.STACK:
                         for (const window of child.inner.windows) {
-                            const stack = ext.gnome_forest.forest.stacks.get(child.inner.idx);
-                            if (stack) {
-                                stack.workspace = workspace;
-                            }
-
                             ext.size_signals_block(window);
                             window.meta.change_workspace_by_index(workspace, true);
                             ext.monitors.insert(window.entity, [monitor, workspace]);
@@ -542,7 +534,7 @@ function minimum_size(tiler: Forest, ext: Ext, branch: Node): [number, number] {
 }
 
 /** Gets the stack's minimum size based on its windows and the tab bar. */
-function stack_minimum_size(ext: Ext, windows: GShatterWindow[]): [number, number] {
+function stack_minimum_size(ext: Ext, windows: ReadonlyArray<GShatterWindow>): [number, number] {
     let width = 0;
     let height = 0;
     for (const window of windows) {

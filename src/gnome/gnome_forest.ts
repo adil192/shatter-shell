@@ -61,7 +61,6 @@ export class GnomeForest {
                 if (!active) return;
 
                 a_win = active;
-                stack.deactivate(a_win);
             }
         }
 
@@ -72,13 +71,12 @@ export class GnomeForest {
                 if (!active) return;
 
                 b_win = active;
-                stack.deactivate(b_win);
             }
         }
 
-        const a_fn = a_fork.replace_window(this.ext, a_win, b_win);
+        const a_fn = a_fork.replace_window(a_win, b_win);
 
-        const b_fn = b_fork.replace_window(this.ext, b_win, a_win);
+        const b_fn = b_fork.replace_window(b_win, a_win);
 
         if (a_fn) a_fn();
         if (b_fn) b_fn();
@@ -232,7 +230,7 @@ export class GnomeForest {
 
         const prev_fork = win.leaf?.parent ?? null;
         if (prev_fork) {
-            const reflow_fork = this.forest.detach(this.ext, prev_fork.entity, win.entity);
+            const reflow_fork = this.forest.detach(prev_fork.entity, win.entity);
             this.ext.restore_place(win.entity);
 
             if (reflow_fork) {
@@ -534,7 +532,8 @@ export class GnomeForest {
             // If the stack contains 1 item, unstack it
             const stack = branch.inner;
             if (stack.windows.length === 1) {
-                this.forest.stacks.remove(stack.idx)?.destroy();
+                this.forest.stacks.remove(stack.idx);
+                stack.take_tabs();
                 fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
                 return node.Node.window(win);
             }
@@ -544,8 +543,7 @@ export class GnomeForest {
 
         if (toggled && fork.left.is_window(win.entity)) {
             // Assign left window as stack.
-            const idx = this.forest.stacks.insert(new Stack(this.ext, win.entity, fork.workspace, fork.monitor));
-            fork.left = node.Node.stacked(win, idx);
+            fork.left = this.new_stack(win);
             fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
         } else if (fork.left.is_in_stack(win.entity)) {
             const node = stack_toggle(fork, fork.left);
@@ -558,8 +556,7 @@ export class GnomeForest {
             }
         } else if (toggled && fork.right && fork.right.is_window(win.entity)) {
             // Assign right window as stack
-            const idx = this.forest.stacks.insert(new Stack(this.ext, win.entity, fork.workspace, fork.monitor));
-            fork.right = node.Node.stacked(win, idx);
+            fork.right = this.new_stack(win);
             fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
         } else if (fork.right && fork.right.is_in_stack(win.entity)) {
             const node = stack_toggle(fork, fork.right);
@@ -570,15 +567,23 @@ export class GnomeForest {
     }
 
     stack_left(fork: Fork, window: GShatterWindow) {
-        const idx = this.forest.stacks.insert(new Stack(this.ext, window.entity, fork.workspace, fork.monitor));
-        fork.left = node.Node.stacked(window, idx);
+        fork.left = this.new_stack(window);
         fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
     }
 
     stack_right(fork: Fork, window: GShatterWindow) {
-        const idx = this.forest.stacks.insert(new Stack(this.ext, window.entity, fork.workspace, fork.monitor));
-        fork.right = node.Node.stacked(window, idx);
+        fork.right = this.new_stack(window);
         fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+    }
+
+    private new_stack(window: GShatterWindow): node.Node<node.NodeStack> {
+        const leaf = node.Node.stacked(window, 0);
+        leaf.inner.give_tabs(stack => {
+            const bar = new Stack(this.ext, stack);
+            stack.idx = this.forest.stacks.insert(bar);
+            return bar;
+        });
+        return leaf;
     }
 
     /** Convers a window into a stack if it was not already stacked */
@@ -590,25 +595,6 @@ export class GnomeForest {
             this.stack_left(fork, window);
         } else if (fork.right && fork.right.is_window(window.entity)) {
             this.stack_right(fork, window);
-        }
-    }
-
-    update_stack(stack: node.NodeStack) {
-        if (stack.rect) {
-            const container = this.forest.stacks.get(stack.idx);
-            if (container) {
-                container.clear();
-
-                // Collect names of each entity in the stack
-                for (const window of stack.windows) {
-                    container.add(window);
-                }
-
-                container.update_positions(stack.rect);
-                container.auto_activate();
-            }
-        } else {
-            Log.warn('stack rect was null');
         }
     }
 
