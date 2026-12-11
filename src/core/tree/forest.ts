@@ -145,6 +145,20 @@ export class Forest {
         }
     }
 
+    /** Puts an unminimized window back where it was, if that place is still in a tree. The fork to lay out, or null. */
+    return_window(window: ShatterWindow): Fork | null {
+        const place = window.take_return();
+        if (place === null) return null;
+
+        if ('left' in place) {
+            this.attach_fork(place.fork, window, place.left);
+        } else {
+            place.tabs.insert(window, true);
+            place.tabs.activate(window.id);
+        }
+        return place.fork;
+    }
+
     attach_stack(stack: Leaf, fork: Fork, window: ShatterWindow, stack_from_left: boolean): Fork | null {
         stack.insert(window, stack_from_left);
         if (window.has_focus()) stack.activate(window.id);
