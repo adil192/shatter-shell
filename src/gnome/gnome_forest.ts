@@ -471,10 +471,10 @@ export class GnomeForest {
         const leaf = win.leaf;
         if (toggled && leaf && !leaf.tabbed) {
             this.add_tab_bar(leaf);
-            fork.lay_out(this.forest, this.ext, fork.area);
+            fork.lay_out(this.ext.gnome_layout.layout(), fork.area);
         } else if (leaf?.tabbed && leaf.windows.length === 1) {
             this.remove_tab_bar(leaf);
-            fork.lay_out(this.forest, this.ext, fork.area);
+            fork.lay_out(this.ext.gnome_layout.layout(), fork.area);
             if (fork.left.inner === leaf && !fork.right) this.forest.reassign_to_parent(fork, fork.left);
         }
 
@@ -501,7 +501,7 @@ export class GnomeForest {
         if (!leaf || !fork || leaf.tabbed) return;
 
         this.add_tab_bar(leaf);
-        fork.lay_out(this.forest, this.ext, fork.area);
+        fork.lay_out(this.ext.gnome_layout.layout(), fork.area);
     }
 
     windows_are_siblings(a: GShatterWindow, b: GShatterWindow): Fork | null {
