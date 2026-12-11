@@ -3,6 +3,7 @@ import Mtk from 'gi://Mtk';
 import type { Layout } from './layout.js';
 import type { LayoutSizes } from './layout_sizes.js';
 import type { Logger } from './logger.js';
+import type { EdgeSide } from './movement.js';
 import type { ShatterWindow } from './shatter_window.js';
 import type { TabBar } from './tab_bar.js';
 import type { WorkspaceList } from './workspace_list.js';
@@ -13,6 +14,7 @@ import * as geom from './geom.js';
 import * as movement from './movement.js';
 import * as Node from './node.js';
 import { Orientation } from './orientation.js';
+import { orientation_of } from './placement.js';
 import { Tree } from './tree.js';
 
 const { Arena } = arena;
@@ -20,9 +22,9 @@ const { Movement } = movement;
 
 const { DOWN, UP, LEFT, RIGHT } = Movement;
 
-export interface MoveByCursor {
-    orientation: Orientation;
-    swap: boolean;
+/** Beside the target, on this side of it */
+interface MoveBySide {
+    side: EdgeSide;
 }
 
 interface MoveByKeyboard {
@@ -33,7 +35,7 @@ interface MoveByAuto {
     auto: 0;
 }
 
-export type MoveBy = MoveByCursor | MoveByKeyboard | MoveByAuto;
+export type MoveBy = MoveBySide | MoveByKeyboard | MoveByAuto;
 
 export type ForestJson = {
     trees: Array<[Fork.ForkJson, MonitorWorkspaceID]>;
@@ -205,10 +207,11 @@ export class Forest<B extends TabBar = TabBar> {
 
         /** By default, new attachments are positioned on the left of a branch */
         function place(place_by: MoveBy, fork: Fork.Fork, left: Mtk.Rectangle, right: Mtk.Rectangle) {
-            if ('swap' in place_by) {
-                const { orientation, swap } = place_by;
-                fork.set_orientation(orientation);
-                if (swap) fork.swap_branches();
+            if ('side' in place_by) {
+                const { side } = place_by;
+                fork.set_orientation(orientation_of(side));
+                // The new window is the right branch until it goes on the left or top
+                if (side === geom.Side.LEFT || side === geom.Side.TOP) fork.swap_branches();
             } else if ('src' in place_by) {
                 place_by_keyboard(fork, place_by.src, left, right);
             }

@@ -16,29 +16,27 @@ import { Side } from '../src/core/geom.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
 import { Orientation } from '../src/core/orientation.js';
-import { Direction, direction_of, placement_of, swaps } from '../src/core/placement.js';
+import { Direction, direction_of, orientation_of, swaps } from '../src/core/placement.js';
 
 const AUTO = { auto: 0 } as const;
-const LEFT = { orientation: Orientation.HORIZONTAL, swap: true };
-const RIGHT = { orientation: Orientation.HORIZONTAL, swap: false };
-const TOP = { orientation: Orientation.VERTICAL, swap: true };
-const BOTTOM = { orientation: Orientation.VERTICAL, swap: false };
+const LEFT = { side: Side.LEFT };
+const RIGHT = { side: Side.RIGHT };
 
-describe('placement_of', () => {
-    test('a window goes beside the target, on the side it is dropped on', () => {
-        assert.deepEqual(placement_of(Side.LEFT), LEFT);
-        assert.deepEqual(placement_of(Side.RIGHT), RIGHT);
-        assert.deepEqual(placement_of(Side.TOP), TOP);
-        assert.deepEqual(placement_of(Side.BOTTOM), BOTTOM);
+describe('orientation_of', () => {
+    test('a window goes beside another left or right of it, else above or below', () => {
+        assert.equal(orientation_of(Side.LEFT), Orientation.HORIZONTAL);
+        assert.equal(orientation_of(Side.RIGHT), Orientation.HORIZONTAL);
+        assert.equal(orientation_of(Side.TOP), Orientation.VERTICAL);
+        assert.equal(orientation_of(Side.BOTTOM), Orientation.VERTICAL);
     });
 });
 
 describe('direction_of and swaps', () => {
-    test('a placement says in which direction the window goes', () => {
-        assert.equal(direction_of(LEFT), Direction.Left);
-        assert.equal(direction_of(RIGHT), Direction.Right);
-        assert.equal(direction_of(TOP), Direction.Up);
-        assert.equal(direction_of(BOTTOM), Direction.Down);
+    test('a side says in which direction the window goes', () => {
+        assert.equal(direction_of(Side.LEFT), Direction.Left);
+        assert.equal(direction_of(Side.RIGHT), Direction.Right);
+        assert.equal(direction_of(Side.TOP), Direction.Up);
+        assert.equal(direction_of(Side.BOTTOM), Direction.Down);
     });
 
     test('a fork swaps when the window is on the other side than the direction', () => {

@@ -2,6 +2,7 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import type { MoveBy } from '../src/core/forest.js';
 import type { Fork } from '../src/core/fork.js';
 import type { Layout } from '../src/core/layout.js';
 import type { NodeLeaf } from '../src/core/node.js';
@@ -10,6 +11,7 @@ import type { TabBar } from '../src/core/tab_bar.js';
 import type { Workspace } from '../src/core/workspace_list.js';
 
 import { Forest } from '../src/core/forest.js';
+import { Side } from '../src/core/geom.js';
 import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
 import { Movement } from '../src/core/movement.js';
@@ -125,7 +127,7 @@ describe('Forest', () => {
     test('a window dropped at the left side of another goes left of it, side by side', () => {
         const { forest, top, win } = forest_with_one();
         forest.attach_window(win(1), win(2), AUTO, false);
-        forest.attach_window(win(2), win(3), { orientation: Orientation.VERTICAL, swap: true }, false);
+        forest.attach_window(win(2), win(3), { side: Side.TOP }, false);
 
         const inner = top.right?.inner.kind === NodeKind.FORK ? top.right.inner.fork : null;
         assert.ok(inner);
@@ -280,7 +282,7 @@ describe('Forest', () => {
                                 const id: MonitorWorkspaceID = [monitorID(0), workspaceID(Math.floor(next() * 2))];
                                 if (!forest.find_tree(id)) forest.add_tree(add, at(0, 0, 1000, 500), id, true);
                             } else {
-                                const place = pick([AUTO, { orientation: Orientation.VERTICAL, swap: next() < 0.5 }])!;
+                                const place = pick<MoveBy>([AUTO, { side: next() < 0.5 ? Side.TOP : Side.BOTTOM }])!;
                                 forest.attach_window(win, add, place, next() < 0.5);
                             }
                             break;

@@ -1,4 +1,3 @@
-import type { MoveByCursor } from './forest.js';
 import type { EdgeSide } from './movement.js';
 
 import { Side } from './geom.js';
@@ -11,23 +10,22 @@ export enum Direction {
     Down,
 }
 
-/** How a window dropped on this side of its target goes beside it */
-export function placement_of(side: EdgeSide): MoveByCursor {
-    switch (side) {
-        case Side.LEFT:
-            return { orientation: Orientation.HORIZONTAL, swap: true };
-        case Side.RIGHT:
-            return { orientation: Orientation.HORIZONTAL, swap: false };
-        case Side.TOP:
-            return { orientation: Orientation.VERTICAL, swap: true };
-        case Side.BOTTOM:
-            return { orientation: Orientation.VERTICAL, swap: false };
-    }
+/** How a fork turns to hold a window on this side of another */
+export function orientation_of(side: EdgeSide): Orientation {
+    return side === Side.LEFT || side === Side.RIGHT ? Orientation.HORIZONTAL : Orientation.VERTICAL;
 }
 
-export function direction_of(placement: MoveByCursor): Direction {
-    if (placement.orientation === Orientation.HORIZONTAL) return placement.swap ? Direction.Left : Direction.Right;
-    return placement.swap ? Direction.Up : Direction.Down;
+export function direction_of(side: EdgeSide): Direction {
+    switch (side) {
+        case Side.LEFT:
+            return Direction.Left;
+        case Side.RIGHT:
+            return Direction.Right;
+        case Side.TOP:
+            return Direction.Up;
+        case Side.BOTTOM:
+            return Direction.Down;
+    }
 }
 
 export function swaps(is_left: boolean, direction: Direction): boolean {
