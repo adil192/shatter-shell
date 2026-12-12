@@ -1,0 +1,276 @@
+import Mtk from 'gi://Mtk';
+
+import type { Fork, ForkJson } from './fork.js';
+import type { Layout } from './layout.js';
+import type { ShatterWindow } from './shatter_window.js';
+import type { TabBar } from './tab_bar.js';
+
+import { type MtkRectangleJson, rectFromJson, rectToJson } from './geom.js';
+
+export enum NodeKind {
+    FORK = 1,
+    LEAF = 3,
+}
+
+export interface NodeFork {
+    kind: NodeKind.FORK;
+    fork: Fork;
+}
+
+/** A window, or windows shown one at a time under a tab bar */
+export class NodeLeaf {
+    readonly kind: NodeKind.LEAF = NodeKind.LEAF;
+    idx: number | null = null;
+    rect: Mtk.Rectangle | null = null;
+    parent: Fork | null = null;
+
+    private readonly _windows: Array<ShatterWindow>;
+    private _active: ShatterWindow;
+    private _prev_active: ShatterWindow | null = null;
+    private _bar: TabBar | null = null;
+
+    constructor(window: ShatterWindow) {
+        this._windows = [window];
+        this._active = window;
+    }
+
+    get windows(): ReadonlyArray<ShatterWindow> {
+        return this._windows;
+    }
+
+    get active(): ShatterWindow {
+        return this._active;
+    }
+
+    get prev_active(): ShatterWindow | null {
+        return this._prev_active;
+    }
+
+    /** The tab bar, which the leaf has exactly while it has tabs */
+    get bar(): TabBar | null {
+        return this._bar;
+    }
+
+    get tabbed(): boolean {
+        return this._bar !== null;
+    }
+
+    /** Gives the leaf tabs, and a bar made for it, unless it has them */
+    give_tabs(make_bar: (leaf: NodeLeaf) => TabBar) {
+        if (!this._bar) this._bar = make_bar(this);
+    }
+
+    /** Takes the leaf's tabs, and destroys its bar */
+    take_tabs() {
+        this._bar?.destroy();
+        this._bar = null;
+    }
+
+    find(window_id: WindowID): number | null {
+        const idx = this._windows.findIndex(other => window_id === other.id);
+        return idx === -1 ? null : idx;
+    }
+
+    activate(window_id: WindowID) {
+        const idx = this.find(window_id);
+        const window = idx === null ? undefined : this._windows[idx];
+        if (!window) return;
+
+        if (this._active !== window) {
+            this._prev_active = this._active;
+            this._active = window;
+        }
+
+        this._bar?.update();
+    }
+
+    insert(window: ShatterWindow, at_end: boolean) {
+        if (at_end) {
+            this._windows.push(window);
+        } else {
+            this._windows.unshift(window);
+        }
+        this.parent?.hold_window(this, window);
+
+        this._bar?.update();
+    }
+
+    remove(window_id: WindowID): number | null {
+        const idx = this.find(window_id);
+        if (idx === null) return null;
+
+        const [window] = this._windows.splice(idx, 1);
+        if (!window) return null;
+        this.parent?.let_go_window(this, window);
+
+        if (this._prev_active === window) this._prev_active = null;
+
+        if (this._active === window) {
+            const next = this._prev_active ?? this._windows[Math.min(idx, this._windows.length - 1)];
+            if (next) this._active = next;
+            this._prev_active = null;
+        }
+
+        this._bar?.update();
+        return idx;
+    }
+
+    replace(old: WindowID, window: ShatterWindow) {
+        const idx = this.find(old);
+        const previous = idx === null ? undefined : this._windows[idx];
+        if (idx === null || !previous) return;
+
+        this._windows[idx] = window;
+        this.parent?.hold_window(this, window);
+        // A window that replaced itself stays linked
+        if (this.find(old) === null) this.parent?.let_go_window(this, previous);
+        if (this._active === previous) this._active = window;
+        if (this._prev_active === previous) this._prev_active = window;
+
+        this._bar?.update();
+    }
+
+    /** Moves a window left in the stack, or out of it at the left end */
+    move_left(window_id: WindowID): boolean {
+        const idx = this.find(window_id);
+        if (idx === null) return false;
+
+        if (idx === 0) {
+            this.remove(window_id);
+            return false;
+        }
+
+        this.swap(idx - 1, idx);
+        return true;
+    }
+
+    /** Moves a window right in the stack, or out of it at the right end */
+    move_right(window_id: WindowID): boolean {
+        const idx = this.find(window_id);
+        if (idx === null) return false;
+
+        if (idx === this._windows.length - 1) {
+            this.remove(window_id);
+            return false;
+        }
+
+        this.swap(idx + 1, idx);
+        return true;
+    }
+
+    private swap(from: number, to: number) {
+        const a = this._windows[from];
+        const b = this._windows[to];
+        if (a === undefined || b === undefined) return;
+
+        this._windows[from] = b;
+        this._windows[to] = a;
+        this._bar?.update();
+    }
+}
+
+export type NodeADT = NodeFork | NodeLeaf;
+
+export type LeafJson = {
+    kind: NodeKind.LEAF;
+    idx: number | null;
+    ids: Array<WindowID>;
+    active: WindowID;
+    rect?: MtkRectangleJson;
+};
+
+export type NodeJson = { kind: NodeKind.FORK; fork: ForkJson } | LeafJson;
+
+export class Node<T extends NodeADT = NodeADT> {
+    /** The actual data for this node */
+    inner: T;
+
+    constructor(inner: T) {
+        this.inner = inner;
+    }
+
+    toJson(): NodeJson {
+        if (this.inner.kind === NodeKind.FORK) return { kind: NodeKind.FORK, fork: this.inner.fork.toJson() };
+
+        const { idx, windows, active, rect } = this.inner;
+        return {
+            kind: NodeKind.LEAF,
+            idx,
+            ids: windows.map(window => window.id),
+            active: active.id,
+            rect: rect ? rectToJson(rect) : undefined,
+        };
+    }
+
+    /** Without its tabs; null once none of its windows are open any more */
+    static fromJson(json: LeafJson, window_of: (id: WindowID) => ShatterWindow | null): Node<NodeLeaf> | null {
+        const windows = json.ids.map(window_of).filter(window => window !== null);
+        const active = window_of(json.active) ?? windows[0];
+        if (!active) return null;
+
+        // Built around its active window, so it has no tab that was active before it
+        const leaf = new NodeLeaf(active);
+        const at = windows.indexOf(active);
+        for (const window of windows.slice(0, at).toReversed()) leaf.insert(window, false);
+        for (const window of windows.slice(at + 1)) leaf.insert(window, true);
+        leaf.idx = json.idx;
+        leaf.rect = json.rect ? rectFromJson(json.rect) : null;
+        return new Node(leaf);
+    }
+
+    /** Create a fork variant of a `Node` */
+    static fork(fork: Fork): Node<NodeFork> {
+        return new Node({ kind: NodeKind.FORK, fork });
+    }
+
+    static window(window: ShatterWindow): Node<NodeLeaf> {
+        return new Node(new NodeLeaf(window));
+    }
+
+    is_leaf(): this is Node<NodeLeaf> {
+        return this.inner.kind === NodeKind.LEAF;
+    }
+
+    has(window_id: WindowID): this is Node<NodeLeaf> {
+        return this.is_leaf() && this.inner.windows.some(other => window_id === other.id);
+    }
+
+    is_in_stack(window_id: WindowID): this is Node<NodeLeaf> {
+        return this.has(window_id) && this.inner.tabbed;
+    }
+
+    /** Asks if this fork is the fork we are looking for */
+    is_fork(fork: Fork): boolean {
+        return this.inner.kind === NodeKind.FORK && this.inner.fork === fork;
+    }
+
+    is_window(window_id: WindowID): this is Node<NodeLeaf> {
+        return this.has(window_id) && !this.inner.tabbed;
+    }
+
+    lone_window(): ShatterWindow | null {
+        return this.is_leaf() && !this.inner.tabbed ? (this.inner.windows[0] ?? null) : null;
+    }
+
+    /** Moves this node's windows into the area */
+    lay_out(layout: Layout, area: Mtk.Rectangle) {
+        switch (this.inner.kind) {
+            case NodeKind.FORK:
+                this.inner.fork.lay_out(layout, area);
+                break;
+            case NodeKind.LEAF:
+                this.inner.rect = area.copy();
+                if (this.inner.tabbed) {
+                    const tab_height = layout.tab_height();
+                    this.inner.rect.y = Math.trunc(this.inner.rect.y + tab_height);
+                    this.inner.rect.height = Math.trunc(this.inner.rect.height - tab_height);
+                }
+
+                for (const window of this.inner.windows) {
+                    window.move(this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
+                }
+
+                if (this.inner.tabbed) this.inner.bar?.update();
+        }
+    }
+}
