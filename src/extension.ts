@@ -66,7 +66,6 @@ const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: b
 
 type ExtJson = {
     ids: Ecs.StorageStore<number>;
-    names: Ecs.StorageStore<string>;
     snapped: Ecs.StorageStore<boolean>;
     entities: Entity[];
     windows: Ecs.StorageStore<Window.GShatterWindowJson>;
@@ -151,9 +150,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Stores movements that have been queued */
     movements: Ecs.Storage<Mtk.Rectangle> = this.register_storage();
 
-    /** Store for names associated with windows */
-    names: Ecs.Storage<string> = this.register_storage();
-
     /** Set to true if a window is snapped to the grid */
     snapped: Ecs.Storage<boolean> = this.register_storage();
 
@@ -191,7 +187,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     toJson(): ExtJson {
         return {
             ids: this.ids.toJson(),
-            names: this.names.toJson(),
             snapped: this.snapped.toJson(),
             windows: this.windows.toJson(win => win.toJson()),
             gnome_forest: this.gnome_forest?.toJson(),
@@ -222,8 +217,6 @@ export class Ext extends Ecs.System<ExtEvent> {
         try {
             ext.unregister_storage(ext.ids);
             ext.ids = ext.register_storage(Ecs.Storage.fromJson(json.ids));
-            ext.unregister_storage(ext.names);
-            ext.names = ext.register_storage(Ecs.Storage.fromJson(json.names));
             ext.unregister_storage(ext.snapped);
             ext.snapped = ext.register_storage(Ecs.Storage.fromJson(json.snapped));
 
@@ -1554,11 +1547,9 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         const window_app = Window.window_tracker.get_window_app(meta) as Shell.App | null;
         if (!window_app) return null;
-        const name = window_app.get_name().replace(/&/g, '&amp;');
 
         entity = this.create_entity();
         this.ids.insert(entity, id);
-        this.names.insert(entity, name);
 
         const win = new Window.GShatterWindow(entity, meta, window_app, this);
         this.windows.insert(entity, win);
