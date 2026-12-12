@@ -756,21 +756,17 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
     }
 
-    remember_place(window: WindowID) {
-        const w = this.windows.get(window);
-        if (w && w.prev_rect === null) {
-            w.prev_rect = w.meta.get_frame_rect();
-        }
+    remember_place(window: Window.GShatterWindow) {
+        window.prev_rect ??= window.meta.get_frame_rect();
     }
 
-    restore_place(win: WindowID) {
+    restore_place(window: Window.GShatterWindow) {
         // Users can opt-out of restoring previous positions
         if (!this.settings.get_untile_reset_windows()) return;
         // Extension gets temporarily disabled on lock screen, don't reset windows here.
         if (sessionMode.isLocked) return;
 
-        const window = this.windows.get(win);
-        if (window?.prev_rect && !window.ignore_detach) {
+        if (window.prev_rect && !window.ignore_detach) {
             this.register(Events.window_move(this, window, window.prev_rect));
             window.prev_rect = null;
         }
@@ -879,12 +875,12 @@ export class Ext extends Ecs.System<ExtEvent> {
                     const [fork, is_left] = place;
                     if (!fork.detached) {
                         this.gnome_forest.forest.attach_fork(this, fork, win, is_left);
-                        this.remember_place(win.entity);
+                        this.remember_place(win);
                         this.gnome_forest.tile(fork, fork.area);
                         return;
                     }
                 } else if (place?.tabbed && place.parent) {
-                    this.remember_place(win.entity);
+                    this.remember_place(win);
                     place.insert(win, true);
                     place.activate(win);
                     this.gnome_forest.tile(place.parent, place.parent.area);

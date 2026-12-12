@@ -112,7 +112,7 @@ export class GnomeForest {
         }
 
         const fork = this.forest.add_tree(win, rect.copy(), workspace_id).root;
-        this.ext.remember_place(win.entity);
+        this.ext.remember_place(win);
         fork.smart_gapped = smart_gaps;
         win.smart_gapped = smart_gaps;
 
@@ -129,7 +129,7 @@ export class GnomeForest {
         const attached = this.forest.attach_window(this.ext, attachee, attacher, move_by, stack_from_left);
 
         if (attached) {
-            this.ext.remember_place(attacher.entity);
+            this.ext.remember_place(attacher);
             const fork = attached;
             if (fork.is_root && fork.smart_gapped && fork.right) {
                 fork.smart_gapped = false;
@@ -159,7 +159,7 @@ export class GnomeForest {
         const tree = this.forest.find_tree(id);
 
         if (tree) {
-            const onto = this.forest.largest_window_on(this.ext, tree.root.entity);
+            const onto = this.forest.largest_window_on(this.ext, tree.root);
             if (onto) {
                 if (this.attach_to_window(onto, win, { auto: 0 })) {
                     return;
@@ -192,10 +192,10 @@ export class GnomeForest {
     /** Destroy all widgets owned by this object. Call before dropping. */
     destroy() {
         for (const { root: fork } of this.forest.trees) {
-            for (const node of this.forest.iter(fork.entity)) {
+            for (const node of this.forest.iter(fork)) {
                 if (node.is_leaf()) {
                     for (const window of node.inner.windows) {
-                        this.ext.restore_place(window.entity);
+                        this.ext.restore_place(window);
                     }
                 }
             }
@@ -214,7 +214,7 @@ export class GnomeForest {
 
         if (win.leaf?.parent) {
             const reflow_fork = this.forest.detach(win);
-            this.ext.restore_place(win.entity);
+            this.ext.restore_place(win);
 
             if (reflow_fork) {
                 const fork = reflow_fork;
@@ -287,7 +287,7 @@ export class GnomeForest {
         const workspace_id: MonitorWorkspaceID = [monitor, workspace];
         const tree = this.forest.find_tree(workspace_id);
         if (tree) {
-            return this.forest.largest_window_on(this.ext, tree.root.entity);
+            return this.forest.largest_window_on(this.ext, tree.root);
         }
 
         return null;
@@ -591,7 +591,7 @@ export class GnomeForest {
         fork.toggle_orientation();
         this.forest.measure(this.ext, fork, fork.area);
 
-        for (const child of this.forest.iter(fork.entity)) {
+        for (const child of this.forest.iter(fork)) {
             if (child.inner.kind != NodeKind.FORK) continue;
 
             const child_fork = child.inner.fork;
