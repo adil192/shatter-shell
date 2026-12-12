@@ -553,7 +553,7 @@ export class GnomeForest {
 
         const prev = this.ext.focus_history.previous_to(win.entity);
 
-        if (!prev) {
+        if (prev === null) {
             return Err('no window has been previously focused');
         }
 
