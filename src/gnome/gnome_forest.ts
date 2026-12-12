@@ -1,34 +1,53 @@
-import Clutter from 'gi://Clutter';
 import Mtk from 'gi://Mtk';
 
+import type { Forest, ForestJson, MoveBy } from '../core/forest.js';
+import type { Fork } from '../core/fork.js';
 import type { Ext } from '../extension.js';
-import type { Fork } from '../fork.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
-import * as geom from '../core/geom.js';
-import * as ecs from '../ecs.js';
-import { Forest, type ForestJson, type MoveBy, type MoveByCursor } from '../forest.js';
+import { Drop } from '../core/drop.js';
+import * as node from '../core/node.js';
 import * as lib from '../lib.js';
-import * as node from '../node.js';
 import { Result, Ok, Err } from '../result.js';
-import { Stack } from '../stack.js';
-import * as tiling from './gnome_tiling_mode.js';
+import { Stack, type StackJson } from '../stack.js';
 
 const { NodeKind } = node;
 import { Log } from '../log.js';
-import { Tags } from '../tags.js';
 
 export type GnomeForestJson = {
     forest: ForestJson;
+    stacks: Array<StackJson | null>;
 };
 
 /** The GNOME side of the Forest: tiles windows into its trees and lays them out, while auto-tiling is on */
 export class GnomeForest {
-    forest: Forest;
+    forest: Forest<Stack>;
+
+    private readonly drop = new Drop({
+        move: (window, target, placement) => {
+            const win = this.ext.windows.get(window);
+            const onto = this.ext.windows.get(target);
+            if (!win || !onto) return;
+            this.detach_window(win);
+            this.attach_to_window(onto, win, placement);
+        },
+        create_stack: target => {
+            const onto = this.ext.windows.get(target);
+            if (onto) this.create_stack(onto);
+        },
+        leave_stack: (window, stack, direction) => {
+            const win = this.ext.windows.get(window);
+            if (win) this.ext.gnome_tiling_mode.move_from_stack(stack, win, direction, true);
+        },
+        beside_stack: (window, stack, direction) => {
+            const win = this.ext.windows.get(window);
+            if (win) this.ext.gnome_tiling_mode.move_alongside_stack(stack, win, direction);
+        },
+    });
 
     constructor(
         private readonly ext: Ext,
-        forest: Forest,
+        forest: Forest<Stack>,
     ) {
         this.forest = forest;
     }
@@ -36,11 +55,21 @@ export class GnomeForest {
     toJson(): GnomeForestJson {
         return {
             forest: this.forest.toJson(),
+            stacks: this.forest.stacks.toJson(stack => stack.toJson()),
         };
     }
 
-    static fromJson(ext: Ext, json: GnomeForestJson): GnomeForest {
-        return new GnomeForest(ext, Forest.fromJson(ext, json.forest));
+    /** Puts back saved trees and stacks; fills `revived` with each revived fork by the id it was saved with */
+    revive(json: GnomeForestJson, revived: Map<number, Fork>) {
+        const { ext } = this;
+        this.forest.revive(
+            json.forest,
+            json.stacks,
+            (saved, leaf) => Stack.fromJson(ext, saved, leaf),
+            id => ext.windows.get(id) ?? null,
+            monitor => global.display.get_primary_monitor() === monitor,
+            revived,
+        );
     }
 
     /** Swap window associations in the auto-tiler
@@ -61,7 +90,6 @@ export class GnomeForest {
                 if (!active) return;
 
                 a_win = active;
-                stack.deactivate(a_win);
             }
         }
 
@@ -72,13 +100,12 @@ export class GnomeForest {
                 if (!active) return;
 
                 b_win = active;
-                stack.deactivate(b_win);
             }
         }
 
-        const a_fn = a_fork.replace_window(this.ext, a_win, b_win);
+        const a_fn = a_fork.replace_window(a_win, b_win);
 
-        const b_fn = b_fork.replace_window(this.ext, b_win, a_win);
+        const b_fn = b_fork.replace_window(b_win, a_win);
 
         if (a_fn) a_fn();
         if (b_fn) b_fn();
@@ -90,21 +117,16 @@ export class GnomeForest {
         this.tile(b_fork, b_fork.area);
     }
 
-    update_toplevel(fork: Fork, monitor: MonitorID, smart_gaps: boolean) {
-        const rect = this.ext.monitor_work_area(monitor);
+    update_tree(fork: Fork, monitor: MonitorID, smart_gaps: boolean) {
+        const work_area = this.ext.monitor_work_area(monitor);
 
         fork.smart_gapped = smart_gaps && fork.right === null;
 
-        if (!fork.smart_gapped) {
-            rect.x += this.ext.sizes.gap_outer;
-            rect.y += this.ext.sizes.gap_outer;
-            rect.width -= this.ext.sizes.gap_outer * 2;
-            rect.height -= this.ext.sizes.gap_outer * 2;
-        }
+        const rect = fork.smart_gapped ? work_area : this.ext.sizes.outer_area(work_area);
 
-        if (fork.left.inner.kind === NodeKind.WINDOW) {
-            fork.left.inner.window.smart_gapped = fork.smart_gapped;
-        }
+        const lone = fork.left.lone_window();
+        const lone_window = lone ? this.ext.windows.get(lone.id) : undefined;
+        if (lone_window) lone_window.smart_gapped = fork.smart_gapped;
 
         fork.area = fork.set_area(rect.copy());
         fork.length_left = Math.round(fork.prev_ratio * fork.length());
@@ -113,17 +135,12 @@ export class GnomeForest {
 
     /** Attaches `win` to an optionally-given monitor */
     attach_to_monitor(win: GShatterWindow, workspace_id: MonitorWorkspaceID, smart_gaps: boolean) {
-        const rect = this.ext.monitor_work_area(workspace_id[0]);
+        const work_area = this.ext.monitor_work_area(workspace_id[0]);
+        const rect = smart_gaps ? work_area : this.ext.sizes.outer_area(work_area);
 
-        if (!smart_gaps) {
-            rect.x += this.ext.sizes.gap_outer;
-            rect.y += this.ext.sizes.gap_outer;
-            rect.width -= this.ext.sizes.gap_outer * 2;
-            rect.height -= this.ext.sizes.gap_outer * 2;
-        }
-
-        const [, fork] = this.forest.create_toplevel(win, rect.copy(), workspace_id);
-        this.ext.remember_place(win.entity);
+        const on_primary = global.display.get_primary_monitor() === workspace_id[0];
+        const fork = this.forest.add_tree(win, rect.copy(), workspace_id, on_primary).root;
+        this.ext.remember_place(win.id);
         fork.smart_gapped = smart_gaps;
         win.smart_gapped = smart_gaps;
 
@@ -137,30 +154,18 @@ export class GnomeForest {
         move_by: MoveBy,
         stack_from_left: boolean = true,
     ): boolean {
-        const attached = this.forest.attach_window(this.ext, attachee, attacher, move_by, stack_from_left);
+        const attached = this.forest.attach_window(attachee, attacher, move_by, stack_from_left);
 
         if (attached) {
-            this.ext.remember_place(attacher.entity);
-            const [, fork] = attached;
-            const monitor = this.ext.monitors.get(attachee.entity);
-            if (monitor) {
-                if (fork.is_toplevel && fork.smart_gapped && fork.right) {
-                    fork.smart_gapped = false;
-                    const rect = this.ext.monitor_work_area(fork.monitor);
-
-                    rect.x += this.ext.sizes.gap_outer;
-                    rect.y += this.ext.sizes.gap_outer;
-                    rect.width -= this.ext.sizes.gap_outer * 2;
-                    rect.height -= this.ext.sizes.gap_outer * 2;
-
-                    fork.set_area(rect);
-                }
-
-                this.tile(fork, fork.area.copy());
-                return true;
-            } else {
-                Log.error(`missing monitor association for Window(${attachee.entity})`);
+            this.ext.remember_place(attacher.id);
+            const fork = attached;
+            if (fork.is_root && fork.smart_gapped && fork.right) {
+                fork.smart_gapped = false;
+                fork.set_area(this.ext.sizes.outer_area(this.ext.monitor_work_area(fork.monitor)));
             }
+
+            this.tile(fork, fork.area.copy());
+            return true;
         }
 
         return false;
@@ -172,10 +177,10 @@ export class GnomeForest {
             id = [id[0], 0];
         }
 
-        const toplevel = this.forest.find_toplevel(id);
+        const tree = this.forest.find_tree(id);
 
-        if (toplevel) {
-            const onto = this.forest.largest_window_on(this.ext, toplevel);
+        if (tree) {
+            const onto = this.largest_window_on(tree.root);
             if (onto) {
                 if (this.attach_to_window(onto, win, { auto: 0 })) {
                     return;
@@ -200,27 +205,25 @@ export class GnomeForest {
             Log.debug(`attach to workspace: ${result.why}`);
             this.attach_to_workspace(win, this.ext.workspace_id(win));
         } else {
-            Log.debug(`attaching to window ${win.entity}`);
+            Log.debug(`attaching to window ${win.id}`);
             this.attach_to_window(result.value, win, { auto: 0 });
         }
     }
 
     /** Destroy all widgets owned by this object. Call before dropping. */
     destroy() {
-        for (const [, [fent]] of this.forest.toplevel) {
-            for (const node of this.forest.iter(fent)) {
-                if (node.inner.kind === NodeKind.WINDOW) {
-                    this.ext.restore_place(node.inner.window.entity);
-                } else if (node.inner.kind === NodeKind.STACK) {
+        for (const { root: fork } of this.forest.trees) {
+            for (const node of this.forest.iter(fork)) {
+                if (node.is_leaf()) {
                     for (const window of node.inner.windows) {
-                        this.ext.restore_place(window.entity);
+                        this.ext.restore_place(window.id);
                     }
                 }
             }
         }
 
         for (const stack of this.forest.stacks.values()) stack.destroy();
-        for (const fork of this.forest.forks.values()) fork.destroy();
+        for (const fork of this.forest.forks()) fork.destroy();
 
         this.forest.stacks.truncate(0);
         this.ext.show_border_on_focused();
@@ -232,12 +235,12 @@ export class GnomeForest {
 
         const prev_fork = win.leaf?.parent ?? null;
         if (prev_fork) {
-            const reflow_fork = this.forest.detach(this.ext, prev_fork.entity, win.entity);
-            this.ext.restore_place(win.entity);
+            const reflow_fork = this.forest.detach(prev_fork, win.id);
+            this.ext.restore_place(win.id);
 
             if (reflow_fork) {
-                const fork = reflow_fork[1];
-                if (fork.is_toplevel && this.ext.settings.get_smart_gaps() && fork.right === null) {
+                const fork = reflow_fork;
+                if (fork.is_root && this.ext.settings.get_smart_gaps() && fork.right === null) {
                     const rect = this.ext.monitor_work_area(fork.monitor);
                     fork.set_area(rect);
                     fork.smart_gapped = true;
@@ -249,17 +252,17 @@ export class GnomeForest {
             win.ignore_detach = false;
         }
 
-        if (stack?.kind === NodeKind.STACK) this.dissolve_single_stack(stack);
+        if (stack?.kind === NodeKind.LEAF) this.dissolve_single_stack(stack);
     }
 
     /** Turns a stack back into a plain window once only one window is left in it. */
-    dissolve_single_stack(stack: node.NodeStack) {
+    dissolve_single_stack(stack: node.NodeLeaf) {
         if (!this.ext.settings.get_dissolve_single_window_stacks()) return;
         if (stack.windows.length !== 1) return;
 
-        const window = stack.windows[0]!;
-        const fork = this.get_parent_fork(window);
-        if (fork) this.unstack(fork, window);
+        const window = this.ext.windows.get(stack.windows[0]!.id);
+        const fork = window ? this.get_parent_fork(window) : null;
+        if (window && fork) this.unstack(fork, window);
     }
 
     /** Swaps the location of two windows if the dropped window was dropped onto its sibling */
@@ -268,28 +271,17 @@ export class GnomeForest {
 
         if (fork) {
             const cursor = lib.cursor_rect();
+            const left = fork.left.lone_window();
+            const right = fork.right?.lone_window() ?? null;
 
-            if (fork.left.inner.kind === NodeKind.WINDOW && fork.right && fork.right.inner.kind === NodeKind.WINDOW) {
-                if (fork.left.is_window(win.entity)) {
-                    const sibling = fork.right.inner.window;
-                    if (sibling.frame().contains_rect(cursor)) {
+            if (left && right && fork.right) {
+                const sibling = left.id === win.id ? right : left;
+                if (left.id === win.id || right.id === win.id) {
+                    if (this.ext.windows.get(sibling.id)?.frame().contains_rect(cursor)) {
                         if (swap) {
-                            const moved = fork.left.inner.window;
-                            node.window_set(fork.left.inner, sibling);
-                            node.window_set(fork.right.inner, moved);
-
-                            this.tile(fork, fork.area);
-                        }
-
-                        return true;
-                    }
-                } else if (fork.right.is_window(win.entity)) {
-                    const sibling = fork.left.inner.window;
-                    if (sibling.frame().contains_rect(cursor)) {
-                        if (swap) {
-                            const moved = fork.right.inner.window;
-                            node.window_set(fork.right.inner, sibling);
-                            node.window_set(fork.left.inner, moved);
+                            const temp = fork.left;
+                            fork.left = fork.right;
+                            fork.right = temp;
 
                             this.tile(fork, fork.area);
                         }
@@ -303,12 +295,12 @@ export class GnomeForest {
         return false;
     }
 
-    find_stack(win: GShatterWindow): [Fork, node.Node<node.NodeStack>, boolean] | null {
+    find_stack(win: GShatterWindow): [Fork, node.Node<node.NodeLeaf>, boolean] | null {
         const fork = win.leaf?.parent ?? null;
         if (fork) {
-            if (fork.left.is_in_stack(win.entity)) {
+            if (fork.left.is_in_stack(win.id)) {
                 return [fork, fork.left, true];
-            } else if (fork.right && fork.right.is_in_stack(win.entity)) {
+            } else if (fork.right && fork.right.is_in_stack(win.id)) {
                 return [fork, fork.right, false];
             }
         }
@@ -321,11 +313,36 @@ export class GnomeForest {
         return window.leaf?.parent ?? null;
     }
 
+    /** Finds the largest tilable window in the tree under `fork` */
+    private largest_window_on(fork: Fork): GShatterWindow | null {
+        let largest_window = null;
+        let largest_size = 0;
+
+        const window_compare = (window: GShatterWindow) => {
+            if (window.is_tilable()) {
+                const rect = window.frame();
+                const size = rect.width * rect.height;
+                if (size > largest_size) {
+                    largest_size = size;
+                    largest_window = window;
+                }
+            }
+        };
+
+        for (const node of this.forest.iter(fork)) {
+            if (!node.is_leaf()) continue;
+            const window = this.ext.windows.get(node.inner.windows[0]!.id);
+            if (window) window_compare(window);
+        }
+
+        return largest_window;
+    }
+
     largest_on_workspace(monitor: MonitorID, workspace: WorkspaceID): GShatterWindow | null {
         const workspace_id: MonitorWorkspaceID = [monitor, workspace];
-        const toplevel = this.forest.find_toplevel(workspace_id);
-        if (toplevel) {
-            return this.forest.largest_window_on(this.ext, toplevel);
+        const tree = this.forest.find_tree(workspace_id);
+        if (tree) {
+            return this.largest_window_on(tree.root);
         }
 
         return null;
@@ -376,8 +393,10 @@ export class GnomeForest {
 
         // If it appears to not be attaching to anything, assume we are attaching to its sibling
         if (attach_to === null) {
-            if (fork.left.inner.kind === NodeKind.WINDOW && fork.right?.inner.kind === NodeKind.WINDOW) {
-                attach_to = fork.left.is_window(win.entity) ? fork.right.inner.window : fork.left.inner.window;
+            const left = fork.left.lone_window();
+            const right = fork.right?.lone_window() ?? null;
+            if (left && right) {
+                attach_to = this.ext.windows.get((left.id === win.id ? right : left).id) ?? null;
             } else if (!windowless) {
                 this.tile(fork, fork.area);
             }
@@ -387,89 +406,17 @@ export class GnomeForest {
             this.detach_window(win);
             this.attach_to_monitor(win, [monitor, workspace], this.ext.settings.get_smart_gaps());
         } else if (attach_to) {
-            this.place_or_stack(win, attach_to, cursor);
+            this.drop.onto(
+                this.ext.gnome_layout.layout(),
+                win,
+                attach_to,
+                [cursor.x, cursor.y],
+                this.ext.settings.get_stacking_with_mouse(),
+            );
         } else {
             this.detach_window(win);
             attach_mon();
         }
-    }
-
-    place_or_stack(win: GShatterWindow, attach_to: GShatterWindow, cursor: Mtk.Rectangle): boolean {
-        const fork = this.get_parent_fork(attach_to);
-        if (!fork) return true;
-
-        const is_sibling = this.windows_are_siblings(win, attach_to);
-
-        const attach_area: Mtk.Rectangle =
-            (win.stack === null && attach_to.stack === null && is_sibling) || (win.stack === null && is_sibling)
-                ? fork.area
-                : attach_to.meta.get_frame_rect();
-
-        let placement: MoveBy | null = cursor_placement(this.ext, attach_area, cursor);
-        const stack = this.find_stack(attach_to);
-
-        const matching_stack = win.stack !== null && win.stack === attach_to.stack;
-        const { Left, Up, Right, Down } = tiling.Direction;
-
-        const swap = (o: Clutter.Orientation, d: tiling.Direction) => {
-            fork.set_orientation(o);
-            const is_left = fork.left.is_window(win.entity);
-            const swap = (is_left && (d == Right || d == Down)) || (!is_left && (d == Left || d == Up));
-
-            if (swap) {
-                fork.swap_branches();
-            }
-
-            this.tile(fork, fork.area);
-        };
-
-        if (placement) {
-            const direction =
-                placement.orientation === Clutter.Orientation.HORIZONTAL
-                    ? placement.swap
-                        ? Left
-                        : Right
-                    : placement.swap
-                      ? Up
-                      : Down;
-
-            if (stack) {
-                if (matching_stack) {
-                    this.ext.gnome_tiling_mode.move_from_stack(stack, win, direction, true);
-                    return true;
-                } else if (attach_to.stack !== null) {
-                    const onto_stack = this.find_stack(attach_to);
-                    if (onto_stack) {
-                        if (is_sibling && win.stack === null) {
-                            swap(placement.orientation, direction);
-                            return true;
-                        } else {
-                            this.ext.gnome_tiling_mode.move_alongside_stack(onto_stack, win, direction);
-                        }
-
-                        return true;
-                    }
-                }
-            } else if (is_sibling && win.stack === null) {
-                swap(placement.orientation, direction);
-                return true;
-            } else if (fork.is_toplevel && fork.right === null) {
-                this.detach_window(win);
-                this.attach_to_window(attach_to, win, placement);
-                swap(placement.orientation, direction);
-                return true;
-            }
-        } else if (matching_stack) {
-            this.tile(fork, fork.area);
-            return true;
-        } else {
-            if (attach_to.stack === null) this.create_stack(attach_to);
-
-            placement = { auto: 0 };
-        }
-
-        this.detach_window(win);
-        return this.attach_to_window(attach_to, win, placement);
     }
 
     /** Schedules a fork to be reflowed */
@@ -482,8 +429,9 @@ export class GnomeForest {
         });
     }
 
+    /** Lays out the tree from the given fork in the given area */
     tile(fork: Fork, area: Mtk.Rectangle) {
-        this.forest.tile(this.ext, fork, area);
+        fork.lay_out(this.ext.gnome_layout.layout(), area);
     }
 
     toggle_floating() {
@@ -491,14 +439,14 @@ export class GnomeForest {
         if (!focused) return;
 
         if (focused.was_tilable) {
-            this.ext.delete_tag(focused.entity, Tags.ForceTile);
+            focused.force_tile = false;
             if (focused.leaf?.parent) {
                 this.detach_window(focused);
             }
-            this.ext.add_tag(focused.entity, Tags.Floating);
+            focused.floating = true;
         } else {
-            this.ext.delete_tag(focused.entity, Tags.Floating);
-            this.ext.add_tag(focused.entity, Tags.ForceTile);
+            focused.floating = false;
+            focused.force_tile = true;
             this.auto_tile(focused, false);
         }
         focused.reconsider_tiling();
@@ -518,98 +466,61 @@ export class GnomeForest {
         if (!focused) return;
 
         // Disable floating if floating is enabled
-        if (this.ext.contains_tag(focused.entity, Tags.Floating)) {
-            this.ext.delete_tag(focused.entity, Tags.Floating);
+        if (focused.floating) {
+            focused.floating = false;
             this.auto_tile(focused, false);
         }
 
         const fork = focused.leaf?.parent ?? null;
-        if (fork) {
-            this.unstack(fork, focused, true);
-        }
+        if (fork) this.unstack(fork, focused, true);
     }
 
     unstack(fork: Fork, win: GShatterWindow, toggled: boolean = false) {
-        const stack_toggle = (fork: Fork, branch: node.Node<node.NodeStack>) => {
-            // If the stack contains 1 item, unstack it
-            const stack = branch.inner;
-            if (stack.windows.length === 1) {
-                this.forest.stacks.remove(stack.idx)?.destroy();
-                fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
-                return node.Node.window(win);
+        if (toggled && fork.left.is_window(win.id)) {
+            this.add_tabs(fork.left);
+            this.tile(fork, fork.area);
+        } else if (fork.left.is_in_stack(win.id)) {
+            if (fork.left.inner.windows.length === 1) {
+                this.remove_tabs(fork.left);
+                this.tile(fork, fork.area);
+                if (!fork.right) this.forest.reassign_to_parent(fork, fork.left);
             }
-
-            return null;
-        };
-
-        if (toggled && fork.left.is_window(win.entity)) {
-            // Assign left window as stack.
-            const idx = this.forest.stacks.insert(new Stack(this.ext, win.entity, fork.workspace, fork.monitor));
-            fork.left = node.Node.stacked(win, idx);
-            fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
-        } else if (fork.left.is_in_stack(win.entity)) {
-            const node = stack_toggle(fork, fork.left);
-            if (node) {
-                fork.left = node;
-
-                if (!fork.right) {
-                    this.forest.reassign_to_parent(fork, node);
-                }
+        } else if (toggled && fork.right && fork.right.is_window(win.id)) {
+            this.add_tabs(fork.right);
+            this.tile(fork, fork.area);
+        } else if (fork.right && fork.right.is_in_stack(win.id)) {
+            if (fork.right.inner.windows.length === 1) {
+                this.remove_tabs(fork.right);
+                this.tile(fork, fork.area);
             }
-        } else if (toggled && fork.right && fork.right.is_window(win.entity)) {
-            // Assign right window as stack
-            const idx = this.forest.stacks.insert(new Stack(this.ext, win.entity, fork.workspace, fork.monitor));
-            fork.right = node.Node.stacked(win, idx);
-            fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
-        } else if (fork.right && fork.right.is_in_stack(win.entity)) {
-            const node = stack_toggle(fork, fork.right);
-            if (node) fork.right = node;
         }
 
         this.tile(fork, fork.area);
     }
 
-    stack_left(fork: Fork, window: GShatterWindow) {
-        const idx = this.forest.stacks.insert(new Stack(this.ext, window.entity, fork.workspace, fork.monitor));
-        fork.left = node.Node.stacked(window, idx);
-        fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+    private add_tabs(leaf: node.Node<node.NodeLeaf>) {
+        leaf.inner.give_tabs(stack => {
+            const bar = new Stack(this.ext, stack);
+            stack.idx = this.forest.stacks.insert(bar);
+            return bar;
+        });
     }
 
-    stack_right(fork: Fork, window: GShatterWindow) {
-        const idx = this.forest.stacks.insert(new Stack(this.ext, window.entity, fork.workspace, fork.monitor));
-        fork.right = node.Node.stacked(window, idx);
-        fork.measure(this.forest, this.ext, fork.area, this.forest.on_record());
+    private remove_tabs(leaf: node.Node<node.NodeLeaf>) {
+        if (leaf.inner.idx !== null) this.forest.stacks.remove(leaf.inner.idx);
+        leaf.inner.take_tabs();
+        leaf.inner.idx = null;
     }
 
-    /** Convers a window into a stack if it was not already stacked */
     create_stack(window: GShatterWindow) {
         const fork = window.leaf?.parent ?? null;
         if (!fork) return;
 
-        if (fork.left.is_window(window.entity)) {
-            this.stack_left(fork, window);
-        } else if (fork.right && fork.right.is_window(window.entity)) {
-            this.stack_right(fork, window);
-        }
-    }
+        const leaf = fork.left.is_window(window.id) ? fork.left : fork.right?.is_window(window.id) ? fork.right : null;
+        if (!leaf) return;
 
-    update_stack(stack: node.NodeStack) {
-        if (stack.rect) {
-            const container = this.forest.stacks.get(stack.idx);
-            if (container) {
-                container.clear();
-
-                // Collect names of each entity in the stack
-                for (const window of stack.windows) {
-                    container.add(window);
-                }
-
-                container.update_positions(stack.rect);
-                container.auto_activate();
-            }
-        } else {
-            Log.warn('stack rect was null');
-        }
+        this.add_tabs(leaf);
+        this.tile(fork, fork.area);
     }
 
     windows_are_siblings(a: GShatterWindow, b: GShatterWindow): Fork | null {
@@ -628,9 +539,9 @@ export class GnomeForest {
             return Err('ignoring focus');
         }
 
-        const prev = this.ext.focus_history.previous_to(win.entity);
+        const prev = this.ext.focus_history.previous_to(win.id);
 
-        if (!prev) {
+        if (prev === null) {
             return Err('no window has been previously focused');
         }
 
@@ -640,7 +551,7 @@ export class GnomeForest {
             return Err('no focus window');
         }
 
-        if (ecs.entity_eq(onto.entity, win.entity)) {
+        if (onto.id === win.id) {
             return Err('tiled window and attach window are the same window');
         }
 
@@ -674,42 +585,16 @@ export class GnomeForest {
         if (!fork.right) return Ok(void 0);
 
         fork.toggle_orientation();
-        this.forest.measure(this.ext, fork, fork.area);
+        this.tile(fork, fork.area);
 
-        for (const child of this.forest.iter(fork.entity)) {
+        for (const child of this.forest.iter(fork)) {
             if (child.inner.kind != NodeKind.FORK) continue;
 
             const child_fork = child.inner.fork;
             child_fork.rebalance_orientation();
-            this.forest.measure(this.ext, child_fork, child_fork.area);
+            this.tile(child_fork, child_fork.area);
         }
-
-        this.forest.arrange(this.ext);
 
         return Ok(void 0);
     }
-}
-
-/** Enables deriving the orientation that a window will be attached by the mouse position.
- *
- * A null indicates that the window should be stacked
- */
-export function cursor_placement(ext: Ext, area: Mtk.Rectangle, cursor: Mtk.Rectangle): MoveByCursor | null {
-    const { LEFT, RIGHT, TOP, BOTTOM } = geom.Side;
-    const { HORIZONTAL, VERTICAL } = Clutter.Orientation;
-
-    const { side } = geom.nearest_side([cursor.x, cursor.y], area, ext.settings.get_stacking_with_mouse());
-
-    const res: [Clutter.Orientation, boolean] | null =
-        side === LEFT
-            ? [HORIZONTAL, true]
-            : side === RIGHT
-              ? [HORIZONTAL, false]
-              : side === TOP
-                ? [VERTICAL, true]
-                : side === BOTTOM
-                  ? [VERTICAL, false]
-                  : null;
-
-    return res ? { orientation: res[0], swap: res[1] } : null;
 }

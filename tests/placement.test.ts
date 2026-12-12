@@ -1,0 +1,249 @@
+import Mtk from 'gi://Mtk';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import type { MoveBy } from '../src/core/forest.js';
+import type { Fork } from '../src/core/fork.js';
+import type { Layout } from '../src/core/layout.js';
+import type { NodeLeaf } from '../src/core/node.js';
+import type { ShatterWindow } from '../src/core/shatter_window.js';
+import type { TabBar } from '../src/core/tab_bar.js';
+import type { Workspace } from '../src/core/workspace_list.js';
+
+import { Drop, type DropPort, type StackPlace } from '../src/core/drop.js';
+import { Forest } from '../src/core/forest.js';
+import { Side } from '../src/core/geom.js';
+import { monitorID, workspaceID } from '../src/core/ids.js';
+import { LayoutSizes } from '../src/core/layout_sizes.js';
+import { Orientation } from '../src/core/orientation.js';
+import { Direction, direction_of, orientation_of, swaps } from '../src/core/placement.js';
+
+const AUTO = { auto: 0 } as const;
+const LEFT = { side: Side.LEFT };
+const RIGHT = { side: Side.RIGHT };
+
+describe('orientation_of', () => {
+    test('a window goes beside another left or right of it, else above or below', () => {
+        assert.equal(orientation_of(Side.LEFT), Orientation.HORIZONTAL);
+        assert.equal(orientation_of(Side.RIGHT), Orientation.HORIZONTAL);
+        assert.equal(orientation_of(Side.TOP), Orientation.VERTICAL);
+        assert.equal(orientation_of(Side.BOTTOM), Orientation.VERTICAL);
+    });
+});
+
+describe('direction_of and swaps', () => {
+    test('a side says in which direction the window goes', () => {
+        assert.equal(direction_of(Side.LEFT), Direction.Left);
+        assert.equal(direction_of(Side.RIGHT), Direction.Right);
+        assert.equal(direction_of(Side.TOP), Direction.Up);
+        assert.equal(direction_of(Side.BOTTOM), Direction.Down);
+    });
+
+    test('a fork swaps when the window is on the other side than the direction', () => {
+        assert.equal(swaps(true, Direction.Right), true);
+        assert.equal(swaps(true, Direction.Down), true);
+        assert.equal(swaps(true, Direction.Left), false);
+        assert.equal(swaps(false, Direction.Left), true);
+        assert.equal(swaps(false, Direction.Up), true);
+        assert.equal(swaps(false, Direction.Down), false);
+    });
+});
+
+const workspace = (): Workspace => ({
+    index: () => {
+        throw new Error('core asked a workspace for its index');
+    },
+});
+
+class FakeTabBar implements TabBar {
+    update() {}
+    destroy() {}
+}
+
+type Call =
+    | ['moved', number]
+    | ['move', number, number, MoveBy]
+    | ['create_stack', number]
+    | ['leave_stack', number, StackPlace, Direction]
+    | ['beside_stack', number, StackPlace, Direction];
+
+const layout: Layout = { gap_inner: 0, gap_inner_half: 0, tab_height: () => 0, manually_moved: () => false };
+
+class RecordingPort implements DropPort {
+    calls: Array<Call> = [];
+    move(window: WindowID, target: WindowID, placement: MoveBy) {
+        this.calls.push(['move', window, target, placement]);
+    }
+    create_stack(target: WindowID) {
+        this.calls.push(['create_stack', target]);
+    }
+    leave_stack(window: WindowID, stack: StackPlace, direction: Direction) {
+        this.calls.push(['leave_stack', window, stack, direction]);
+    }
+    beside_stack(window: WindowID, stack: StackPlace, direction: Direction) {
+        this.calls.push(['beside_stack', window, stack, direction]);
+    }
+}
+
+function dropping() {
+    const workspaces: Array<Workspace> = [workspace(), workspace()];
+    const forest = new Forest<FakeTabBar>(
+        {
+            index_of: w => workspaceID(workspaces.indexOf(w)),
+            at: i => workspaces[i] ?? null,
+            active: () => workspaces[0]!,
+        },
+        new LayoutSizes(1),
+        { warn: () => {}, error: () => {} },
+    );
+    const port = new RecordingPort();
+    const all = new Map<number, ShatterWindow>();
+    for (let id = 1; id <= 6; id++) {
+        const frame = Mtk.Rectangle.new(id * 200, 0, 100, 100);
+        all.set(id, {
+            id,
+            leaf: null,
+            minimum_size: () => [0, 0],
+            frame: () => frame.copy(),
+            move: () => port.calls.push(['moved', id]),
+            change_workspace: () => {},
+            has_focus: () => false,
+        });
+    }
+    const win = (id: number) => all.get(id)!;
+    const top = forest.add_tree(win(1), Mtk.Rectangle.new(0, 0, 1000, 500), [monitorID(0), workspaceID(0)], true).root;
+
+    const stack = (id: number): NodeLeaf => {
+        const leaf = win(id).leaf!;
+        const bar = new FakeTabBar();
+        leaf.give_tabs(() => bar);
+        leaf.idx = forest.stacks.insert(bar);
+        return leaf;
+    };
+
+    const drop = new Drop(port);
+    const onto = (
+        window: number,
+        target: number,
+        side: 'left' | 'right' | 'top' | 'center',
+        area = win(target).frame(),
+    ) => {
+        const pointer: Record<typeof side, [number, number]> = {
+            left: [area.x + 1, area.y + area.height / 2],
+            right: [area.x + area.width - 1, area.y + area.height / 2],
+            top: [area.x + area.width / 2, area.y + 1],
+            center: [area.x + area.width / 2, area.y + area.height / 2],
+        };
+        drop.onto(layout, win(window), win(target), pointer[side], true);
+        return port.calls;
+    };
+
+    return { forest, top, win, stack, onto, port };
+}
+
+const lone = (fork: Fork, side: 'left' | 'right') => fork[side]?.lone_window()?.id ?? null;
+const place_of = (fork: Fork, side: 'left' | 'right'): StackPlace => {
+    const branch = fork[side];
+    assert.ok(branch?.is_leaf());
+    return [fork, branch, side === 'left'];
+};
+
+describe('Drop', () => {
+    test('into a stack: retile if it is its own, else stack with the target', () => {
+        const own = dropping();
+        own.stack(1);
+        own.forest.attach_window(own.win(1), own.win(2), AUTO, true);
+        assert.deepEqual(own.onto(1, 2, 'center'), [
+            ['moved', 1],
+            ['moved', 2],
+        ]);
+
+        const other = dropping();
+        other.forest.attach_window(other.win(1), other.win(2), AUTO, false);
+        other.forest.attach_window(other.win(2), other.win(3), AUTO, false);
+        assert.deepEqual(other.onto(1, 3, 'center'), [
+            ['create_stack', 3],
+            ['move', 1, 3, AUTO],
+        ]);
+    });
+
+    test('into a stack that is there already, it only joins it', () => {
+        const made = dropping();
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, false);
+        made.forest.attach_window(made.win(2), made.win(3), AUTO, false);
+        made.stack(3);
+        assert.deepEqual(made.onto(1, 3, 'center'), [['move', 1, 3, AUTO]]);
+    });
+
+    test('beside a window in its own stack, it leaves the stack in that direction', () => {
+        const made = dropping();
+        made.stack(1);
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, true);
+        made.forest.attach_fork(made.top, made.win(3), false);
+        assert.deepEqual(made.onto(1, 2, 'right'), [['leave_stack', 1, place_of(made.top, 'left'), Direction.Right]]);
+    });
+
+    test('beside a window in another stack, it goes next to the stack, or swaps with it as its sibling', () => {
+        const apart = dropping();
+        apart.stack(1);
+        apart.forest.attach_window(apart.win(1), apart.win(2), AUTO, true);
+        apart.forest.attach_fork(apart.top, apart.win(3), false);
+        apart.forest.attach_window(apart.win(3), apart.win(4), AUTO, false);
+        assert.deepEqual(apart.onto(3, 2, 'right'), [
+            ['beside_stack', 3, place_of(apart.top, 'left'), Direction.Right],
+        ]);
+
+        const sibling = dropping();
+        sibling.stack(1);
+        sibling.forest.attach_window(sibling.win(1), sibling.win(2), AUTO, true);
+        sibling.forest.attach_fork(sibling.top, sibling.win(3), false);
+        assert.deepEqual(sibling.onto(3, 2, 'left', sibling.top.area), [
+            ['moved', 3],
+            ['moved', 1],
+            ['moved', 2],
+        ]);
+        assert.equal(lone(sibling.top, 'left'), 3);
+
+        const stacked = dropping();
+        stacked.stack(1);
+        stacked.forest.attach_window(stacked.win(1), stacked.win(2), AUTO, true);
+        stacked.forest.attach_fork(stacked.top, stacked.win(3), false);
+        stacked.stack(3);
+        stacked.forest.attach_window(stacked.win(3), stacked.win(4), AUTO, true);
+        assert.deepEqual(stacked.onto(3, 2, 'right'), [
+            ['beside_stack', 3, place_of(stacked.top, 'left'), Direction.Right],
+        ]);
+    });
+
+    test('beside its sibling, a window that is not stacked swaps with it', () => {
+        const made = dropping();
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, false);
+        assert.deepEqual(made.onto(2, 1, 'top', made.top.area), [
+            ['moved', 2],
+            ['moved', 1],
+        ]);
+        assert.equal(made.top.orientation, Orientation.VERTICAL);
+        assert.equal(lone(made.top, 'left'), 2);
+    });
+
+    test('beside the lone window of a tree, it joins and turns to the placement', () => {
+        const made = dropping();
+        assert.deepEqual(made.onto(5, 1, 'right'), [
+            ['move', 5, 1, RIGHT],
+            ['moved', 1],
+        ]);
+    });
+
+    test('otherwise it goes beside the target as the placement says', () => {
+        const made = dropping();
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, false);
+        made.forest.attach_window(made.win(2), made.win(3), AUTO, false);
+        assert.deepEqual(made.onto(1, 3, 'left'), [['move', 1, 3, LEFT]]);
+
+        const stacked = dropping();
+        stacked.stack(1);
+        stacked.forest.attach_window(stacked.win(1), stacked.win(2), AUTO, true);
+        stacked.forest.attach_fork(stacked.top, stacked.win(3), false);
+        assert.deepEqual(stacked.onto(1, 3, 'left'), [['move', 1, 3, LEFT]]);
+    });
+});
