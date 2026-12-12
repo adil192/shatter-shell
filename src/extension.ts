@@ -156,11 +156,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Primary storage for the window entities, containing the actual window */
     windows: Ecs.Storage<Window.GShatterWindow> = this.register_storage();
 
-    /** Signals which have been registered for each window */
-    window_signals: Ecs.Storage<Array<SignalID>> = this.register_storage();
-    /** Signals which have been registered for each tilable window, a subset of {@link window_signals}. */
-    tilable_window_signals: Ecs.Storage<Array<SignalID>> = this.register_storage();
-
     // Systems
 
     /** Manages automatic tiling behaviors in the shell */
@@ -448,14 +443,13 @@ export class Ext extends Ecs.System<ExtEvent> {
         return workspaceID(id);
     }
 
-    /** Connects to a window signal and records it in {@link window_signals} and {@link tilable_window_signals}. */
+    /** Connects to a window signal and records it in the window's tiling signals. */
     connect_meta(win: Window.GShatterWindow, signal: keyof Meta.Window.SignalSignatures, callback: () => void): number {
         const id = win.meta.connect(signal, () => {
             if (win.actor_exists()) callback();
         });
 
-        this.window_signals.get_or(win.entity, () => []).push(id);
-        this.tilable_window_signals.get_or(win.entity, () => []).push(id);
+        win.tiling_signals.push(id);
 
         return id;
     }
@@ -507,18 +501,8 @@ export class Ext extends Ecs.System<ExtEvent> {
     }
 
     disconnect_tilable_window_signals(win: Window.GShatterWindow) {
-        this.tilable_window_signals.take_with(win.entity, signals => {
-            const window_signals = this.window_signals.get(win.entity);
-
-            for (const signal of signals) {
-                win.meta.disconnect(signal);
-
-                const i = window_signals?.indexOf(signal) ?? -1;
-                if (i !== -1) {
-                    window_signals!.splice(i, 1);
-                }
-            }
-        });
+        for (const signal of win.tiling_signals) win.meta.disconnect(signal);
+        win.tiling_signals = [];
     }
 
     exit_modes() {
@@ -688,12 +672,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         window.destroy_border();
 
-        // Disconnect all signals on this window
-        this.window_signals.take_with(win, signals => {
-            for (const signal of signals) {
-                window.meta.disconnect(signal);
-            }
-        });
+        window.disconnect_signals();
 
         const stack_node = this.gnome_forest?.find_stack(window)?.[1].inner;
 
@@ -998,12 +977,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         );
 
         // Disconnect any preexisting signals
-        this.window_signals.take_with(win.entity, signals => {
-            for (const signal of signals) {
-                win.meta.disconnect(signal);
-            }
-        });
-        this.tilable_window_signals.remove(win.entity);
+        win.disconnect_signals();
         win.was_tilable = false;
 
         // Connect window signals
@@ -1286,14 +1260,9 @@ export class Ext extends Ecs.System<ExtEvent> {
     signals_remove() {
         this.signals.disconnect_all();
 
-        this.window_signals.clear_with((entity, signals) => {
-            const win = this.windows.get(entity);
-            if (!win) return;
-            for (const signal of signals) {
-                win.meta.disconnect(signal);
-            }
-        });
-        this.tilable_window_signals.clear();
+        for (const [, win] of this.windows.iter()) {
+            win.disconnect_signals();
+        }
 
         for (const [_meta, tag] of this.size_requests) {
             GLib.source_remove(tag);

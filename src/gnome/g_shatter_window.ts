@@ -67,6 +67,8 @@ export class GShatterWindow implements ShatterWindow {
     entity: Entity;
     meta: Meta.Window;
     ext: Ext;
+    window_signals: Array<SignalID> = [];
+    tiling_signals: Array<SignalID> = [];
     leaf: Leaf | null = null;
     grab: boolean = false;
     floating: boolean = false;
@@ -192,18 +194,23 @@ export class GShatterWindow implements ShatterWindow {
     }
 
     bind_window_events() {
-        this.ext.window_signals
-            .get_or(this.entity, () => [])
-            .push(
-                this.meta.connect('size-changed', () => this.window_resized()),
-                this.meta.connect('workspace-changed', () => this.workspace_changed()),
-                this.meta.connect('raised', () => this.window_raised()),
+        this.window_signals.push(
+            this.meta.connect('size-changed', () => this.window_resized()),
+            this.meta.connect('workspace-changed', () => this.workspace_changed()),
+            this.meta.connect('raised', () => this.window_raised()),
 
-                this.meta.connect('notify::resizeable', () => this.reconsider_tiling()),
-                this.meta.connect('notify::skip-taskbar', () => this.reconsider_tiling()),
-                this.meta.connect('notify::window-type', () => this.reconsider_tiling()),
-                this.meta.connect('notify::wm-class', () => this.reconsider_tiling()),
-            );
+            this.meta.connect('notify::resizeable', () => this.reconsider_tiling()),
+            this.meta.connect('notify::skip-taskbar', () => this.reconsider_tiling()),
+            this.meta.connect('notify::window-type', () => this.reconsider_tiling()),
+            this.meta.connect('notify::wm-class', () => this.reconsider_tiling()),
+        );
+    }
+
+    disconnect_signals() {
+        for (const signal of this.window_signals) this.meta.disconnect(signal);
+        for (const signal of this.tiling_signals) this.meta.disconnect(signal);
+        this.window_signals = [];
+        this.tiling_signals = [];
     }
 
     private bind_hint_events() {
