@@ -683,7 +683,7 @@ export class GnomeTilingMode {
     }
 
     swap_left() {
-        if (this.swap_window) {
+        if (this.swap_window !== null) {
             this.ext.windows.with(this.swap_window, window => {
                 this.swap(this.ext.focus_selector.left(this.ext, window));
             });
@@ -693,7 +693,7 @@ export class GnomeTilingMode {
     }
 
     swap_down() {
-        if (this.swap_window) {
+        if (this.swap_window !== null) {
             this.ext.windows.with(this.swap_window, window => {
                 this.swap(this.ext.focus_selector.down(this.ext, window));
             });
@@ -703,7 +703,7 @@ export class GnomeTilingMode {
     }
 
     swap_up() {
-        if (this.swap_window) {
+        if (this.swap_window !== null) {
             this.ext.windows.with(this.swap_window, window => {
                 this.swap(this.ext.focus_selector.up(this.ext, window));
             });
@@ -713,7 +713,7 @@ export class GnomeTilingMode {
     }
 
     swap_right() {
-        if (this.swap_window) {
+        if (this.swap_window !== null) {
             this.ext.windows.with(this.swap_window, window => {
                 this.swap(this.ext.focus_selector.right(this.ext, window));
             });
@@ -754,7 +754,7 @@ export class GnomeTilingMode {
 
         let tree_swapped = false;
 
-        if (this.swap_window) {
+        if (this.swap_window !== null) {
             const meta_swap = this.ext.windows.get(this.swap_window);
             if (meta_swap) {
                 if (this.ext.gnome_forest) {

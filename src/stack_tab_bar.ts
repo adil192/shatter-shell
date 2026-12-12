@@ -237,7 +237,7 @@ export class StackTabBar implements TabBar {
     }
 
     activate_prev() {
-        if (this.prev_active) {
+        if (this.prev_active !== null) {
             this.activate(this.prev_active);
         }
     }
