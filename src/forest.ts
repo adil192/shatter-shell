@@ -46,7 +46,7 @@ interface Request {
 
 export type ForestJson = {
     trees: Array<[Entity, MonitorWorkspaceID]>;
-    requested: [Entity, { parent: Entity; rect: MtkRectangleJson }][];
+    requested: [WindowId, { parent: Entity; rect: MtkRectangleJson }][];
     forks: Ecs.StorageStore<Fork.ForkJson>;
     entities: Entity[];
     free_slots: number[];
@@ -67,7 +67,7 @@ export class Forest extends Ecs.World {
     private readonly _trees = new Set<Tree>();
 
     /** Stores window positions that have been requested. */
-    requested: Map<Entity, Request> = new Map();
+    requested: Map<WindowId, Request> = new Map();
 
     /** Stores stacks which must have their containers redrawn */
     stack_updates: Array<[Leaf, Entity]> = [];
@@ -102,7 +102,7 @@ export class Forest extends Ecs.World {
         forest.free_slots = json.free_slots;
 
         const saved_fork = (entity: Entity) => json.forks[entity[0]]?.[1] ?? null;
-        const window_of = (entity: Entity) => ext.windows.get(entity) ?? null;
+        const window_of = (id: WindowId) => ext.windows.get(id) ?? null;
         const stacks = new Map<number, Leaf>();
 
         // Windows closed while the extension was off are left out, and a fork that
@@ -199,7 +199,7 @@ export class Forest extends Ecs.World {
             };
 
             if (ext.gnome_tiling_mode.window !== null) {
-                if (Ecs.entity_eq(ext.gnome_tiling_mode.window, entity)) {
+                if (ext.gnome_tiling_mode.window === entity) {
                     on_complete = () => {
                         ext.set_overlay(window.frame());
 
@@ -244,7 +244,7 @@ export class Forest extends Ecs.World {
         ext: Ext,
         stack: Leaf,
         fork: Fork.Fork,
-        new_entity: Entity,
+        new_entity: WindowId,
         stack_from_left: boolean,
     ): [Entity, Fork.Fork] | null {
         if (stack.tab_bar) {
@@ -430,7 +430,7 @@ export class Forest extends Ecs.World {
     }
 
     /** Detaches an entity from the a fork, re-arranging the fork's tree as necessary */
-    detach(fork_entity: Entity, window: Entity): [Entity, Fork.Fork] | null {
+    detach(fork_entity: Entity, window: WindowId): [Entity, Fork.Fork] | null {
         const fork = this.forks.get(fork_entity);
         if (!fork) return null;
 
@@ -597,7 +597,7 @@ export class Forest extends Ecs.World {
         ext: Ext,
         fork_e: Entity,
         fork_c: Fork.Fork,
-        win_e: Entity,
+        win_e: WindowId,
         movement: movement.Movement,
         crect: Mtk.Rectangle,
     ) {
@@ -610,12 +610,12 @@ export class Forest extends Ecs.World {
     }
 
     /** Higher order function which forwards record events to our record method. */
-    on_record(): (entity: Entity, parent: Entity, rect: Mtk.Rectangle) => void {
+    on_record(): (entity: WindowId, parent: Entity, rect: Mtk.Rectangle) => void {
         return (e, p, a) => this.record(e, p, a);
     }
 
     /** Records window movements which have been queued. */
-    private record(entity: Entity, parent: Entity, rect: Mtk.Rectangle) {
+    private record(entity: WindowId, parent: Entity, rect: Mtk.Rectangle) {
         this.requested.set(entity, {
             parent: parent,
             rect: rect,

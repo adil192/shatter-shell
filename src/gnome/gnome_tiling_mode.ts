@@ -4,7 +4,6 @@ import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
 import type { Leaf } from '../leaf.js';
 
@@ -31,12 +30,12 @@ export enum Direction {
 export class GnomeTilingMode {
     private keybindings;
 
-    window: Entity | null = null;
+    window: WindowId | null = null;
 
     moving: boolean = false;
     resizing_window: boolean = false;
 
-    private swap_window: Entity | null = null;
+    private swap_window: WindowId | null = null;
 
     queue: exec.ChannelExecutor<() => void> = new exec.ChannelExecutor();
 
@@ -189,7 +188,7 @@ export class GnomeTilingMode {
     }
 
     move(
-        window: Entity | null,
+        window: WindowId | null,
         x: number,
         y: number,
         w: number,
@@ -582,7 +581,7 @@ export class GnomeTilingMode {
         }
     }
 
-    move_left(window?: Entity) {
+    move_left(window?: WindowId) {
         this.move(
             window ?? this.window,
             -1,
@@ -598,7 +597,7 @@ export class GnomeTilingMode {
         );
     }
 
-    move_down(window?: Entity) {
+    move_down(window?: WindowId) {
         this.move(
             window ?? this.window,
             0,
@@ -614,7 +613,7 @@ export class GnomeTilingMode {
         );
     }
 
-    move_up(window?: Entity) {
+    move_up(window?: WindowId) {
         this.move(
             window ?? this.window,
             0,
@@ -630,7 +629,7 @@ export class GnomeTilingMode {
         );
     }
 
-    move_right(window?: Entity) {
+    move_right(window?: WindowId) {
         this.move(
             window ?? this.window,
             1,
@@ -689,9 +688,8 @@ export class GnomeTilingMode {
 
     swap_left() {
         if (this.swap_window !== null) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.left(this.ext, window));
-            });
+            const window = this.ext.windows.get(this.swap_window);
+            if (window) this.swap(this.ext.focus_selector.left(this.ext, window));
         } else {
             this.swap(this.ext.focus_selector.left(this.ext, null));
         }
@@ -699,9 +697,8 @@ export class GnomeTilingMode {
 
     swap_down() {
         if (this.swap_window !== null) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.down(this.ext, window));
-            });
+            const window = this.ext.windows.get(this.swap_window);
+            if (window) this.swap(this.ext.focus_selector.down(this.ext, window));
         } else {
             this.swap(this.ext.focus_selector.down(this.ext, null));
         }
@@ -709,9 +706,8 @@ export class GnomeTilingMode {
 
     swap_up() {
         if (this.swap_window !== null) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.up(this.ext, window));
-            });
+            const window = this.ext.windows.get(this.swap_window);
+            if (window) this.swap(this.ext.focus_selector.up(this.ext, window));
         } else {
             this.swap(this.ext.focus_selector.up(this.ext, null));
         }
@@ -719,9 +715,8 @@ export class GnomeTilingMode {
 
     swap_right() {
         if (this.swap_window !== null) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.right(this.ext, window));
-            });
+            const window = this.ext.windows.get(this.swap_window);
+            if (window) this.swap(this.ext.focus_selector.right(this.ext, window));
         } else {
             this.swap(this.ext.focus_selector.right(this.ext, null));
         }
@@ -821,7 +816,7 @@ export class GnomeTilingMode {
 
         win.move(rect);
 
-        this.ext.snapped.insert(win.entity, true);
+        this.ext.snapped.add(win.entity);
     }
 }
 

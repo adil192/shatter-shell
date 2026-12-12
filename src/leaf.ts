@@ -1,11 +1,9 @@
 import Mtk from 'gi://Mtk';
 
 import type { TabBar } from './core/tab_bar.js';
-import type { Entity } from './ecs.js';
 import type { Fork } from './fork.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
 
-import * as Ecs from './ecs.js';
 import { NodeKind } from './node.js';
 
 /** A window, or windows shown one at a time under a tab bar */
@@ -57,12 +55,12 @@ export class Leaf {
         this._tab_bar = null;
     }
 
-    find(entity: Entity): number | null {
-        const idx = this._windows.findIndex(other => Ecs.entity_eq(entity, other.entity));
+    find(entity: WindowId): number | null {
+        const idx = this._windows.findIndex(other => entity === other.entity);
         return idx === -1 ? null : idx;
     }
 
-    activate(entity: Entity) {
+    activate(entity: WindowId) {
         const idx = this.find(entity);
         const window = idx === null ? undefined : this._windows[idx];
         if (!window) return;
@@ -86,7 +84,7 @@ export class Leaf {
         this._tab_bar?.redraw();
     }
 
-    remove(entity: Entity): number | null {
+    remove(entity: WindowId): number | null {
         const idx = this.find(entity);
         if (idx === null) return null;
 
@@ -106,7 +104,7 @@ export class Leaf {
         return idx;
     }
 
-    replace(old: Entity, window: GShatterWindow) {
+    replace(old: WindowId, window: GShatterWindow) {
         const idx = this.find(old);
         const previous = idx === null ? undefined : this._windows[idx];
         if (idx === null || !previous) return;
@@ -122,7 +120,7 @@ export class Leaf {
     }
 
     /** Moves a window left in the stack, or out of it at the left end */
-    move_left(entity: Entity): boolean {
+    move_left(entity: WindowId): boolean {
         const idx = this.find(entity);
         if (idx === null) return false;
 
@@ -136,7 +134,7 @@ export class Leaf {
     }
 
     /** Moves a window right in the stack, or out of it at the right end */
-    move_right(entity: Entity): boolean {
+    move_right(entity: WindowId): boolean {
         const idx = this.find(entity);
         if (idx === null) return false;
 

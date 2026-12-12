@@ -7,7 +7,6 @@ import type { Leaf } from '../leaf.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
 import * as geom from '../core/geom.js';
-import * as ecs from '../ecs.js';
 import { Forest, type ForestJson, type MoveBy, type MoveByCursor } from '../forest.js';
 import * as lib from '../lib.js';
 import * as node from '../node.js';
@@ -563,7 +562,7 @@ export class GnomeForest {
             return Err('no focus window');
         }
 
-        if (ecs.entity_eq(onto.entity, win.entity)) {
+        if (onto.entity === win.entity) {
             return Err('tiled window and attach window are the same window');
         }
 
