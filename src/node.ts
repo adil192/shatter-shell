@@ -5,7 +5,6 @@ import type { Ext } from './extension.js';
 import type { Forest } from './forest.js';
 import type { Fork } from './fork.js';
 
-import * as Ecs from './ecs.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 import { Leaf } from './leaf.js';
 import { TAB_HEIGHT_UNSCALED } from './stack_tab_bar.js';
@@ -89,17 +88,17 @@ export class Node<T extends NodeADT = NodeADT> {
     }
 
     /** Asks if this fork is the fork we are looking for */
-    is_fork(entity: Entity): boolean {
-        return this.inner.kind === NodeKind.FORK && Ecs.entity_eq(this.inner.fork.entity, entity);
+    is_fork(fork: Fork): boolean {
+        return this.inner.kind === NodeKind.FORK && this.inner.fork === fork;
     }
 
     /** Calculates the future arrangement of windows in this node */
     measure(
         tiler: Forest,
         ext: Ext,
-        parent: Entity,
+        parent: Fork,
         area: Mtk.Rectangle,
-        record: (win: WindowId, parent: Entity, area: Mtk.Rectangle) => void,
+        record: (win: WindowId, parent: Fork, area: Mtk.Rectangle) => void,
     ) {
         switch (this.inner.kind) {
             case NodeKind.FORK:

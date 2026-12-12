@@ -70,7 +70,7 @@ export class Forest extends Ecs.World {
     requested: Map<WindowId, Request> = new Map();
 
     /** Stores stacks which must have their containers redrawn */
-    stack_updates: Array<[Leaf, Entity]> = [];
+    stack_updates: Array<[Leaf, Fork]> = [];
 
     /** The storage for holding all fork associations. */
     forks: Ecs.Storage<Fork> = this.register_storage();
@@ -414,16 +414,13 @@ export class Forest extends Ecs.World {
     }
 
     /** Detaches an entity from the a fork, re-arranging the fork's tree as necessary */
-    detach(fork_entity: Entity, window: WindowId): Fork | null {
-        const fork = this.forks.get(fork_entity);
-        if (!fork) return null;
-
+    detach(fork: Fork, window: WindowId): Fork | null {
         // The fork which has been modified, and requires rebalancing
         let reflow_fork: Fork | null = null,
             // Stack detachments, however, need not rebalance the fork
             stack_detach = false;
 
-        const parent = fork.parent?.entity ?? null;
+        const parent = fork.parent;
         const on_left = fork.left.has(window);
         const branch = on_left ? fork.left : fork.right?.has(window) ? fork.right : null;
 
@@ -437,13 +434,12 @@ export class Forest extends Ecs.World {
 
             if (on_left) {
                 if (parent && fork.right) {
-                    reflow_fork = this.reassign_child_to_parent(fork_entity, parent, fork.right);
-                    if (!reflow_fork) return null;
+                    reflow_fork = this.reassign_child_to_parent(fork, parent, fork.right);
                 } else if (fork.right) {
                     reflow_fork = fork;
                     switch (fork.right.inner.kind) {
                         case Node.NodeKind.FORK:
-                            this.reassign_children_to_parent(fork_entity, fork.right.inner.fork.entity, fork);
+                            this.reassign_children_to_parent(fork, fork.right.inner.fork);
                             break;
                         case Node.NodeKind.LEAF:
                             const detached = fork.right;
@@ -451,17 +447,16 @@ export class Forest extends Ecs.World {
                             fork.right = null;
                     }
                 } else {
-                    this.delete_entity(fork_entity);
+                    this.delete_entity(fork.entity);
                 }
             } else if (parent) {
-                reflow_fork = this.reassign_child_to_parent(fork_entity, parent, fork.left);
-                if (!reflow_fork) return null;
+                reflow_fork = this.reassign_child_to_parent(fork, parent, fork.left);
             } else {
                 reflow_fork = fork;
 
                 switch (fork.left.inner.kind) {
                     case Node.NodeKind.FORK:
-                        this.reassign_children_to_parent(fork_entity, fork.left.inner.fork.entity, fork);
+                        this.reassign_children_to_parent(fork, fork.left.inner.fork);
                         break;
                     case Node.NodeKind.LEAF:
                         fork.right = null;
@@ -490,50 +485,42 @@ export class Forest extends Ecs.World {
     }
 
     /** Grows a sibling a fork. */
-    private grow_sibling(
-        ext: Ext,
-        fork_e: Entity,
-        fork_c: Fork,
-        is_left: boolean,
-        movement: movement.Movement,
-        crect: Mtk.Rectangle,
-    ) {
-        const resize_fork = () => this.resize_fork_(ext, fork_e, crect, movement, false);
+    private grow_sibling(ext: Ext, fork: Fork, is_left: boolean, movement: movement.Movement, crect: Mtk.Rectangle) {
+        const resize_fork = () => this.resize_fork_(ext, fork, crect, movement, false);
 
-        if (fork_c.is_horizontal()) {
+        if (fork.is_horizontal()) {
             if ((movement & (DOWN | UP)) != 0) {
                 resize_fork();
             } else if (is_left) {
                 if ((movement & RIGHT) != 0) {
-                    this.readjust_fork_ratio_by_left(ext, crect.width, fork_c);
+                    this.readjust_fork_ratio_by_left(ext, crect.width, fork);
                 } else {
                     resize_fork();
                 }
             } else if ((movement & RIGHT) != 0) {
                 resize_fork();
             } else {
-                this.readjust_fork_ratio_by_right(ext, crect.width, fork_c, fork_c.area.width);
+                this.readjust_fork_ratio_by_right(ext, crect.width, fork, fork.area.width);
             }
         } else {
             if ((movement & (LEFT | RIGHT)) != 0) {
                 resize_fork();
             } else if (is_left) {
                 if ((movement & DOWN) != 0) {
-                    this.readjust_fork_ratio_by_left(ext, crect.height, fork_c);
+                    this.readjust_fork_ratio_by_left(ext, crect.height, fork);
                 } else {
                     resize_fork();
                 }
             } else if ((movement & DOWN) != 0) {
                 resize_fork();
             } else {
-                this.readjust_fork_ratio_by_right(ext, crect.height, fork_c, fork_c.area.height);
+                this.readjust_fork_ratio_by_right(ext, crect.height, fork, fork.area.height);
             }
         }
     }
 
-    /** Walks the tree starting at a given fork entity. */
-    *iter(entity: Entity) {
-        let fork = this.forks.get(entity);
+    *iter(start: Fork) {
+        let fork: Fork | undefined = start;
         const forks = Array.from<Fork>({ length: 2 });
 
         while (fork) {
@@ -552,7 +539,7 @@ export class Forest extends Ecs.World {
     }
 
     /** Finds the largest tilable window on a monitor + workspace. */
-    largest_window_on(ext: Ext, entity: Entity): GShatterWindow | null {
+    largest_window_on(ext: Ext, fork: Fork): GShatterWindow | null {
         let largest_window = null;
         let largest_size = 0;
 
@@ -567,7 +554,7 @@ export class Forest extends Ecs.World {
             }
         };
 
-        for (const node of this.iter(entity)) {
+        for (const node of this.iter(fork)) {
             if (node.is_leaf()) window_compare(node.inner.windows[0]!);
         }
 
@@ -575,24 +562,24 @@ export class Forest extends Ecs.World {
     }
 
     /** Resize a window from a given fork based on a supplied movement. */
-    resize(ext: Ext, fork_e: Entity, fork_c: Fork, win_e: WindowId, movement: movement.Movement, crect: Mtk.Rectangle) {
-        const is_left = fork_c.left.has(win_e);
+    resize(ext: Ext, fork: Fork, win_e: WindowId, movement: movement.Movement, crect: Mtk.Rectangle) {
+        const is_left = fork.left.has(win_e);
         if ((movement & Movement.SHRINK) != 0) {
-            this.shrink_sibling(ext, fork_e, fork_c, is_left, movement, crect);
+            this.shrink_sibling(ext, fork, is_left, movement, crect);
         } else {
-            this.grow_sibling(ext, fork_e, fork_c, is_left, movement, crect);
+            this.grow_sibling(ext, fork, is_left, movement, crect);
         }
     }
 
     /** Higher order function which forwards record events to our record method. */
-    on_record(): (entity: WindowId, parent: Entity, rect: Mtk.Rectangle) => void {
+    on_record(): (entity: WindowId, parent: Fork, rect: Mtk.Rectangle) => void {
         return (e, p, a) => this.record(e, p, a);
     }
 
     /** Records window movements which have been queued. */
-    private record(entity: WindowId, parent: Entity, rect: Mtk.Rectangle) {
+    private record(entity: WindowId, parent: Fork, rect: Mtk.Rectangle) {
         this.requested.set(entity, {
-            parent: parent,
+            parent: parent.entity,
             rect: rect,
         });
     }
@@ -600,18 +587,14 @@ export class Forest extends Ecs.World {
     /**
      * Reassigns the child of a fork to the parent
      */
-    private reassign_child_to_parent(child_entity: Entity, parent_entity: Entity, branch: Node.Node): Fork | null {
-        const parent = this.forks.get(parent_entity);
-
-        if (parent) {
-            if (parent.left.is_fork(child_entity)) {
-                parent.left = branch;
-            } else {
-                parent.right = branch;
-            }
-
-            this.delete_entity(child_entity);
+    private reassign_child_to_parent(child: Fork, parent: Fork, branch: Node.Node): Fork {
+        if (parent.left.is_fork(child)) {
+            parent.left = branch;
+        } else {
+            parent.right = branch;
         }
+
+        this.delete_entity(child.entity);
 
         return parent;
     }
@@ -619,7 +602,7 @@ export class Forest extends Ecs.World {
     reassign_to_parent(child: Fork, reassign: Node.Node) {
         const p_fork = child.parent;
         if (p_fork) {
-            if (p_fork.left.is_fork(child.entity)) {
+            if (p_fork.left.is_fork(child)) {
                 p_fork.left = reassign;
             } else {
                 p_fork.right = reassign;
@@ -629,22 +612,11 @@ export class Forest extends Ecs.World {
         }
     }
 
-    /**
-     * Reassigns children of the child entity to the parent entity
-     *
-     * Each fork has a left and optional right child entity
-     */
-    private reassign_children_to_parent(parent_entity: Entity, child_entity: Entity, p_fork: Fork) {
-        const c_fork = this.forks.get(child_entity);
+    private reassign_children_to_parent(parent: Fork, child: Fork) {
+        parent.left = child.left;
+        parent.right = child.right;
 
-        if (c_fork) {
-            p_fork.left = c_fork.left;
-            p_fork.right = c_fork.right;
-
-            this.delete_entity(child_entity);
-        } else {
-            Log.error(`Fork(${child_entity}) does not exist`);
-        }
+        this.delete_entity(child.entity);
     }
 
     /** Readjusts the division of space between the left and right siblings of a fork */
@@ -661,8 +633,8 @@ export class Forest extends Ecs.World {
     }
 
     /** Resizes a fork in the direction that a movement requests */
-    private resize_fork_(ext: Ext, child_e: Entity, crect: Mtk.Rectangle, mov: movement.Movement, shrunk: boolean) {
-        let child = this.forks.get(child_e)!;
+    private resize_fork_(ext: Ext, fork: Fork, crect: Mtk.Rectangle, mov: movement.Movement, shrunk: boolean) {
+        let child = fork;
         let parent = child.parent;
 
         if (!parent) {
@@ -670,20 +642,19 @@ export class Forest extends Ecs.World {
             return;
         }
 
-        const src_node = this.forks.get(child_e);
-        if (!src_node) return;
+        let below = fork;
 
-        let is_left: boolean = child.left.is_fork(child_e),
+        let is_left: boolean = child.left.is_fork(below),
             length: number;
 
         while (parent !== null) {
             child = parent;
-            is_left = child.left.is_fork(child_e);
+            is_left = child.left.is_fork(below);
 
             if (child.area.contains_rect(crect)) {
                 if ((mov & UP) !== 0) {
                     if (shrunk) {
-                        if (child.area.y + child.area.height > src_node.area.y + src_node.area.height) {
+                        if (child.area.y + child.area.height > fork.area.y + fork.area.height) {
                             break;
                         }
                     } else if (!child.is_horizontal() || !is_left) {
@@ -691,7 +662,7 @@ export class Forest extends Ecs.World {
                     }
                 } else if ((mov & DOWN) !== 0) {
                     if (shrunk) {
-                        if (child.area.y < src_node.area.y) {
+                        if (child.area.y < fork.area.y) {
                             break;
                         }
                     } else if (child.is_horizontal() || is_left) {
@@ -699,7 +670,7 @@ export class Forest extends Ecs.World {
                     }
                 } else if ((mov & LEFT) !== 0) {
                     if (shrunk) {
-                        if (child.area.x + child.area.width > src_node.area.x + src_node.area.width) {
+                        if (child.area.x + child.area.width > fork.area.x + fork.area.width) {
                             break;
                         }
                     } else if (!child.is_horizontal() || !is_left) {
@@ -707,7 +678,7 @@ export class Forest extends Ecs.World {
                     }
                 } else if ((mov & RIGHT) !== 0) {
                     if (shrunk) {
-                        if (child.area.x < src_node.area.x) {
+                        if (child.area.x < fork.area.x) {
                             break;
                         }
                     } else if (!child.is_horizontal() || is_left) {
@@ -716,7 +687,7 @@ export class Forest extends Ecs.World {
                 }
             }
 
-            child_e = child.entity;
+            below = child;
             parent = child.parent;
         }
 
@@ -732,42 +703,35 @@ export class Forest extends Ecs.World {
     }
 
     /** Shrinks the sibling of a fork, possibly shrinking the fork itself */
-    private shrink_sibling(
-        ext: Ext,
-        fork_e: Entity,
-        fork_c: Fork,
-        is_left: boolean,
-        movement: movement.Movement,
-        crect: Mtk.Rectangle,
-    ) {
-        const resize_fork = () => this.resize_fork_(ext, fork_e, crect, movement, true);
-        if (fork_c.is_horizontal()) {
+    private shrink_sibling(ext: Ext, fork: Fork, is_left: boolean, movement: movement.Movement, crect: Mtk.Rectangle) {
+        const resize_fork = () => this.resize_fork_(ext, fork, crect, movement, true);
+        if (fork.is_horizontal()) {
             if ((movement & (DOWN | UP)) != 0) {
                 resize_fork();
             } else if (is_left) {
                 if ((movement & LEFT) != 0) {
-                    this.readjust_fork_ratio_by_left(ext, crect.width, fork_c);
+                    this.readjust_fork_ratio_by_left(ext, crect.width, fork);
                 } else {
                     resize_fork();
                 }
             } else if ((movement & LEFT) != 0) {
                 resize_fork();
             } else {
-                this.readjust_fork_ratio_by_right(ext, crect.width, fork_c, fork_c.area.width);
+                this.readjust_fork_ratio_by_right(ext, crect.width, fork, fork.area.width);
             }
         } else {
             if ((movement & (LEFT | RIGHT)) != 0) {
                 resize_fork();
             } else if (is_left) {
                 if ((movement & UP) != 0) {
-                    this.readjust_fork_ratio_by_left(ext, crect.height, fork_c);
+                    this.readjust_fork_ratio_by_left(ext, crect.height, fork);
                 } else {
                     resize_fork();
                 }
             } else if ((movement & UP) != 0) {
                 resize_fork();
             } else {
-                this.readjust_fork_ratio_by_right(ext, crect.height, fork_c, fork_c.area.height);
+                this.readjust_fork_ratio_by_right(ext, crect.height, fork, fork.area.height);
             }
         }
     }

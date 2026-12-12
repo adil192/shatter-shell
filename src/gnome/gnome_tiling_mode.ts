@@ -432,7 +432,6 @@ export class GnomeTilingMode {
 
                     this.ext.gnome_forest!.forest.resize(
                         this.ext,
-                        fork.entity,
                         fork,
                         this.window!,
                         movement.calculate(last, crect),
