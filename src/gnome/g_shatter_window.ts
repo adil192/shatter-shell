@@ -88,6 +88,8 @@ export class GShatterWindow implements ShatterWindow {
 
     window_app: Shell.App;
 
+    private readonly name_: string;
+
     private border_size = 0;
 
     get stack(): number | null {
@@ -98,6 +100,7 @@ export class GShatterWindow implements ShatterWindow {
         this.entity = entity;
         this.meta = window;
         this.window_app = window_app;
+        this.name_ = window_app.get_name().replace(/&/g, '&amp;');
         this.ext = ext;
         this.visibility = new GVisibility(window);
 
@@ -370,7 +373,7 @@ export class GShatterWindow implements ShatterWindow {
     }
 
     name(): string {
-        return this.ext.names.get_or(this.entity, () => 'unknown');
+        return this.name_;
     }
 
     private on_style_changed() {
