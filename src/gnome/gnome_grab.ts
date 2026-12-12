@@ -12,7 +12,7 @@ import type { Ext } from '../extension.js';
 import type { GnomeForest } from './gnome_forest.js';
 
 import * as geom from '../core/geom.js';
-import { DropAction, GrabKind } from '../core/grab.js';
+import { GrabKind } from '../core/grab.js';
 import { Movement, movement_is_valid } from '../core/movement.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
@@ -160,15 +160,8 @@ export class GnomeGrab {
         const mon_drop = ext.placement(win)[0] !== win.monitor_id();
 
         const cursor = lib.cursor_rect();
-        switch (this.grab.dropped(win, [cursor.x, cursor.y], win.leaf !== null)) {
-            case DropAction.None:
-                break;
-            case DropAction.Reflow:
-                at.reflow(win);
-                break;
-            case DropAction.Place:
-                at.on_drop(win, mon_drop);
-                break;
+        if (this.grab.lands_in_place(win, [cursor.x, cursor.y], win.leaf !== null)) {
+            at.on_drop(win, mon_drop);
         }
     }
 
