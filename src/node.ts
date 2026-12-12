@@ -67,7 +67,7 @@ export class Node<T extends NodeADT = NodeADT> {
         ext: Ext,
         parent: Entity,
         area: Mtk.Rectangle,
-        record: (win: Entity, parent: Entity, area: Mtk.Rectangle) => void,
+        record: (win: WindowID, parent: Entity, area: Mtk.Rectangle) => void,
     ) {
         switch (this.inner.kind) {
             case NodeKind.FORK:
