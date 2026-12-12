@@ -397,10 +397,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                             const attachment = win.leaf?.parent ?? null;
                             if (attachment) {
                                 if (!win.meta.is_fullscreen()) {
-                                    const fork = this.gnome_forest.forest.forks.get(win.entity);
-                                    if (fork) {
-                                        this.gnome_forest.reflow(win);
-                                    }
+                                    this.gnome_forest.reflow(win);
                                     if (win.stack !== null) {
                                         this.gnome_forest.forest.stacks.get(win.stack)?.set_visible(true);
                                     }
