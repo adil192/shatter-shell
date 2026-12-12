@@ -1,9 +1,8 @@
 import Mtk from 'gi://Mtk';
 
-import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { Forest } from './forest.js';
-import type { Fork } from './fork.js';
+import type { Fork, ForkJson } from './fork.js';
 
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 import { Leaf } from './leaf.js';
@@ -30,7 +29,7 @@ export type LeafJson = {
     rect?: MtkRectangleJson;
 };
 
-export type NodeJson = { kind: NodeKind.FORK; entity: Entity } | LeafJson;
+export type NodeJson = { kind: NodeKind.FORK; fork: ForkJson } | LeafJson;
 
 /** A tiling node may either refer to a window entity, or another fork entity */
 export class Node<T extends NodeADT = NodeADT> {
@@ -42,7 +41,7 @@ export class Node<T extends NodeADT = NodeADT> {
     }
 
     toJson(): NodeJson {
-        if (this.inner.kind === NodeKind.FORK) return { kind: NodeKind.FORK, entity: this.inner.fork.entity };
+        if (this.inner.kind === NodeKind.FORK) return { kind: NodeKind.FORK, fork: this.inner.fork.toJson() };
 
         const { idx, windows, active, rect } = this.inner;
         return {

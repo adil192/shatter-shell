@@ -6,7 +6,6 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
 import type { Fork } from '../fork.js';
 import type { Leaf } from '../leaf.js';
@@ -49,7 +48,8 @@ export type GShatterWindowJson = {
     grab: boolean;
     activate_after_move: boolean;
     ignore_detach: boolean;
-    was_attached_to: [Entity, number | boolean] | undefined;
+    /** The saved id of the fork it was minimized from */
+    was_attached_to: [number, number | boolean] | undefined;
     smart_gapped: boolean;
     floating: boolean;
     force_tile: boolean;
@@ -139,7 +139,7 @@ export class GShatterWindow implements ShatterWindow {
             grab: this.grab,
             activate_after_move: this.activate_after_move,
             ignore_detach: this.ignore_detach,
-            was_attached_to: this.was_attached_to && [this.was_attached_to[0].entity, this.was_attached_to[1]],
+            was_attached_to: this.was_attached_to && [this.was_attached_to[0].id, this.was_attached_to[1]],
             smart_gapped: this.smart_gapped,
             floating: this.floating,
             force_tile: this.force_tile,

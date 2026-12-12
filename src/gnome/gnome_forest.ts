@@ -38,8 +38,9 @@ export class GnomeForest {
         };
     }
 
-    static fromJson(ext: Ext, json: GnomeForestJson): GnomeForest {
-        return new GnomeForest(ext, Forest.fromJson(ext, json.forest));
+    /** Fills `revived` with each revived fork by the id it was saved with */
+    static fromJson(ext: Ext, json: GnomeForestJson, revived: Map<number, Fork>): GnomeForest {
+        return new GnomeForest(ext, Forest.fromJson(ext, json.forest, revived));
     }
 
     /** Swap window associations in the auto-tiler
@@ -208,7 +209,7 @@ export class GnomeForest {
         }
 
         for (const stack of this.forest.stacks.values()) stack.destroy();
-        for (const fork of this.forest.forks.values()) fork.destroy();
+        for (const fork of this.forest.forks()) fork.destroy();
 
         this.forest.stacks.truncate(0);
         this.ext.show_border_on_focused();
