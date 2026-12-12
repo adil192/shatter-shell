@@ -7,6 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
+import type { Fork } from '../fork.js';
 import type { Leaf } from '../leaf.js';
 
 import { FocusPosition } from '../core/focus_position.js';
@@ -46,7 +47,7 @@ export type GShatterWindowJson = {
     grab: boolean;
     activate_after_move: boolean;
     ignore_detach: boolean;
-    was_attached_to: [Entity, number | boolean] | undefined;
+    was_attached_to: number | [fork_id: Entity, is_left: boolean] | undefined;
     smart_gapped: boolean;
     floating: boolean;
     force_tile: boolean;
@@ -71,7 +72,7 @@ export class GShatterWindow implements ShatterWindow {
     blocked: boolean = false;
     activate_after_move: boolean = false;
     ignore_detach: boolean = false;
-    was_attached_to?: [Entity, boolean | number];
+    was_attached_to?: Leaf | [fork: Fork, is_left: boolean];
     destroying: boolean = false;
 
     // True if this window is currently smart-gapped
@@ -132,13 +133,20 @@ export class GShatterWindow implements ShatterWindow {
             grab: this.grab,
             activate_after_move: this.activate_after_move,
             ignore_detach: this.ignore_detach,
-            was_attached_to: this.was_attached_to,
+            was_attached_to: this.saved_place(),
             smart_gapped: this.smart_gapped,
             floating: this.floating,
             force_tile: this.force_tile,
             blocked: this.blocked,
             prev_rect: this.prev_rect ? utils.rectToJson(this.prev_rect) : undefined,
         };
+    }
+
+    private saved_place(): GShatterWindowJson['was_attached_to'] {
+        const place = this.was_attached_to;
+        if (!place) return undefined;
+        if (Array.isArray(place)) return [place[0].entity, place[1]];
+        return place.tabbed ? (place.tab_bar_idx ?? undefined) : undefined;
     }
 
     /** null if the window has no app, as such windows aren't managed */
@@ -150,7 +158,6 @@ export class GShatterWindow implements ShatterWindow {
         win.grab = json.grab;
         win.activate_after_move = json.activate_after_move;
         win.ignore_detach = json.ignore_detach;
-        win.was_attached_to = json.was_attached_to;
         win.smart_gapped = json.smart_gapped;
         win.floating = json.floating;
         win.force_tile = json.force_tile;

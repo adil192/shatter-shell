@@ -207,6 +207,20 @@ export class Ext extends Ecs.System<ExtEvent> {
 
             if (json.gnome_forest) ext.gnome_forest = GnomeForest.fromJson(ext, json.gnome_forest);
 
+            // A minimized window goes back to its fork or stack if that was revived
+            for (const { entity, was_attached_to: place } of json.windows) {
+                const win = ext.windows.get(entity);
+                if (!win || place === undefined) continue;
+
+                if (typeof place === 'number') {
+                    win.was_attached_to = ext.gnome_forest?.forest.stacks.get(place)?.node;
+                } else {
+                    const [fork_id, is_left] = place;
+                    const fork = ext.gnome_forest?.forest.forks.get(fork_id);
+                    if (fork) win.was_attached_to = [fork, is_left];
+                }
+            }
+
             ext.displays = [
                 json.displays[0],
                 new Map(
@@ -854,46 +868,27 @@ export class Ext extends Ecs.System<ExtEvent> {
                 const fork = win.leaf?.parent ?? null;
                 if (!fork) return;
 
-                let attachment: boolean | number;
-                if (win.stack !== null) {
-                    attachment = win.stack;
-                } else {
-                    attachment = fork.left.inner === win.leaf;
-                }
-
-                win.was_attached_to = [fork.entity, attachment];
+                win.was_attached_to = win.leaf?.tabbed ? win.leaf : [fork, fork.left.inner === win.leaf];
                 this.gnome_forest.detach_window(win);
             } else if (!win.floating) {
-                if (win.was_attached_to) {
-                    const [entity, attachment] = win.was_attached_to;
-                    delete win.was_attached_to;
+                const place = win.was_attached_to;
+                delete win.was_attached_to;
 
-                    const gnome_forest = this.gnome_forest;
-
-                    const fork = gnome_forest.forest.forks.get(entity);
-                    if (fork) {
-                        if (typeof attachment === 'boolean') {
-                            gnome_forest.forest.attach_fork(this, fork, win, attachment);
-                            this.remember_place(win.entity);
-                            gnome_forest.tile(fork, fork.area);
-                            return;
-                        } else {
-                            const stack = gnome_forest.forest.stacks.get(attachment);
-                            const active = stack?.active;
-                            if (stack && active) {
-                                const stack_info = gnome_forest.find_stack(active);
-                                if (stack_info) {
-                                    const stack_node: Leaf = stack_info[1].inner;
-
-                                    this.remember_place(win.entity);
-                                    stack_node.insert(win, true);
-                                    stack.activate(win);
-                                    gnome_forest.tile(fork, fork.area);
-                                    return;
-                                }
-                            }
-                        }
+                // The fork or stack may have left the tree while the window was minimized
+                if (Array.isArray(place)) {
+                    const [fork, is_left] = place;
+                    if (!fork.detached) {
+                        this.gnome_forest.forest.attach_fork(this, fork, win, is_left);
+                        this.remember_place(win.entity);
+                        this.gnome_forest.tile(fork, fork.area);
+                        return;
                     }
+                } else if (place?.tabbed && place.parent) {
+                    this.remember_place(win.entity);
+                    place.insert(win, true);
+                    place.activate(win);
+                    this.gnome_forest.tile(place.parent, place.parent.area);
+                    return;
                 }
 
                 this.gnome_forest.auto_tile(win, false);
