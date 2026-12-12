@@ -1,10 +1,10 @@
-import type { Entity } from './ecs.js';
+import type { TabBar } from './core/tab_bar.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
+import type { NodeLeaf } from './node.js';
 import type * as Settings from './settings.js';
 
 import * as a from './arena.js';
-import * as Ecs from './ecs.js';
 
 const Arena = a.Arena;
 import Atk from 'gi://Atk';
@@ -28,8 +28,7 @@ export const TAB_HEIGHT_UNSCALED = 43 as const;
 const TAB_SEPARATION_UNSCALED = 3 as const;
 
 interface Tab {
-    active: boolean;
-    entity: Entity;
+    id: WindowID;
     button: number;
     button_signal: SignalID | null;
     signals: Array<SignalID>;
@@ -139,31 +138,17 @@ class TabButton extends St.Button {
 }
 
 export type StackJson = {
-    active: Entity;
-    tabs: Entity[];
-    monitor: MonitorID;
-    workspace: WorkspaceID;
     rect: MtkRectangleJson;
 };
 
-export class Stack {
+export class Stack implements TabBar {
     ext: Ext;
 
     widgets: StackWidgets | null = null;
 
-    /** The currently active tab */
-    active: Entity;
-    /** The currently active tab's index */
-    active_id: number = 0;
-
-    prev_active: Entity | null = null;
-    prev_active_id: number = 0;
+    readonly node: NodeLeaf;
 
     tabs: Array<Tab> = [];
-
-    monitor: MonitorID;
-
-    workspace: WorkspaceID;
 
     buttons: a.Arena<TabButton> = new Arena();
 
@@ -172,7 +157,7 @@ export class Stack {
 
     stack_rect: Mtk.Rectangle = new Mtk.Rectangle({ x: 0, y: 0, width: 0, height: 0 });
 
-    private active_signals: [SignalID, SignalID] | null = null;
+    private active_signals: [Meta.Window, SignalID, SignalID] | null = null;
 
     private rect: Mtk.Rectangle = new Mtk.Rectangle({ x: 0, y: 0, width: 0, height: 0 });
 
@@ -182,11 +167,9 @@ export class Stack {
 
     private tabs_destroy: SignalID;
 
-    constructor(ext: Ext, active: Entity, workspace: WorkspaceID, monitor: MonitorID) {
+    constructor(ext: Ext, node: NodeLeaf) {
         this.ext = ext;
-        this.active = active;
-        this.monitor = monitor;
-        this.workspace = workspace;
+        this.node = node;
         this.tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
         this.tab_separation = TAB_SEPARATION_UNSCALED * this.ext.sizes.scale;
 
@@ -200,44 +183,66 @@ export class Stack {
     }
 
     toJson(): StackJson {
-        return {
-            active: this.active,
-            monitor: this.monitor,
-            workspace: this.workspace,
-            rect: rectToJson(this.rect),
-            tabs: this.tabs.map(tab => tab.entity),
-        };
+        return { rect: rectToJson(this.rect) };
     }
 
-    static fromJson(ext: Ext, json: StackJson): Stack {
-        const stack = new Stack(ext, json.active, json.workspace, json.monitor);
+    static fromJson(ext: Ext, json: StackJson, node: NodeLeaf): Stack {
+        const stack = new Stack(ext, node);
+        node.give_tabs(() => stack);
+        stack.sync();
         stack.update_positions(rectFromJson(json.rect));
+        return stack;
+    }
 
-        for (const entity of json.tabs) {
-            const window = ext.windows.get(entity);
-            if (window) stack.add(window);
+    get active(): WindowID {
+        return this.node.active.id;
+    }
+
+    get prev_active(): WindowID | null {
+        return this.node.prev_active?.id ?? null;
+    }
+
+    get active_id(): number {
+        return this.tabs.findIndex(tab => tab.id === this.active);
+    }
+
+    update() {
+        this.sync();
+        if (this.node.rect) this.update_positions(this.node.rect);
+    }
+
+    sync() {
+        if (!this.widgets) return;
+
+        const windows = this.node.windows;
+        const same =
+            this.tabs.length === windows.length
+            && this.tabs.every((tab, idx) => {
+                const window = windows[idx];
+                return window !== undefined && tab.id === window.id;
+            });
+
+        if (!same) {
+            this.clear();
+            for (const window of windows) this.add(window);
         }
 
-        const maybe_active_id = stack.tabs.findIndex(tab => Ecs.entity_eq(stack.active, tab.entity));
-        stack.active_id = maybe_active_id === -1 ? 0 : maybe_active_id;
-        stack.activate(stack.active);
-
-        return stack;
+        this.show_active();
     }
 
     /** Adds a new window to the stack */
     add(window: GShatterWindow) {
         if (!this.widgets) return;
 
-        const entity = window.entity;
-        const active = Ecs.entity_eq(entity, this.active);
+        const window_id = window.id;
+        const active = window_id === this.active;
 
         const button = new TabButton(window, this.ext.settings);
         button.natural_height = this.tab_height - this.tab_separation;
         button.set_active(active ? TabActive.active : TabActive.inactive);
         const id = this.buttons.insert(button);
 
-        const tab: Tab = { active, entity, signals: [], button: id, button_signal: null };
+        const tab: Tab = { id: window_id, signals: [], button: id, button_signal: null };
         this.bind_hint_events(tab);
         this.tabs.push(tab);
         this.update_focus();
@@ -251,54 +256,31 @@ export class Stack {
         }
     }
 
-    /** Activates a tab based on the previously active entry */
-    auto_activate(): Entity | null {
-        if (this.tabs.length === 0) return null;
-
-        if (this.tabs.length <= this.active_id) {
-            this.active_id = this.tabs.length - 1;
-        }
-
-        const c = this.tabs[this.active_id];
-        if (!c) return null;
-
-        this.activate(c.entity);
-        return c.entity;
-    }
-
     activate_prev() {
-        if (this.prev_active) {
-            this.activate(this.prev_active);
-        }
+        if (this.prev_active !== null) this.activate(this.prev_active);
     }
 
-    /** Activates the tab of this entity, and hides other windows. */
-    activate(entity: Entity) {
+    activate(window_id: WindowID) {
+        this.node.activate(window_id);
+    }
+
+    private show_active() {
         const permitted = this.permitted_to_show();
         if (this.widgets) this.widgets.tabs.visible = permitted;
 
-        const win = this.ext.windows.get(entity);
+        const win = this.ext.windows.get(this.active);
         if (!win) return;
 
-        if (!Ecs.entity_eq(entity, this.active)) {
-            this.prev_active = this.active;
-            this.prev_active_id = this.active_id;
-        }
+        this.active_connect(win.meta);
 
-        this.active_connect(win.meta, entity);
-
-        let id = 0;
-        for (const [_idx, tab] of this.tabs.entries()) {
+        for (const tab of this.tabs) {
             let tab_active: TabActive;
 
-            this.window_exec(tab, tab.entity, window => {
-                if (Ecs.entity_eq(entity, tab.entity)) {
-                    this.active_id = id;
-                    tab.active = true;
+            this.window_exec(tab, tab.id, window => {
+                if (this.active === tab.id) {
                     tab_active = TabActive.active;
                     window.visibility.fade_in();
                 } else {
-                    tab.active = false;
                     tab_active = TabActive.inactive;
                     window.visibility.fade_out();
                 }
@@ -308,20 +290,15 @@ export class Stack {
                     button.set_active(tab_active);
                 }
             });
-
-            id += 1;
         }
 
         this.reset_visibility(permitted);
     }
 
     /** Connects `on_window_changed` callbacks to the newly-active window */
-    private active_connect(window: Meta.Window, active: Entity) {
+    private active_connect(window: Meta.Window) {
         // Disconnect before attaching new window as active window
         this.active_disconnect();
-
-        // Memorize them for future calls
-        this.active = active;
 
         this.active_reconnect(window);
     }
@@ -340,6 +317,7 @@ export class Stack {
             });
 
         this.active_signals = [
+            window,
             window.connect('size-changed', on_window_changed),
             window.connect('position-changed', on_window_changed),
         ];
@@ -347,10 +325,9 @@ export class Stack {
 
     /** Disconnects signals from the active window in the stack */
     private active_disconnect() {
-        const active_meta = this.active_meta();
-
-        if (this.active_signals && active_meta) {
-            for (const s of this.active_signals) active_meta.disconnect(s);
+        if (this.active_signals) {
+            const [meta, ...signals] = this.active_signals;
+            for (const s of signals) meta.disconnect(s);
         }
 
         this.active_signals = null;
@@ -366,7 +343,7 @@ export class Stack {
         if (button) {
             const change_id = settings.ext.connect('changed', (_, key) => {
                 if (key === 'hint-color-rgba') {
-                    const active = Ecs.entity_eq(tab.entity, this.active);
+                    const active = tab.id === this.active;
                     button.set_active(active ? TabActive.active : TabActive.inactive);
                 }
                 return false;
@@ -374,7 +351,7 @@ export class Stack {
             button.connect('destroy', () => {
                 settings.ext.disconnect(change_id);
             });
-            const active = Ecs.entity_eq(tab.entity, this.active);
+            const active = tab.id === this.active;
             button.set_active(active ? TabActive.active : TabActive.inactive);
         }
     }
@@ -389,10 +366,10 @@ export class Stack {
 
     /** Disconnects a tab from the stack */
     tab_disconnect(c: Tab) {
-        const window = this.ext.windows.get(c.entity);
+        const window = this.ext.windows.get(c.id);
         if (window) {
             for (const s of c.signals) window.meta.disconnect(s);
-            if (this.workspace === this.ext.active_workspace()) window.visibility.fade_in();
+            if (this.on_active_workspace()) window.visibility.fade_in();
         }
 
         c.signals = [];
@@ -406,18 +383,6 @@ export class Stack {
         }
     }
 
-    /** Deactivate the signals belonging to an entity */
-    deactivate(w: GShatterWindow) {
-        for (const c of this.tabs)
-            if (Ecs.entity_eq(c.entity, w.entity)) {
-                this.tab_disconnect(c);
-            }
-
-        if (this.active_signals && Ecs.entity_eq(this.active, w.entity)) {
-            this.active_disconnect();
-        }
-    }
-
     /** Disconnects this stack's signal, and destroys its widgets */
     destroy() {
         global.display.disconnect(this.restacker);
@@ -427,7 +392,7 @@ export class Stack {
         // Disconnect stack signals from each window, and unhide them.
         for (const c of this.tabs) {
             this.tab_disconnect(c);
-            if (this.workspace === this.ext.active_workspace()) this.ext.windows.get(c.entity)?.visibility.fade_in();
+            if (this.on_active_workspace()) this.ext.windows.get(c.id)?.visibility.fade_in();
         }
 
         for (const b of this.buttons.values()) {
@@ -475,7 +440,7 @@ export class Stack {
 
             for (const c of this.tabs.splice(0)) {
                 this.tab_disconnect(c);
-                const window = this.ext.windows.get(c.entity);
+                const window = this.ext.windows.get(c.id);
                 if (window) this.add(window);
             }
 
@@ -486,86 +451,6 @@ export class Stack {
             if (!window) return;
 
             this.active_reconnect(window.meta);
-        }
-    }
-
-    remove_by_pos(idx: number) {
-        const c = this.tabs[idx];
-        if (c) this.remove_tab_component(c, idx);
-    }
-
-    remove_tab_component(c: Tab, idx: number) {
-        if (!this.widgets) return;
-
-        this.tab_disconnect(c);
-
-        const b = this.buttons.get(c.button);
-        if (b) {
-            this.widgets.tabs.remove_child(b);
-            b.destroy();
-            this.buttons.remove(c.button);
-        }
-
-        this.tabs.splice(idx, 1);
-        this.update_focus();
-    }
-
-    /** Removes the tab associated with the entity */
-    remove_tab(entity: Entity): number | null {
-        if (!this.widgets) return null;
-
-        if (this.prev_active && Ecs.entity_eq(entity, this.prev_active)) {
-            this.prev_active = null;
-            this.prev_active_id = 0;
-        }
-        const was_active = Ecs.entity_eq(entity, this.active);
-
-        let idx = 0;
-        for (const c of this.tabs) {
-            if (Ecs.entity_eq(c.entity, entity)) {
-                this.remove_tab_component(c, idx);
-
-                // Adjust further indices
-                if (this.active_id > idx) this.active_id -= 1;
-                if (this.prev_active_id > idx) this.prev_active_id -= 1;
-                if (this.tabs.length) {
-                    if (this.active_id >= this.tabs.length) this.active_id = this.tabs.length - 1;
-                    if (this.prev_active_id >= this.tabs.length) this.prev_active_id = this.tabs.length - 1;
-                }
-
-                if (was_active && this.prev_active && this.tabs.length) {
-                    // Go to prev_active tab if current tab closed
-                    this.activate(this.prev_active);
-                    // Don't hold a reference to this removed tab
-                    this.prev_active = null;
-                    this.prev_active_id = 0;
-                }
-
-                return idx;
-            }
-            idx += 1;
-        }
-
-        return null;
-    }
-
-    replace(window: GShatterWindow) {
-        if (!this.widgets) return;
-        const tab = this.tabs[this.active_id];
-        const actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
-        if (tab && actor) {
-            this.tab_disconnect(tab);
-
-            if (Ecs.entity_eq(window.entity, this.active)) {
-                this.active_connect(window.meta, window.entity);
-                window.visibility.fade_in();
-            } else {
-                window.visibility.fade_out();
-            }
-
-            this.watch_signals(tab, window);
-            this.buttons.get(tab.button)?.set_title(window.title());
-            this.activate(window.entity);
         }
     }
 
@@ -605,17 +490,22 @@ export class Stack {
         }
     }
 
+    private on_active_workspace(): boolean {
+        return this.active_meta()?.get_workspace() === global.workspace_manager.get_active_workspace();
+    }
+
     /** Whether the stack is permitted to show on the active workspace. */
     permitted_to_show(): boolean {
-        const active_workspace = global.workspace_manager.get_active_workspace_index();
-        return this.workspace == active_workspace || this.ext.should_ignore_workspace(this.monitor);
+        const active = global.workspace_manager.get_active_workspace();
+        const window = this.active_meta();
+        return window?.located_on_workspace(active) ?? false;
     }
 
     reset_visibility(permitted: boolean) {
         let idx = 0;
 
         for (const c of this.tabs) {
-            this.window_exec(c, c.entity, window => {
+            this.window_exec(c, c.id, window => {
                 if (this.active_id === idx) {
                     if (permitted) {
                         window.visibility.fade_in();
@@ -649,7 +539,7 @@ export class Stack {
     /** Draws the tabs at half opacity unless the stack has the focused window, as libadwaita does with unfocused header bars. */
     private update_focus() {
         const focus_window = global.display.focus_window;
-        const focused = this.tabs.some(tab => this.ext.windows.get(tab.entity)?.meta === focus_window);
+        const focused = this.tabs.some(tab => this.ext.windows.get(tab.id)?.meta === focus_window);
 
         for (const tab of this.tabs) {
             const button = this.buttons.get(tab.button);
@@ -693,7 +583,7 @@ export class Stack {
     }
 
     private watch_signals(tab: Tab, window: GShatterWindow) {
-        const entity = window.entity;
+        const window_id = window.id;
         const widget = this.buttons.get(tab.button);
         if (!widget) return;
 
@@ -702,19 +592,10 @@ export class Stack {
 
         // Connect tab-clicked signal
         tab.button_signal = widget.connect('clicked', () => {
-            this.activate(entity);
-            this.window_exec(tab, entity, window => {
-                if (!window.actor_exists()) return;
-
-                window.visibility.fade_in();
+            this.activate(window_id);
+            this.window_exec(tab, window_id, window => {
                 this.ext.register_fn(() => window.request_activate(false));
-
                 this.reposition();
-
-                for (const comp of this.tabs) {
-                    this.buttons.get(comp.button)?.set_active(TabActive.inactive);
-                }
-                widget.set_active(TabActive.active);
             });
         });
 
@@ -724,13 +605,13 @@ export class Stack {
         // Attach new signals
         tab.signals = [
             window.meta.connect('notify::title', () => {
-                this.window_exec(tab, entity, window => {
+                this.window_exec(tab, window_id, window => {
                     this.buttons.get(tab.button)?.set_title(window.title());
                 });
             }),
 
             window.meta.connect('notify::urgent', () => {
-                this.window_exec(tab, entity, window => {
+                this.window_exec(tab, window_id, window => {
                     if (!window.meta.has_focus()) {
                         this.buttons.get(tab.button)?.set_active(TabActive.urgent);
                     }
@@ -743,8 +624,8 @@ export class Stack {
         this.ext.show_border_on_focused();
     }
 
-    private window_exec(tab: Tab, entity: Entity, func: (window: GShatterWindow) => void) {
-        const window = this.ext.windows.get(entity);
+    private window_exec(tab: Tab, window_id: WindowID, func: (window: GShatterWindow) => void) {
+        const window = this.ext.windows.get(window_id);
         if (window && window.actor_exists()) {
             func(window);
         } else {

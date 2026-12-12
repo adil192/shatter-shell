@@ -51,6 +51,9 @@ Tasks for a tester to verify when approving a patch. Use complex window layouts 
 - [ ] Windows can be moved into a stack.
 - [ ] Windows can be moved out of a stack.
 - [ ] Windows inside and outside of a stack can be swapped multiple times and in both directions.
+- [ ] Closing the active tab returns to the tab that was active before it.
+- [ ] Swapping the active tab with a window outside the stack makes that window the active tab.
+- [ ] Moving a tab left or right with the keyboard keeps it active, and moving it past either end takes it out of the stack.
 - [ ] Moving the last window out of a stack works as expected.
 - [ ] A stack dissolves into a plain window when closing, moving or dragging away its second-last window, and focus stays on the remaining window after a close.
 - [ ] With "Auto-dissolve stacks with a single window" disabled, a stack keeps its tab bar when only one window is left in it, and closing a window in it focuses the remaining one.
@@ -60,6 +63,7 @@ Tasks for a tester to verify when approving a patch. Use complex window layouts 
 - [ ] Using the move-to-workspace shortcut on a tab on the first workspace moves only that tab to the new workspace.
 - [ ] Quickly switching tabs and then closing or moving one never leaves a window that only appears in the overview and workspace animations.
 - [ ] Moving the last window off a workspace never leaves another workspace's window drawn on the current one, where it can be seen but not used. Check by entering an empty workspace afterwards.
+- [ ] After removing or inserting a workspace before a stack, switching to the stack's workspace shows only its active tab, and the tab bar only shows there.
 - [ ] Stacks can be resized with the keyboard.
 - [ ] Stacks can be resized with the mouse.
 - [ ] Only the tab bar of the stack with the focused window looks focused.
@@ -68,6 +72,7 @@ Tasks for a tester to verify when approving a patch. Use complex window layouts 
 
 ### Workspaces
 
+- [ ] Removing a workspace in the middle, and reordering workspaces by dragging them in the overview, keeps the windows of every other workspace tiled together, and new windows on any of them tile with that workspace's windows. Check with static workspaces too.
 - [ ] Windows can be moved to another workspace with the keyboard
 - [ ] Windows can be moved to another workspace with the mouse
 - [ ] Windows can be moved to workspaces between existing workspaces
@@ -80,6 +85,8 @@ Tasks for a tester to verify when approving a patch. Use complex window layouts 
 
 - [ ] Windows move across displays in adjustment mode with direction keys
 - [ ] Windows move across displays with the mouse
+- [ ] A tiled window that is maximized and then moved to another display leaves its tiling there, and a floating window dropped on another display stays floating.
+- [ ] Dragging a window onto another tiled window, after removing or reordering workspaces, still tiles it with the window under the pointer.
 - [ ] Changing the primary display moves the top bar. Window heights adjust on all monitors for the new position.
 - [ ] Unplug a display - windows from the display retile on a new workspace on the remaining display
 - [ ] Plug an additional display into a laptop - windows and workspaces don't changes
