@@ -198,7 +198,7 @@ export class Forest extends Ecs.World {
                 if (!window.actor_exists()) return;
             };
 
-            if (ext.gnome_tiling_mode.window) {
+            if (ext.gnome_tiling_mode.window !== null) {
                 if (Ecs.entity_eq(ext.gnome_tiling_mode.window, entity)) {
                     on_complete = () => {
                         ext.set_overlay(window.frame());

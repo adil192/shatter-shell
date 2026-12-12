@@ -197,7 +197,7 @@ export class GnomeTilingMode {
         direction: Direction,
         focus: () => window.GShatterWindow | MonitorID | null,
     ) {
-        if (!window) return;
+        if (window === null) return;
         const win = this.ext.windows.get(window);
         if (!win) return;
 
@@ -407,7 +407,7 @@ export class GnomeTilingMode {
         mov2: Mtk.Rectangle,
         callback: (m: Mtk.Rectangle, a: Mtk.Rectangle, mov: Mtk.Rectangle) => boolean,
     ) {
-        if (this.ext.gnome_forest && this.window) {
+        if (this.ext.gnome_forest && this.window !== null) {
             const window = this.ext.windows.get(this.window);
             const fork = window?.leaf?.parent ?? null;
             if (window && fork) {
@@ -460,7 +460,7 @@ export class GnomeTilingMode {
     }
 
     rect_by_active_area(callback: (monitor: Mtk.Rectangle, area: Mtk.Rectangle) => void) {
-        if (this.window) {
+        if (this.window !== null) {
             const window = this.ext.windows.get(this.window);
             if (window) {
                 const monitor = this.ext.monitor_work_area(this.ext.placement(window)[0]);
@@ -647,7 +647,7 @@ export class GnomeTilingMode {
     }
 
     resize(direction: Direction) {
-        if (!this.window) return;
+        if (this.window === null) return;
         this.resizing_window = true;
 
         if (this.ext.gnome_forest && !this.ext.windows.get(this.window)?.floating) {
@@ -688,7 +688,7 @@ export class GnomeTilingMode {
     }
 
     swap_left() {
-        if (this.swap_window) {
+        if (this.swap_window !== null) {
             this.ext.windows.with(this.swap_window, window => {
                 this.swap(this.ext.focus_selector.left(this.ext, window));
             });
@@ -698,7 +698,7 @@ export class GnomeTilingMode {
     }
 
     swap_down() {
-        if (this.swap_window) {
+        if (this.swap_window !== null) {
             this.ext.windows.with(this.swap_window, window => {
                 this.swap(this.ext.focus_selector.down(this.ext, window));
             });
@@ -708,7 +708,7 @@ export class GnomeTilingMode {
     }
 
     swap_up() {
-        if (this.swap_window) {
+        if (this.swap_window !== null) {
             this.ext.windows.with(this.swap_window, window => {
                 this.swap(this.ext.focus_selector.up(this.ext, window));
             });
@@ -718,7 +718,7 @@ export class GnomeTilingMode {
     }
 
     swap_right() {
-        if (this.swap_window) {
+        if (this.swap_window !== null) {
             this.ext.windows.with(this.swap_window, window => {
                 this.swap(this.ext.focus_selector.right(this.ext, window));
             });
@@ -728,7 +728,7 @@ export class GnomeTilingMode {
     }
 
     enter() {
-        if (!this.window) {
+        if (this.window === null) {
             const win = this.ext.get_focused_window();
             if (!win) return;
 
@@ -754,12 +754,12 @@ export class GnomeTilingMode {
     }
 
     accept() {
-        if (this.window) {
+        if (this.window !== null) {
             const meta = this.ext.windows.get(this.window);
             if (meta) {
                 let tree_swapped = false;
 
-                if (this.swap_window) {
+                if (this.swap_window !== null) {
                     const meta_swap = this.ext.windows.get(this.swap_window);
                     if (meta_swap) {
                         if (this.ext.gnome_forest) {
@@ -801,7 +801,7 @@ export class GnomeTilingMode {
     exit() {
         this.queue.clear();
 
-        if (this.window) {
+        if (this.window !== null) {
             this.window = null;
 
             // Disable overlay

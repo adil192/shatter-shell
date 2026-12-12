@@ -544,7 +544,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                 const id = stack_con.active_id;
                 if (id !== -1) {
                     const next = select(id, stack_con);
-                    if (next) {
+                    if (next !== null && next !== undefined) {
                         stack_con.activate(next);
                         const window = this.windows.get(next);
                         if (window) {
@@ -576,7 +576,7 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Fetches the window component from the entity associated with the metacity window metadata. */
     get_window(meta: Meta.Window): Window.GShatterWindow | null {
         const entity = this.window_entity(meta);
-        return entity ? this.windows.get(entity) : null;
+        return entity === null ? null : this.windows.get(entity);
     }
 
     injections_add() {
@@ -634,7 +634,7 @@ export class Ext extends Ecs.System<ExtEvent> {
             // Activate the last-active window on workspace.
             const workspace_id = this.active_workspace();
             const active = this.focus_history.last_on(workspace_id);
-            if (active) {
+            if (active !== null) {
                 const window = this.windows.get(active);
                 if (window && window.workspace_id() == workspace_id && !window.meta.minimized) {
                     activate_window(window);
@@ -683,7 +683,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         if (this.gnome_forest && stack !== null) {
             const stack_object = this.gnome_forest.forest.stacks.get(stack);
             const prev = this.focus_history.current;
-            if (stack_object && prev) {
+            if (stack_object && prev !== null) {
                 const prev_window = this.windows.get(prev);
                 if (prev_window) {
                     if (prev_window.stack !== stack) {
@@ -693,7 +693,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                 }
             } else if (
                 !stack_object
-                && prev
+                && prev !== null
                 && this.windows.contains(prev)
                 && stack_node?.kind === node.NodeKind.LEAF
             ) {
