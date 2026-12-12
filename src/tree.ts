@@ -1,12 +1,11 @@
 import type Meta from 'gi://Meta';
 
-import type { Entity } from './ecs.js';
-import type { Fork } from './fork.js';
+import type { Fork, ForkJson } from './fork.js';
 
 import { workspaceID } from './core/ids.js';
 
 export type TreeJson = {
-    root: Entity;
+    root: ForkJson;
     monitor: MonitorID;
     workspace: WorkspaceID | null;
 };
@@ -36,7 +35,7 @@ export class Tree {
     }
 
     toJson(): TreeJson {
-        return { root: this.root.entity, monitor: this.monitor, workspace: this.workspace_id() };
+        return { root: this.root.toJson(), monitor: this.monitor, workspace: this.workspace_id() };
     }
 
     move_to(workspace: Meta.Workspace) {

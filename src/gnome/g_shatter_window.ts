@@ -5,7 +5,6 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
 import type { Fork } from '../fork.js';
 import type { Leaf } from '../leaf.js';
@@ -47,7 +46,7 @@ export type GShatterWindowJson = {
     grab: boolean;
     activate_after_move: boolean;
     ignore_detach: boolean;
-    was_attached_to: number | [fork_id: Entity, is_left: boolean] | undefined;
+    was_attached_to: number | [fork_id: number, is_left: boolean] | undefined;
     smart_gapped: boolean;
     floating: boolean;
     force_tile: boolean;
@@ -145,7 +144,7 @@ export class GShatterWindow implements ShatterWindow {
     private saved_place(): GShatterWindowJson['was_attached_to'] {
         const place = this.was_attached_to;
         if (!place) return undefined;
-        if (Array.isArray(place)) return [place[0].entity, place[1]];
+        if (Array.isArray(place)) return [place[0].id, place[1]];
         return place.tabbed ? (place.tab_bar_idx ?? undefined) : undefined;
     }
 

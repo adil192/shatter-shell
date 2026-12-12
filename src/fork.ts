@@ -1,7 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Mtk from 'gi://Mtk';
 
-import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { Forest } from './forest.js';
 import type { Leaf } from './leaf.js';
@@ -20,7 +19,7 @@ const WIDTH = 'width' as const;
 const HEIGHT = 'height' as const;
 
 export type ForkJson = {
-    entity: Entity;
+    id: number;
     left: node.NodeJson;
     right?: node.NodeJson;
     area: MtkRectangleJson;
@@ -34,6 +33,8 @@ export type ForkJson = {
     n_toggled: number;
 };
 
+let next_fork_id = 1;
+
 /**
  * A tiling fork in a binary tree.
  *
@@ -43,13 +44,15 @@ export type ForkJson = {
  * Child nodes may either be windows or sub-forks.
  */
 export class Fork {
-    entity: Entity;
     private _left: Node;
     private _right: Node | null;
 
     parent: Fork | null = null;
 
     area: Mtk.Rectangle;
+
+    readonly id: number = next_fork_id++;
+
     private _detached = false;
     readonly tree: Tree;
     length_left: number;
@@ -66,7 +69,6 @@ export class Fork {
     private n_toggled: number = 0;
 
     constructor(
-        entity: Entity,
         left: Node,
         right: Node | null,
         area: Mtk.Rectangle,
@@ -81,7 +83,6 @@ export class Fork {
         this.tree = tree;
         this.length_left = orientation === Clutter.Orientation.HORIZONTAL ? this.area.width / 2 : this.area.height / 2;
         this.prev_length_left = this.length_left;
-        this.entity = entity;
         this.orientation = orientation;
     }
 
@@ -91,7 +92,7 @@ export class Fork {
 
     toJson(): ForkJson {
         return {
-            entity: this.entity,
+            id: this.id,
             left: this.left.toJson(),
             right: this.right?.toJson(),
             area: rectToJson(this.area),
@@ -107,7 +108,7 @@ export class Fork {
     }
 
     static fromJson(json: ForkJson, left: Node, right: Node | null, tree: Tree) {
-        let fork = new Fork(json.entity, left, right, rectFromJson(json.area), tree, json.orientation);
+        let fork = new Fork(left, right, rectFromJson(json.area), tree, json.orientation);
         fork.length_left = json.length_left;
         fork.prev_length_left = json.prev_length_left;
         fork.prev_ratio = json.prev_ratio;
