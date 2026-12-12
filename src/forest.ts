@@ -46,7 +46,7 @@ interface Request {
 
 export type ForestJson = {
     trees: TreeJson[];
-    requested: [Entity, { parent: Entity; rect: MtkRectangleJson }][];
+    requested: [WindowID, { parent: Entity; rect: MtkRectangleJson }][];
     forks: Ecs.StorageStore<Fork.ForkJson>;
     entities: Entity[];
     free_slots: number[];
@@ -67,7 +67,7 @@ export class Forest extends Ecs.World {
     private readonly _trees = new Set<Tree>();
 
     /** Stores window positions that have been requested. */
-    requested: Map<Entity, Request> = new Map();
+    requested: Map<WindowID, Request> = new Map();
 
     /** Stores stacks which must have their containers redrawn */
     stack_updates: Array<[Leaf, Entity]> = [];
@@ -102,7 +102,7 @@ export class Forest extends Ecs.World {
         forest.free_slots = json.free_slots;
 
         const saved_fork = (entity: Entity) => json.forks[entity[0]]?.[1] ?? null;
-        const window_of = (entity: Entity) => ext.windows.get(entity) ?? null;
+        const window_of = (id: WindowID) => ext.windows.get(id) ?? null;
         const stacks = new Map<number, Leaf>();
 
         // Windows closed while the extension was off are left out, and a fork that
@@ -240,7 +240,7 @@ export class Forest extends Ecs.World {
         ext: Ext,
         stack: Leaf,
         fork: Fork.Fork,
-        new_entity: Entity,
+        new_entity: WindowID,
         stack_from_left: boolean,
     ): [Entity, Fork.Fork] | null {
         if (stack.tab_bar) {
@@ -600,12 +600,12 @@ export class Forest extends Ecs.World {
     }
 
     /** Higher order function which forwards record events to our record method. */
-    on_record(): (entity: Entity, parent: Entity, rect: Mtk.Rectangle) => void {
+    on_record(): (entity: WindowID, parent: Entity, rect: Mtk.Rectangle) => void {
         return (e, p, a) => this.record(e, p, a);
     }
 
     /** Records window movements which have been queued. */
-    private record(entity: Entity, parent: Entity, rect: Mtk.Rectangle) {
+    private record(entity: WindowID, parent: Entity, rect: Mtk.Rectangle) {
         this.requested.set(entity, {
             parent: parent,
             rect: rect,

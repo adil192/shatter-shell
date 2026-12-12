@@ -13,4 +13,5 @@ function _castNumber<Output>() {
     return <Input>(value: Input) => value as _CastNumber<Input, Output>;
 }
 export const workspaceID = _castNumber<WorkspaceID>();
+export const windowID = _castNumber<WindowID>();
 export const monitorID = _castNumber<MonitorID>();

@@ -42,7 +42,7 @@ enum RESTACK_SPEED {
 }
 
 export type GShatterWindowJson = {
-    entity: Entity;
+    entity: WindowID;
     grab: boolean;
     activate_after_move: boolean;
     ignore_detach: boolean;
@@ -52,11 +52,6 @@ export type GShatterWindowJson = {
     force_tile: boolean;
     blocked: boolean;
     prev_rect?: utils.MtkRectangleJson;
-
-    /** This is not serialized, but is provided from Ext.fromJson when deserializing. */
-    meta?: Meta.Window;
-    /** This is serialized in place of the real Meta.Window object. */
-    meta_id: number;
 };
 
 /**
@@ -64,7 +59,7 @@ export type GShatterWindowJson = {
  * This is a wrapper around {@link Meta.Window}.
  */
 export class GShatterWindow implements ShatterWindow {
-    entity: Entity;
+    entity: WindowID;
     meta: Meta.Window;
     ext: Ext;
     window_signals: Array<SignalID> = [];
@@ -98,7 +93,7 @@ export class GShatterWindow implements ShatterWindow {
         return this.leaf?.kind === NodeKind.LEAF ? this.leaf.tab_bar_idx : null;
     }
 
-    constructor(entity: Entity, window: Meta.Window, window_app: Shell.App, ext: Ext) {
+    constructor(entity: WindowID, window: Meta.Window, window_app: Shell.App, ext: Ext) {
         this.entity = entity;
         this.meta = window;
         this.window_app = window_app;
@@ -143,13 +138,15 @@ export class GShatterWindow implements ShatterWindow {
             force_tile: this.force_tile,
             blocked: this.blocked,
             prev_rect: this.prev_rect ? utils.rectToJson(this.prev_rect) : undefined,
-            meta_id: this.meta.get_id(),
         };
     }
 
-    static fromJson(ext: Ext, json: GShatterWindowJson): GShatterWindow {
-        const meta = json.meta!;
-        const win = new GShatterWindow(json.entity, meta, Shell.WindowTracker.get_default().get_window_app(meta), ext);
+    /** null if the window has no app, as such windows aren't managed */
+    static fromJson(ext: Ext, json: GShatterWindowJson, meta: Meta.Window): GShatterWindow | null {
+        const window_app = window_tracker.get_window_app(meta) as Shell.App | null;
+        if (!window_app) return null;
+
+        const win = new GShatterWindow(json.entity, meta, window_app, ext);
         win.grab = json.grab;
         win.activate_after_move = json.activate_after_move;
         win.ignore_detach = json.ignore_detach;

@@ -295,7 +295,7 @@ export class Fork {
         tiler: Forest,
         ext: Ext,
         area: Mtk.Rectangle,
-        record: (win: Entity, parent: Entity, area: Mtk.Rectangle) => void,
+        record: (win: WindowID, parent: Entity, area: Mtk.Rectangle) => void,
     ) {
         let ratio = null;
 
