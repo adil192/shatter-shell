@@ -205,7 +205,10 @@ export class Ext extends Ecs.System<ExtEvent> {
             }
             ext.snapped = new Set(json.snapped.filter(id => ext.windows.has(id)));
 
-            if (json.gnome_forest) ext.gnome_forest = GnomeForest.fromJson(ext, json.gnome_forest);
+            const forks = new Map<number, Fork>();
+            if (json.gnome_forest) {
+                ext.gnome_forest = GnomeForest.fromJson(ext, json.gnome_forest, forks);
+            }
 
             // A minimized window goes back to its fork or stack if that was revived
             for (const { entity, was_attached_to: place } of json.windows) {
@@ -216,7 +219,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                     win.was_attached_to = ext.gnome_forest?.forest.stacks.get(place)?.node;
                 } else {
                     const [fork_id, is_left] = place;
-                    const fork = ext.gnome_forest?.forest.forks.get(fork_id);
+                    const fork = forks.get(fork_id);
                     if (fork) win.was_attached_to = [fork, is_left];
                 }
             }
@@ -749,7 +752,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                 + `  stack: ${win.stack},\n`;
 
             if (this.gnome_forest) {
-                msg += `  fork: (${win.leaf?.parent?.entity}),\n`;
+                msg += `  fork: (${win.leaf?.parent?.id ?? null}),\n`;
             }
 
             Log.debug(msg + '}');
