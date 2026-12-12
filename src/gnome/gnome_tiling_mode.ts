@@ -179,12 +179,12 @@ export class GnomeTilingMode {
         const new_fork = forest.create_fork(left, right, fork.area, fork.tree);
 
         if (is_left) {
-            fork.left = Node.Node.fork(new_fork[1]);
+            fork.left = Node.Node.fork(new_fork);
         } else {
-            fork.right = Node.Node.fork(new_fork[1]);
+            fork.right = Node.Node.fork(new_fork);
         }
 
-        return new_fork[1];
+        return new_fork;
     }
 
     move(
