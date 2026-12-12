@@ -73,7 +73,7 @@ export class Forest extends Ecs.World {
     requested: Map<Entity, Request> = new Map();
 
     /** Stores stacks which must have their containers redrawn */
-    stack_updates: Array<[Node.NodeStack, Entity]> = [];
+    stack_updates: Array<[Node.NodeLeaf, Entity]> = [];
 
     /** The storage for holding all fork associations. */
     forks: Ecs.Storage<Fork.Fork> = this.register_storage();
@@ -109,13 +109,13 @@ export class Forest extends Ecs.World {
         );
         forest.unregister_storage(forest.string_reps);
         forest.string_reps = forest.register_storage(Ecs.Storage.fromJson<string>(json.string_reps));
-        forest.stacks = Arena.fromJson(json.stacks, obj => Stack.fromJson(ext, obj));
         forest.entities_ = json.entities;
         forest.tags_ = json.tags.map(tags => new Set(tags));
         forest.free_slots = json.free_slots;
 
         const saved_fork = (entity: Entity) => json.forks[entity[0]]?.[1] ?? null;
         const window_of = (entity: Entity) => ext.windows.get(entity) ?? null;
+        const stacks = new Map<number, Node.NodeLeaf>();
 
         // Windows closed while the extension was off are left out, and a fork that
         // loses a branch to them gives way to its other branch
@@ -125,7 +125,7 @@ export class Forest extends Ecs.World {
                 return saved ? revive_fork(saved, false) : null;
             }
             const leaf = Node.Node.fromJson(json, window_of);
-            if (!leaf && json.kind === Node.NodeKind.STACK) forest.stacks.remove(json.idx)?.destroy();
+            if (leaf && leaf.inner.idx !== null) stacks.set(leaf.inner.idx, leaf.inner);
             return leaf;
         };
 
@@ -166,7 +166,18 @@ export class Forest extends Ecs.World {
             forest.string_reps.with(fork.entity, sid => fork.set_toplevel(forest, fork.entity, sid, id));
         }
 
+        // Each stack keeps its slot, which minimized windows remember it by
+        const slots = json.stacks.map((saved, idx) => {
+            const node = stacks.get(idx);
+            return saved && node ? { saved, node } : null;
+        });
+        forest.stacks = Arena.fromJson(slots, ({ saved, node }) => Stack.fromJson(ext, saved, node));
+
         return forest;
+    }
+
+    view_of(leaf: Node.NodeLeaf): Stack | null {
+        return leaf.idx === null ? null : this.stacks.get(leaf.idx);
     }
 
     measure(ext: Ext, fork: Fork.Fork, area: Mtk.Rectangle) {
@@ -205,7 +216,7 @@ export class Forest extends Ecs.World {
         this.requested.clear();
 
         for (const [stack] of this.stack_updates.splice(0)) {
-            ext.gnome_forest?.update_stack(stack);
+            stack.bar?.update();
         }
     }
 
@@ -245,21 +256,18 @@ export class Forest extends Ecs.World {
 
     attach_stack(
         ext: Ext,
-        stack: Node.NodeStack,
+        stack: Node.NodeLeaf,
         fork: Fork.Fork,
         new_entity: Entity,
         stack_from_left: boolean,
     ): [Entity, Fork.Fork] | null {
-        const container = this.stacks.get(stack.idx);
-        if (container) {
+        if (stack.bar) {
             const window = ext.windows.get(new_entity);
             if (window) {
-                Node.stack_add(stack, window, !stack_from_left);
-
-                ext.gnome_forest?.update_stack(stack);
+                stack.insert(window, stack_from_left);
 
                 if (window.meta.has_focus()) {
-                    container.activate(new_entity);
+                    stack.activate(new_entity);
                 }
 
                 return [fork.entity, fork];
@@ -456,7 +464,7 @@ export class Forest extends Ecs.World {
     }
 
     /** Detaches an entity from the a fork, re-arranging the fork's tree as necessary */
-    detach(ext: Ext, fork_entity: Entity, window: Entity): [Entity, Fork.Fork] | null {
+    detach(fork_entity: Entity, window: Entity): [Entity, Fork.Fork] | null {
         const fork = this.forks.get(fork_entity);
         if (!fork) return null;
 
@@ -466,71 +474,51 @@ export class Forest extends Ecs.World {
             stack_detach = false;
 
         const parent = fork.parent?.entity ?? null;
-        if (fork.left.is_window(window)) {
-            if (parent && fork.right) {
-                const pfork = this.reassign_child_to_parent(fork_entity, parent, fork.right);
-                if (!pfork) return null;
-                reflow_fork = [parent, pfork];
-            } else if (fork.right) {
-                reflow_fork = [fork_entity, fork];
-                switch (fork.right.inner.kind) {
-                    case Node.NodeKind.FORK:
-                        this.reassign_children_to_parent(fork_entity, fork.right.inner.fork.entity, fork);
-                        break;
-                    case Node.NodeKind.WINDOW:
-                    case Node.NodeKind.STACK:
-                        const detached = fork.right;
-                        fork.left = detached;
-                        fork.right = null;
-                }
-            } else {
-                this.delete_entity(fork_entity);
-            }
-        } else if (fork.left.is_in_stack(window)) {
+        const on_left = fork.left.has(window);
+        const branch = on_left ? fork.left : fork.right?.has(window) ? fork.right : null;
+
+        if (branch?.is_leaf() && branch.inner.windows.length > 1) {
             reflow_fork = [fork_entity, fork];
             stack_detach = true;
+            branch.inner.remove(window);
+        } else if (branch?.is_leaf()) {
+            if (branch.inner.idx !== null) this.stacks.remove(branch.inner.idx);
+            branch.inner.take_tabs();
 
-            this.remove_from_stack(ext, fork.left.inner, window, () => {
-                if (fork.right) {
-                    fork.left = fork.right;
-                    fork.right = null;
-                    if (parent) {
-                        const pfork = this.reassign_child_to_parent(fork_entity, parent, fork.left);
-                        if (!pfork) return;
-                        reflow_fork = [parent, pfork];
-                    }
-                } else {
-                    this.delete_entity(fork.entity);
-                }
-            });
-        } else if (fork.right) {
-            if (fork.right.is_window(window)) {
-                // Same as the `fork.left` branch.
-                if (parent) {
-                    const pfork = this.reassign_child_to_parent(fork_entity, parent, fork.left);
+            if (on_left) {
+                if (parent && fork.right) {
+                    const pfork = this.reassign_child_to_parent(fork_entity, parent, fork.right);
                     if (!pfork) return null;
                     reflow_fork = [parent, pfork];
-                } else {
+                } else if (fork.right) {
                     reflow_fork = [fork_entity, fork];
-
-                    switch (fork.left.inner.kind) {
+                    switch (fork.right.inner.kind) {
                         case Node.NodeKind.FORK:
-                            this.reassign_children_to_parent(fork_entity, fork.left.inner.fork.entity, fork);
+                            this.reassign_children_to_parent(fork_entity, fork.right.inner.fork.entity, fork);
                             break;
-                        case Node.NodeKind.WINDOW:
-                        case Node.NodeKind.STACK:
+                        case Node.NodeKind.LEAF:
+                            const detached = fork.right;
+                            fork.left = detached;
                             fork.right = null;
-                            break;
                     }
+                } else {
+                    this.delete_entity(fork_entity);
                 }
-            } else if (fork.right.is_in_stack(window)) {
+            } else if (parent) {
+                const pfork = this.reassign_child_to_parent(fork_entity, parent, fork.left);
+                if (!pfork) return null;
+                reflow_fork = [parent, pfork];
+            } else {
                 reflow_fork = [fork_entity, fork];
-                stack_detach = true;
 
-                this.remove_from_stack(ext, fork.right.inner, window, () => {
-                    fork.right = null;
-                    this.reassign_to_parent(fork, fork.left);
-                });
+                switch (fork.left.inner.kind) {
+                    case Node.NodeKind.FORK:
+                        this.reassign_children_to_parent(fork_entity, fork.left.inner.fork.entity, fork);
+                        break;
+                    case Node.NodeKind.LEAF:
+                        fork.right = null;
+                        break;
+                }
             }
         }
 
@@ -633,16 +621,7 @@ export class Forest extends Ecs.World {
         };
 
         for (const node of this.iter(entity)) {
-            switch (node.inner.kind) {
-                case Node.NodeKind.WINDOW:
-                    window_compare(node.inner.window);
-                    break;
-                case Node.NodeKind.STACK:
-                    window_compare(node.inner.windows[0]!);
-                    break;
-                case Node.NodeKind.FORK:
-                    break;
-            }
+            if (node.is_leaf()) window_compare(node.inner.windows[0]!);
         }
 
         return largest_window;
@@ -657,7 +636,7 @@ export class Forest extends Ecs.World {
         movement: movement.Movement,
         crect: Mtk.Rectangle,
     ) {
-        const is_left = fork_c.left.is_window(win_e) || fork_c.left.is_in_stack(win_e);
+        const is_left = fork_c.left.has(win_e);
         if ((movement & Movement.SHRINK) != 0) {
             this.shrink_sibling(ext, fork_e, fork_c, is_left, movement, crect);
         } else {
@@ -739,19 +718,6 @@ export class Forest extends Ecs.World {
      */
     private readjust_fork_ratio_by_right(ext: Ext, right_length: number, fork: Fork.Fork, fork_length: number) {
         this.readjust_fork_ratio_by_left(ext, fork_length - right_length, fork);
-    }
-
-    /** Removes window from stack, destroying the stack if it was the last window. */
-    private remove_from_stack(ext: Ext, stack: Node.NodeStack, window: Entity, on_last: () => void) {
-        if (stack.windows.length === 1) {
-            this.stacks.remove(stack.idx)?.destroy();
-            on_last();
-        } else {
-            const s = this.stacks.get(stack.idx);
-            if (s) {
-                Node.stack_remove(this, stack, window);
-            }
-        }
     }
 
     /** Resizes a fork in the direction that a movement requests */

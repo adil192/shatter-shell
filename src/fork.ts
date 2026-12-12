@@ -6,7 +6,6 @@ import type { Ext } from './extension.js';
 import type { Forest } from './forest.js';
 import type { Node, NodeLeaf } from './node.js';
 
-import * as Ecs from './ecs.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 import * as node from './node.js';
 import { TAB_HEIGHT_UNSCALED } from './stack.js';
@@ -182,11 +181,7 @@ export class Fork {
             case NodeKind.FORK:
                 inner.fork.parent = this;
                 break;
-            case NodeKind.WINDOW:
-                inner.parent = this;
-                this.hold_window(inner, inner.window);
-                break;
-            case NodeKind.STACK:
+            case NodeKind.LEAF:
                 inner.parent = this;
                 for (const window of inner.windows) this.hold_window(inner, window);
                 break;
@@ -201,8 +196,7 @@ export class Fork {
         }
         if (inner.parent !== this) return;
         inner.parent = null;
-        if (inner.kind === NodeKind.WINDOW) this.let_go_window(inner, inner.window);
-        else for (const window of inner.windows) this.let_go_window(inner, window);
+        for (const window of inner.windows) this.let_go_window(inner, window);
     }
 
     /** The calculated left area of this fork */
@@ -234,27 +228,7 @@ export class Fork {
     }
 
     find_branch(entity: Entity): Node | null {
-        const locate = (branch: Node): Node | null => {
-            switch (branch.inner.kind) {
-                case NodeKind.WINDOW:
-                    if (Ecs.entity_eq(branch.inner.window.entity, entity)) {
-                        return branch;
-                    }
-
-                    break;
-                case NodeKind.STACK:
-                    for (const e of branch.inner.windows) {
-                        if (Ecs.entity_eq(e.entity, entity)) {
-                            return branch;
-                        }
-                    }
-                    break;
-                case NodeKind.FORK:
-                    break;
-            }
-
-            return null;
-        };
+        const locate = (branch: Node): Node | null => (branch.has(entity) ? branch : null);
 
         const node = locate(this.left);
         if (node) return node;
@@ -272,61 +246,12 @@ export class Fork {
     }
 
     /** Replaces the association of a window in a fork with another */
-    replace_window(ext: Ext, a: GShatterWindow, b: GShatterWindow): (() => void) | null {
-        let closure = null;
+    replace_window(a: GShatterWindow, b: GShatterWindow): (() => void) | null {
+        const branch = this.left.has(a.entity) ? this.left : this.right?.has(a.entity) ? this.right : null;
+        if (!branch?.is_leaf()) return null;
 
-        const check_right = () => {
-            if (this.right) {
-                const inner = this.right.inner;
-                if (inner.kind === NodeKind.WINDOW) {
-                    closure = () => {
-                        node.window_set(inner, b);
-                    };
-                } else if (inner.kind === NodeKind.STACK) {
-                    const idx = node.stack_find(inner, a.entity);
-                    if (idx === null) {
-                        closure = null;
-                        return;
-                    }
-
-                    closure = () => {
-                        node.stack_replace(ext, inner, b);
-                        node.stack_set(inner, idx, b);
-                    };
-                }
-            }
-        };
-
-        switch (this.left.inner.kind) {
-            case NodeKind.FORK:
-                check_right();
-                break;
-            case NodeKind.WINDOW:
-                const inner = this.left.inner;
-                if (Ecs.entity_eq(inner.window.entity, a.entity)) {
-                    closure = () => {
-                        node.window_set(inner, b);
-                    };
-                } else {
-                    check_right();
-                }
-
-                break;
-            case NodeKind.STACK:
-                const inner_s = this.left.inner;
-                const idx = node.stack_find(inner_s, a.entity);
-                if (idx !== null) {
-                    const id = idx;
-                    closure = () => {
-                        node.stack_replace(ext, inner_s, b);
-                        node.stack_set(inner_s, id, b);
-                    };
-                } else {
-                    check_right();
-                }
-        }
-
-        return closure;
+        const leaf = branch.inner;
+        return () => leaf.replace(a.entity, b);
     }
 
     /** Sets a new area for this fork */
@@ -450,20 +375,8 @@ export class Fork {
                         cfork.monitor = monitor;
                         cfork.on_primary_display = primary;
                         break;
-                    case NodeKind.WINDOW:
-                        const window = child.inner.window;
-                        ext.size_signals_block(window);
-                        window.meta.change_workspace_by_index(workspace, true);
-                        ext.monitors.insert(window.entity, [monitor, workspace]);
-                        blocked.push(window);
-                        break;
-                    case NodeKind.STACK:
+                    case NodeKind.LEAF:
                         for (const window of child.inner.windows) {
-                            const stack = ext.gnome_forest.forest.stacks.get(child.inner.idx);
-                            if (stack) {
-                                stack.workspace = workspace;
-                            }
-
                             ext.size_signals_block(window);
                             window.meta.change_workspace_by_index(workspace, true);
                             ext.monitors.insert(window.entity, [monitor, workspace]);
@@ -532,9 +445,8 @@ export class Fork {
 
 function minimum_size(tiler: Forest, ext: Ext, branch: Node): [number, number] {
     switch (branch.inner.kind) {
-        case NodeKind.WINDOW:
-            return branch.inner.window.minimum_size();
-        case NodeKind.STACK:
+        case NodeKind.LEAF:
+            if (!branch.inner.tabbed) return branch.inner.windows[0]!.minimum_size();
             return stack_minimum_size(ext, branch.inner.windows);
         case NodeKind.FORK:
             return fork_minimum_size(ext, tiler, branch.inner.fork);
@@ -542,7 +454,7 @@ function minimum_size(tiler: Forest, ext: Ext, branch: Node): [number, number] {
 }
 
 /** Gets the stack's minimum size based on its windows and the tab bar. */
-function stack_minimum_size(ext: Ext, windows: GShatterWindow[]): [number, number] {
+function stack_minimum_size(ext: Ext, windows: ReadonlyArray<GShatterWindow>): [number, number] {
     let width = 0;
     let height = 0;
     for (const window of windows) {

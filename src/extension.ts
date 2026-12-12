@@ -577,7 +577,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     stack_select(select: (id: number, stack: stack.Stack) => Entity | null | undefined, focus_shift: () => void) {
         const switched = this.stack_switch(stack => {
-            const stack_con = this.gnome_forest?.forest.stacks.get(stack.idx);
+            const stack_con = this.gnome_forest?.forest.view_of(stack);
             if (stack_con) {
                 const id = stack_con.active_id;
                 if (id !== -1) {
@@ -601,7 +601,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
     }
 
-    stack_switch(apply: (stack: node.NodeStack) => boolean): boolean {
+    stack_switch(apply: (stack: node.NodeLeaf) => boolean): boolean {
         if (!this.gnome_forest) return false;
 
         const window = this.get_focused_window();
@@ -730,7 +730,6 @@ export class Ext extends Ecs.System<ExtEvent> {
                 const prev_window = this.windows.get(prev);
                 if (prev_window) {
                     if (prev_window.stack !== stack) {
-                        stack_object.auto_activate();
                         this.focus_history.restart_from(stack_object.active);
                         this.windows.get(stack_object.active)?.request_activate();
                     }
@@ -739,7 +738,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                 !stack_object
                 && prev
                 && this.windows.contains(prev)
-                && stack_node?.kind === node.NodeKind.STACK
+                && stack_node?.kind === node.NodeKind.LEAF
             ) {
                 // The stack dissolved, leaving just this window
                 const remaining = stack_node.windows[0];
@@ -966,11 +965,10 @@ export class Ext extends Ecs.System<ExtEvent> {
                             if (stack && active) {
                                 const stack_info = gnome_forest.find_stack(active);
                                 if (stack_info) {
-                                    const leaf: node.NodeStack = stack_info[1].inner;
+                                    const stack_node: node.NodeLeaf = stack_info[1].inner;
 
-                                    node.stack_add(leaf, win);
-                                    gnome_forest.update_stack(leaf);
                                     this.remember_place(win.entity);
+                                    stack_node.insert(win, true);
                                     stack.activate(win.entity);
                                     gnome_forest.tile(fork, fork.area);
                                     return;
@@ -1101,19 +1099,12 @@ export class Ext extends Ecs.System<ExtEvent> {
                         for (const child of this.gnome_forest.forest.iter(entity)) {
                             if (child.inner.kind === node.NodeKind.FORK) {
                                 child.inner.fork.workspace = value;
-                            } else if (child.inner.kind === node.NodeKind.WINDOW) {
-                                window_move(this, child.inner.window.entity, value);
-                            } else if (child.inner.kind === node.NodeKind.STACK) {
-                                const stack = this.gnome_forest.forest.stacks.get(child.inner.idx);
-                                if (stack) {
-                                    stack.workspace = value;
-
-                                    for (const window of child.inner.windows) {
-                                        window_move(this, window.entity, value);
-                                    }
-
-                                    stack.restack();
+                            } else if (child.is_leaf()) {
+                                for (const window of child.inner.windows) {
+                                    window_move(this, window.entity, value);
                                 }
+
+                                this.gnome_forest.forest.view_of(child.inner)?.restack();
                             }
                         }
                     }
