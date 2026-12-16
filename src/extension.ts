@@ -207,7 +207,7 @@ export class Ext {
 
             const forks = new Map<number, Fork>();
             if (json.gnome_forest) {
-                ext.gnome_forest = GnomeForest.fromJson(ext, json.gnome_forest, forks);
+                ext.gnome_forest = ext.gnome_auto_tiling.revive(json.gnome_forest, forks);
             }
 
             // A minimized window goes back to its fork or stack if that was revived

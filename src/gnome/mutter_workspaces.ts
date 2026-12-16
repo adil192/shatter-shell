@@ -17,4 +17,8 @@ export class MutterWorkspaces implements WorkspaceList {
     at(index: number): Meta.Workspace | null {
         return global.workspace_manager.get_workspace_by_index(index);
     }
+
+    active(): Meta.Workspace {
+        return global.workspace_manager.get_active_workspace();
+    }
 }

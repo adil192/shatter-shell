@@ -1,5 +1,6 @@
 import Mtk from 'gi://Mtk';
 
+import type { ShatterWindow } from './core/shatter_window.js';
 import type { WorkspaceList } from './core/workspace_list.js';
 import type { Ext } from './extension.js';
 
@@ -63,9 +64,17 @@ export class Forest {
         };
     }
 
-    static fromJson(ext: Ext, json: ForestJson, workspaces: WorkspaceList, revived: Map<number, Fork> = new Map()) {
-        let forest = new Forest(workspaces);
-        const window_of = (id: WindowID) => ext.windows.get(id) ?? null;
+    /**
+     * Revives saved trees into this new forest, with a tab bar from `make_tab_bar`
+     * for each stack. Fills `revived` with each revived fork by the id it was saved with.
+     */
+    revive(
+        json: ForestJson,
+        make_tab_bar: (leaf: Leaf) => StackTabBar,
+        window_of: (id: WindowID) => ShatterWindow | null,
+        on_primary: (monitor: MonitorID) => boolean,
+        revived: Map<number, Fork>,
+    ) {
         const stacks = new Map<number, Leaf>();
 
         // Windows closed while the extension was off are left out, and a fork that
@@ -111,26 +120,22 @@ export class Forest {
         };
 
         for (const { root: saved, monitor, workspace } of json.trees) {
-            const manager = global.workspace_manager;
-            const place = manager.get_workspace_by_index(workspace) ?? manager.get_active_workspace();
-            const on_primary = global.display.get_primary_monitor() === monitor;
-            const tree = new Tree(monitor, place, on_primary, workspaces);
+            const place = this.workspaces.at(workspace) ?? this.workspaces.active();
+            const tree = new Tree(monitor, place, on_primary(monitor), this.workspaces);
             const root = revive_fork(saved, tree, true);
             if (root?.inner.kind !== Node.NodeKind.FORK) continue;
 
             tree.root = root.inner.fork;
-            forest._trees.add(tree);
+            this._trees.add(tree);
         }
 
         // Each stack keeps its slot, which minimized windows remember it by
         const slots: Array<StackTabBar | null> = [];
-        for (const [idx, node] of stacks) {
-            node.create_tab_bar(stack => (slots[idx] = new StackTabBar(ext, stack)));
-            node.tab_bar?.redraw();
+        for (const [idx, leaf] of stacks) {
+            leaf.create_tab_bar(leaf => (slots[idx] = make_tab_bar(leaf)));
+            leaf.tab_bar?.redraw();
         }
-        forest.stacks = Arena.fromJson(slots);
-
-        return forest;
+        this.stacks = Arena.fromJson(slots);
     }
 
     tab_bar_of(leaf: Leaf): StackTabBar | null {
