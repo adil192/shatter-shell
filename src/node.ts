@@ -85,7 +85,7 @@ export class Leaf {
             this._active = window;
         }
 
-        this._tab_bar?.update();
+        this._tab_bar?.redraw();
     }
 
     insert(window: GShatterWindow, at_end: boolean) {
@@ -96,7 +96,7 @@ export class Leaf {
         }
         this.parent?.hold_window(this, window);
 
-        this._tab_bar?.update();
+        this._tab_bar?.redraw();
     }
 
     remove(entity: Entity): number | null {
@@ -115,7 +115,7 @@ export class Leaf {
             this._prev_active = null;
         }
 
-        this._tab_bar?.update();
+        this._tab_bar?.redraw();
         return idx;
     }
 
@@ -131,7 +131,7 @@ export class Leaf {
         if (this._active === previous) this._active = window;
         if (this._prev_active === previous) this._prev_active = window;
 
-        this._tab_bar?.update();
+        this._tab_bar?.redraw();
     }
 
     /** Moves a window left in the stack, or out of it at the left end */
@@ -169,7 +169,7 @@ export class Leaf {
 
         this._windows[from] = b;
         this._windows[to] = a;
-        this._tab_bar?.update();
+        this._tab_bar?.redraw();
     }
 }
 

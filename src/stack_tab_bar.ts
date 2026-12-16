@@ -190,7 +190,7 @@ export class StackTabBar implements TabBar {
         return this.tabs.findIndex(tab => Ecs.entity_eq(tab.entity, this.active));
     }
 
-    update() {
+    redraw() {
         if (!this.widgets) return;
 
         const windows = this.node.windows;
