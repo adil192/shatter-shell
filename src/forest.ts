@@ -168,7 +168,7 @@ export class Forest extends Ecs.World {
         const slots: Array<StackTabBar | null> = [];
         for (const [idx, node] of stacks) {
             node.create_tab_bar(stack => (slots[idx] = new StackTabBar(ext, stack)));
-            node.tab_bar?.update();
+            node.tab_bar?.redraw();
         }
         forest.stacks = Arena.fromJson(slots);
 
@@ -215,7 +215,7 @@ export class Forest extends Ecs.World {
         this.requested.clear();
 
         for (const [stack] of this.stack_updates.splice(0)) {
-            stack.tab_bar?.update();
+            stack.tab_bar?.redraw();
         }
     }
 
