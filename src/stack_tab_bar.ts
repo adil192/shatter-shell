@@ -4,7 +4,7 @@ import type { TabBar } from './core/tab_bar.js';
 import type { Ext } from './extension.js';
 import type * as Settings from './settings.js';
 
-import * as a from './arena.js';
+import * as a from './core/arena.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 
 const Arena = a.Arena;
