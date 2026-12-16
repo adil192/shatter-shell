@@ -1,6 +1,7 @@
 import Mtk from 'gi://Mtk';
 
 import type { Leaf } from './core/leaf.js';
+import type { ShatterWindow } from './core/shatter_window.js';
 import type { WorkspaceList } from './core/workspace_list.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
@@ -63,10 +64,17 @@ export class Forest {
         };
     }
 
-    /** Fills `revived` with each revived fork by the id it was saved with */
-    static fromJson(ext: Ext, json: ForestJson, workspaces: WorkspaceList, revived: Map<number, Fork> = new Map()) {
-        let forest = new Forest(workspaces);
-        const window_of = (id: WindowID) => ext.windows.get(id) ?? null;
+    /**
+     * Revives saved trees into this new forest, with a tab bar from `make_tab_bar`
+     * for each stack. Fills `revived` with each revived fork by the id it was saved with.
+     */
+    revive(
+        json: ForestJson,
+        make_tab_bar: (leaf: Leaf) => StackTabBar,
+        window_of: (id: WindowID) => ShatterWindow | null,
+        on_primary: (monitor: MonitorID) => boolean,
+        revived: Map<number, Fork>,
+    ) {
         const stacks = new Map<number, Leaf>();
 
         // Windows closed while the extension was off are left out, and a fork that
@@ -110,27 +118,23 @@ export class Forest {
 
         for (const [saved, [monitor, workspace]] of json.trees) {
             if (!open({ kind: Node.NodeKind.FORK, fork: saved })) continue;
-            const manager = global.workspace_manager;
-            const place = manager.get_workspace_by_index(workspace) ?? manager.get_active_workspace();
-            const on_primary = global.display.get_primary_monitor() === monitor;
-            const tree = new Tree(monitor, place, on_primary, workspaces, tree => {
+            const place = this.workspaces.at(workspace) ?? this.workspaces.active();
+            const tree = new Tree(monitor, place, on_primary(monitor), this.workspaces, tree => {
                 const root = revive_fork(saved, tree, true);
                 if (root?.inner.kind !== Node.NodeKind.FORK)
                     throw new Error('a saved tree with open windows lost its root');
                 return root.inner.fork;
             });
-            forest._trees.add(tree);
+            this._trees.add(tree);
         }
 
         // Each stack keeps its slot, which minimized windows remember it by
         const slots: Array<StackTabBar | null> = [];
-        for (const [idx, node] of stacks) {
-            node.create_tab_bar(stack => (slots[idx] = new StackTabBar(ext, stack)));
-            node.tab_bar?.redraw();
+        for (const [idx, leaf] of stacks) {
+            leaf.create_tab_bar(leaf => (slots[idx] = make_tab_bar(leaf)));
+            leaf.tab_bar?.redraw();
         }
-        forest.stacks = Arena.fromJson(slots);
-
-        return forest;
+        this.stacks = Arena.fromJson(slots);
     }
 
     view_of(leaf: Leaf): StackTabBar | null {

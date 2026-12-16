@@ -3,17 +3,16 @@ import Mtk from 'gi://Mtk';
 import type { Fork } from '../core/fork.js';
 import type { Leaf } from '../core/leaf.js';
 import type { Ext } from '../extension.js';
+import type { Forest, ForestJson, MoveBy, MoveByCursor } from '../forest.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
 import * as geom from '../core/geom.js';
 import * as node from '../core/node.js';
 import { Orientation } from '../core/orientation.js';
-import { Forest, type ForestJson, type MoveBy, type MoveByCursor } from '../forest.js';
 import * as lib from '../lib.js';
 import { Result, Ok, Err } from '../result.js';
 import { StackTabBar } from '../stack_tab_bar.js';
 import * as tiling from './gnome_tiling_mode.js';
-import { MutterWorkspaces } from './mutter_workspaces.js';
 
 const { NodeKind } = node;
 import { Log } from '../log.js';
@@ -39,9 +38,16 @@ export class GnomeForest {
         };
     }
 
-    /** Fills `revived` with each revived fork by the id it was saved with */
-    static fromJson(ext: Ext, json: GnomeForestJson, revived: Map<number, Fork>): GnomeForest {
-        return new GnomeForest(ext, Forest.fromJson(ext, json.forest, new MutterWorkspaces(), revived));
+    /** Puts back saved trees; fills `revived` with each revived fork by the id it was saved with */
+    revive(json: GnomeForestJson, revived: Map<number, Fork>) {
+        const { ext } = this;
+        this.forest.revive(
+            json.forest,
+            leaf => new StackTabBar(ext, leaf),
+            id => ext.windows.get(id) ?? null,
+            monitor => global.display.get_primary_monitor() === monitor,
+            revived,
+        );
     }
 
     /** Swap window associations in the auto-tiler
