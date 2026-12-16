@@ -2,6 +2,7 @@ import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensi
 
 import type { Entity } from './ecs.js';
 import type { ExtEvent } from './events.js';
+import type { Leaf } from './leaf.js';
 import type { StackTabBar } from './stack_tab_bar.js';
 
 import * as Config from './config.js';
@@ -577,13 +578,13 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     stack_select(select: (id: number, stack: StackTabBar) => Entity | null | undefined, focus_shift: () => void) {
         const switched = this.stack_switch(stack => {
-            const stack_con = this.gnome_forest?.forest.view_of(stack);
-            if (stack_con) {
-                const id = stack_con.active_id;
+            const tab_bar = this.gnome_forest?.forest.tab_bar_of(stack);
+            if (tab_bar) {
+                const id = tab_bar.active_id;
                 if (id !== -1) {
-                    const next = select(id, stack_con);
+                    const next = select(id, tab_bar);
                     if (next) {
-                        stack_con.activate(next);
+                        tab_bar.activate(next);
                         const window = this.windows.get(next);
                         if (window) {
                             window.request_activate();
@@ -601,7 +602,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
     }
 
-    stack_switch(apply: (stack: node.Leaf) => boolean): boolean {
+    stack_switch(apply: (stack: Leaf) => boolean): boolean {
         if (!this.gnome_forest) return false;
 
         const window = this.get_focused_window();
@@ -965,7 +966,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                             if (stack && active) {
                                 const stack_info = gnome_forest.find_stack(active);
                                 if (stack_info) {
-                                    const stack_node: node.Leaf = stack_info[1].inner;
+                                    const stack_node: Leaf = stack_info[1].inner;
 
                                     this.remember_place(win.entity);
                                     stack_node.insert(win, true);
@@ -1104,7 +1105,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                                     window_move(this, window.entity, value);
                                 }
 
-                                this.gnome_forest.forest.view_of(child.inner)?.restack();
+                                this.gnome_forest.forest.tab_bar_of(child.inner)?.restack();
                             }
                         }
                     }
