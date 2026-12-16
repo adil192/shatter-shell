@@ -4,7 +4,8 @@ import Mtk from 'gi://Mtk';
 import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { Forest } from './forest.js';
-import type { Node, Leaf } from './node.js';
+import type { Leaf } from './leaf.js';
+import type { Node } from './node.js';
 
 import { GShatterWindow } from './gnome/g_shatter_window.js';
 import * as node from './node.js';

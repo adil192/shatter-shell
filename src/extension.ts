@@ -2,6 +2,7 @@ import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensi
 
 import type { Entity } from './ecs.js';
 import type { ExtEvent } from './events.js';
+import type { Leaf } from './leaf.js';
 import type { StackTabBar } from './stack_tab_bar.js';
 
 import * as Config from './config.js';
@@ -601,7 +602,7 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
     }
 
-    stack_switch(apply: (stack: node.Leaf) => boolean): boolean {
+    stack_switch(apply: (stack: Leaf) => boolean): boolean {
         if (!this.gnome_forest) return false;
 
         const window = this.get_focused_window();
@@ -965,7 +966,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                             if (stack && active) {
                                 const stack_info = gnome_forest.find_stack(active);
                                 if (stack_info) {
-                                    const stack_node: node.Leaf = stack_info[1].inner;
+                                    const stack_node: Leaf = stack_info[1].inner;
 
                                     this.remember_place(win.entity);
                                     stack_node.insert(win, true);

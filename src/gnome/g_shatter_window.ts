@@ -8,7 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
-import type { Leaf } from '../node.js';
+import type { Leaf } from '../leaf.js';
 
 import { FocusPosition } from '../core/focus_position.js';
 import { monitorID, workspaceID } from '../core/ids.js';

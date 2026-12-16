@@ -3,6 +3,7 @@ import Mtk from 'gi://Mtk';
 
 import type { Ext } from '../extension.js';
 import type { Fork } from '../fork.js';
+import type { Leaf } from '../leaf.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
 import * as geom from '../core/geom.js';
@@ -247,7 +248,7 @@ export class GnomeForest {
     }
 
     /** Turns a stack back into a plain window once only one window is left in it. */
-    dissolve_single_stack(stack: node.Leaf) {
+    dissolve_single_stack(stack: Leaf) {
         if (!this.ext.settings.get_dissolve_single_window_stacks()) return;
         if (stack.windows.length !== 1) return;
 
@@ -280,7 +281,7 @@ export class GnomeForest {
         return false;
     }
 
-    find_stack(win: GShatterWindow): [Fork, node.Node<node.Leaf>, boolean] | null {
+    find_stack(win: GShatterWindow): [Fork, node.Node<Leaf>, boolean] | null {
         const leaf = win.leaf;
         const fork = leaf?.tabbed ? leaf.parent : null;
         if (fork) {
@@ -517,7 +518,7 @@ export class GnomeForest {
         this.tile(fork, fork.area);
     }
 
-    private add_tabs(leaf: node.Leaf) {
+    private add_tabs(leaf: Leaf) {
         leaf.create_tab_bar(stack => {
             const bar = new StackTabBar(this.ext, stack);
             stack.idx = this.forest.stacks.insert(bar);
@@ -525,7 +526,7 @@ export class GnomeForest {
         });
     }
 
-    private remove_tabs(leaf: node.Leaf) {
+    private remove_tabs(leaf: Leaf) {
         if (leaf.idx !== null) this.forest.stacks.remove(leaf.idx);
         leaf.destroy_tab_bar();
         leaf.idx = null;
