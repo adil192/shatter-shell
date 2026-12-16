@@ -1,20 +1,20 @@
 import Mtk from 'gi://Mtk';
 
-import type { Layout } from './core/layout.js';
-import type { LayoutSizes } from './core/layout_sizes.js';
-import type { Leaf } from './core/leaf.js';
-import type { Logger } from './core/logger.js';
-import type { ShatterWindow } from './core/shatter_window.js';
-import type { WorkspaceList } from './core/workspace_list.js';
+import type { Layout } from './layout.js';
+import type { LayoutSizes } from './layout_sizes.js';
+import type { Leaf } from './leaf.js';
+import type { Logger } from './logger.js';
+import type { ShatterWindow } from './shatter_window.js';
+import type { TabBar } from './tab_bar.js';
+import type { WorkspaceList } from './workspace_list.js';
 
 import * as arena from './arena.js';
-import { Fork, type ForkJson } from './core/fork.js';
-import * as geom from './core/geom.js';
-import * as movement from './core/movement.js';
-import * as Node from './core/node.js';
-import { Orientation } from './core/orientation.js';
-import { Tree } from './core/tree.js';
-import { StackTabBar } from './stack_tab_bar.js';
+import { Fork, type ForkJson } from './fork.js';
+import * as geom from './geom.js';
+import * as movement from './movement.js';
+import * as Node from './node.js';
+import { Orientation } from './orientation.js';
+import { Tree } from './tree.js';
 
 const { Arena } = arena;
 const { Movement } = movement;
@@ -51,7 +51,7 @@ export type ForestJson = {
  * forks will be dynamically removed and created to accomodate the new
  * arrangement.
  */
-export class Forest {
+export class Forest<B extends TabBar = TabBar> {
     constructor(
         private readonly workspaces: WorkspaceList,
         private readonly sizes: LayoutSizes,
@@ -60,7 +60,7 @@ export class Forest {
 
     private readonly _trees = new Set<Tree>();
 
-    stacks: arena.Arena<StackTabBar> = new Arena();
+    stacks: arena.Arena<B> = new Arena();
 
     toJson(): ForestJson {
         return {
@@ -74,7 +74,7 @@ export class Forest {
      */
     revive(
         json: ForestJson,
-        make_tab_bar: (leaf: Leaf) => StackTabBar,
+        make_tab_bar: (leaf: Leaf) => B,
         window_of: (id: WindowID) => ShatterWindow | null,
         on_primary: (monitor: MonitorID) => boolean,
         revived: Map<number, Fork>,
@@ -133,7 +133,7 @@ export class Forest {
         }
 
         // Each stack keeps its slot, which minimized windows remember it by
-        const slots: Array<StackTabBar | null> = [];
+        const slots: Array<B | null> = [];
         for (const [idx, leaf] of stacks) {
             leaf.create_tab_bar(leaf => (slots[idx] = make_tab_bar(leaf)));
             leaf.tab_bar?.redraw();
@@ -141,7 +141,7 @@ export class Forest {
         this.stacks = Arena.fromJson(slots);
     }
 
-    view_of(leaf: Leaf): StackTabBar | null {
+    view_of(leaf: Leaf): B | null {
         return leaf.idx === null ? null : this.stacks.get(leaf.idx);
     }
 
