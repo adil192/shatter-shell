@@ -8,7 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
-import type { Leaf } from '../node.js';
+import type { Leaf } from '../leaf.js';
 
 import { FocusPosition } from '../core/focus_position.js';
 import { monitorID, workspaceID } from '../core/ids.js';
@@ -88,7 +88,7 @@ export class GShatterWindow implements ShatterWindow {
     private border_size = 0;
 
     get stack(): number | null {
-        return this.leaf?.kind === NodeKind.LEAF ? this.leaf.idx : null;
+        return this.leaf?.kind === NodeKind.LEAF ? this.leaf.tab_bar_idx : null;
     }
 
     constructor(entity: Entity, window: Meta.Window, window_app: Shell.App, ext: Ext) {

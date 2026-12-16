@@ -12,6 +12,7 @@ import * as movement from './core/movement.js';
 import * as Ecs from './ecs.js';
 import * as Fork from './fork.js';
 import { GShatterWindow } from './gnome/g_shatter_window.js';
+import { Leaf } from './leaf.js';
 import { Log } from './log.js';
 import * as Node from './node.js';
 import { StackTabBar } from './stack_tab_bar.js';
@@ -72,7 +73,7 @@ export class Forest extends Ecs.World {
     requested: Map<Entity, Request> = new Map();
 
     /** Stores stacks which must have their containers redrawn */
-    stack_updates: Array<[Node.Leaf, Entity]> = [];
+    stack_updates: Array<[Leaf, Entity]> = [];
 
     /** The storage for holding all fork associations. */
     forks: Ecs.Storage<Fork.Fork> = this.register_storage();
@@ -113,7 +114,7 @@ export class Forest extends Ecs.World {
 
         const saved_fork = (entity: Entity) => json.forks[entity[0]]?.[1] ?? null;
         const window_of = (entity: Entity) => ext.windows.get(entity) ?? null;
-        const stacks = new Map<number, Node.Leaf>();
+        const stacks = new Map<number, Leaf>();
 
         // Windows closed while the extension was off are left out, and a fork that
         // loses a branch to them gives way to its other branch
@@ -122,9 +123,10 @@ export class Forest extends Ecs.World {
                 const saved = saved_fork(json.entity);
                 return saved ? revive_fork(saved, false) : null;
             }
-            const leaf = Node.Node.fromJson(json, window_of);
-            if (leaf && leaf.inner.idx !== null) stacks.set(leaf.inner.idx, leaf.inner);
-            return leaf;
+            const leaf = Leaf.fromJson(json, window_of);
+            if (!leaf) return null;
+            if (leaf.tab_bar_idx !== null) stacks.set(leaf.tab_bar_idx, leaf);
+            return new Node.Node(leaf);
         };
 
         const revive_fork = (json: Fork.ForkJson, root: boolean): Node.Node | null => {
@@ -175,8 +177,8 @@ export class Forest extends Ecs.World {
         return forest;
     }
 
-    view_of(leaf: Node.Leaf): StackTabBar | null {
-        return leaf.idx === null ? null : this.stacks.get(leaf.idx);
+    tab_bar_of(leaf: Leaf): StackTabBar | null {
+        return leaf.tab_bar_idx === null ? null : this.stacks.get(leaf.tab_bar_idx);
     }
 
     measure(ext: Ext, fork: Fork.Fork, area: Mtk.Rectangle) {
@@ -255,7 +257,7 @@ export class Forest extends Ecs.World {
 
     attach_stack(
         ext: Ext,
-        stack: Node.Leaf,
+        stack: Leaf,
         fork: Fork.Fork,
         new_entity: Entity,
         stack_from_left: boolean,
@@ -475,7 +477,7 @@ export class Forest extends Ecs.World {
             stack_detach = true;
             branch.inner.remove(window);
         } else if (branch?.is_leaf()) {
-            if (branch.inner.idx !== null) this.stacks.remove(branch.inner.idx);
+            if (branch.inner.tab_bar_idx !== null) this.stacks.remove(branch.inner.tab_bar_idx);
             branch.inner.destroy_tab_bar();
 
             if (on_left) {
