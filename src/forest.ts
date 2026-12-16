@@ -288,7 +288,6 @@ export class Forest extends Ecs.World {
         place_by: MoveBy,
         stack_from_left: boolean,
     ): [Entity, Fork.Fork] | null {
-        const onto_entity = onto.entity;
         const new_entity = new_window.entity;
 
         /** Place a window in a fork based on where the window was originally located */
@@ -363,11 +362,14 @@ export class Forest extends Ecs.World {
 
         const right_node = Node.Node.window(new_window);
 
-        const fork = onto.leaf?.parent;
-        if (!fork) return null;
+        const leaf = onto.leaf;
+        const fork = leaf?.parent;
+        if (!leaf || !fork) return null;
         const entity = fork.entity;
 
-        if (fork.left.is_window(onto_entity)) {
+        if (leaf.tabbed) {
+            return this.attach_stack(ext, leaf, fork, new_entity, stack_from_left);
+        } else if (fork.left.inner === leaf) {
             if (fork.right) {
                 return fork_and_place_on_left(entity, fork);
             } else {
@@ -381,16 +383,8 @@ export class Forest extends Ecs.World {
 
                 return [entity, fork];
             }
-        } else if (fork.left.is_in_stack(onto_entity)) {
-            const stack = fork.left.inner;
-            return this.attach_stack(ext, stack, fork, new_entity, stack_from_left);
         } else if (fork.right) {
-            if (fork.right.is_window(onto_entity)) {
-                return fork_and_place_on_right(entity, fork, fork.right);
-            } else if (fork.right.is_in_stack(onto_entity)) {
-                const stack = fork.right.inner;
-                return this.attach_stack(ext, stack, fork, new_entity, stack_from_left);
-            }
+            return fork_and_place_on_right(entity, fork, fork.right);
         }
 
         return null;
