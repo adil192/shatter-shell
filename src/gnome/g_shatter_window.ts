@@ -101,6 +101,12 @@ export class GShatterWindow implements ShatterWindow {
         return this.leaf?.kind === NodeKind.LEAF ? this.leaf.idx : null;
     }
 
+    /** Throws unless `window` is a GShatterWindow */
+    static of(window: ShatterWindow): GShatterWindow {
+        if (window instanceof GShatterWindow) return window;
+        throw new Error(`window ${window.id} is not a GShatterWindow`);
+    }
+
     constructor(window_id: WindowID, window: Meta.Window, window_app: Shell.App, ext: Ext) {
         this.id = window_id;
         this.meta = window;
