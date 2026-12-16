@@ -940,7 +940,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                 if (win.stack !== null) {
                     attachment = win.stack;
                 } else {
-                    attachment = fork.left.is_window(win.entity);
+                    attachment = fork.left.inner === win.leaf;
                 }
 
                 win.was_attached_to = [fork.entity, attachment];

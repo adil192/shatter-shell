@@ -240,17 +240,9 @@ export class Node<T extends NodeADT = NodeADT> {
         return this.is_leaf() && this.inner.windows.some(other => Ecs.entity_eq(entity, other.entity));
     }
 
-    is_in_stack(entity: Entity): this is Node<Leaf> {
-        return this.has(entity) && this.inner.tabbed;
-    }
-
     /** Asks if this fork is the fork we are looking for */
     is_fork(entity: Entity): boolean {
         return this.inner.kind === NodeKind.FORK && Ecs.entity_eq(this.inner.fork.entity, entity);
-    }
-
-    is_window(entity: Entity): this is Node<Leaf> {
-        return this.has(entity) && !this.inner.tabbed;
     }
 
     /** Calculates the future arrangement of windows in this node */
