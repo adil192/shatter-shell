@@ -6,7 +6,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
-import type { NodeStack } from '../node.js';
+import type { Leaf } from '../leaf.js';
 
 import * as geom from '../core/geom.js';
 import { monitorID } from '../core/ids.js';
@@ -168,7 +168,7 @@ export class GnomeTilingMode {
     }
 
     unstack_from_fork(
-        stack: NodeStack,
+        stack: Leaf,
         focused: window.GShatterWindow,
         fork: Fork,
         left: Node.Node,
@@ -178,7 +178,7 @@ export class GnomeTilingMode {
         if (!this.ext.gnome_forest) return null;
 
         const forest = this.ext.gnome_forest.forest;
-        const new_fork = forest.create_fork(left, right, fork.area, fork.workspace, fork.monitor);
+        const new_fork = forest.create_fork(left, right, fork.area, fork.tree);
 
         if (is_left) {
             fork.left = Node.Node.fork(new_fork[1]);
@@ -240,13 +240,13 @@ export class GnomeTilingMode {
     }
 
     move_alongside_stack(
-        [fork, branch, is_left]: [Fork, Node.Node<NodeStack>, boolean],
+        [fork, branch, is_left]: [Fork, Node.Node<Leaf>, boolean],
         focused: window.GShatterWindow,
         direction: Direction,
     ) {
         let new_fork: Fork | null = null;
 
-        if (fork.is_toplevel && fork.smart_gapped) {
+        if (fork.is_root && fork.smart_gapped) {
             fork.smart_gapped = false;
             const rect = this.ext.monitor_work_area(fork.monitor);
 
@@ -312,7 +312,7 @@ export class GnomeTilingMode {
     }
 
     move_from_stack(
-        [fork, branch, is_left]: [Fork, Node.Node<NodeStack>, boolean],
+        [fork, branch, is_left]: [Fork, Node.Node<Leaf>, boolean],
         focused: window.GShatterWindow,
         direction: Direction,
         force_detach: boolean = false,
@@ -329,7 +329,7 @@ export class GnomeTilingMode {
 
         let new_fork: Fork | null = null;
 
-        if (fork.is_toplevel && fork.smart_gapped) {
+        if (fork.is_root && fork.smart_gapped) {
             fork.smart_gapped = false;
             const rect = this.ext.monitor_work_area(fork.monitor);
 
@@ -414,15 +414,11 @@ export class GnomeTilingMode {
             if (window && fork) {
                 const workspace_id = this.ext.workspace_id(window);
 
-                const toplevel = this.ext.gnome_forest.forest.find_toplevel(workspace_id);
+                const tree = this.ext.gnome_forest.forest.find_tree(workspace_id);
 
-                if (!toplevel) return;
+                if (!tree) return;
 
-                const topfork = this.ext.gnome_forest.forest.forks.get(toplevel);
-
-                if (!topfork) return;
-
-                const toparea = topfork.area;
+                const toparea = tree.root.area;
 
                 const before = window.frame();
 
@@ -466,9 +462,9 @@ export class GnomeTilingMode {
 
     rect_by_active_area(callback: (monitor: Mtk.Rectangle, area: Mtk.Rectangle) => void) {
         if (this.window) {
-            const monitor_id = this.ext.monitors.get(this.window);
-            if (monitor_id) {
-                const monitor = this.ext.monitor_work_area(monitor_id[0]);
+            const window = this.ext.windows.get(this.window);
+            if (window) {
+                const monitor = this.ext.monitor_work_area(this.ext.placement(window)[0]);
                 const rect = this.rect(monitor);
 
                 if (rect) {
@@ -550,7 +546,7 @@ export class GnomeTilingMode {
                             return;
                         }
 
-                        if (fork.left.inner.kind === Node.NodeKind.STACK) {
+                        if (fork.left.is_leaf() && fork.left.inner.tabbed) {
                             fork.left.inner.remove(focused.entity);
                         } else {
                             const temp = fork.right;

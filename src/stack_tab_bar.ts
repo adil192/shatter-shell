@@ -2,7 +2,7 @@ import type { TabBar } from './core/tab_bar.js';
 import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
-import type { NodeStack } from './node.js';
+import type { Leaf } from './leaf.js';
 import type * as Settings from './settings.js';
 
 import * as a from './arena.js';
@@ -142,7 +142,7 @@ export class StackTabBar implements TabBar {
 
     widgets: StackWidgets | null = null;
 
-    readonly node: NodeStack;
+    readonly node: Leaf;
 
     tabs: Array<Tab> = [];
 
@@ -163,7 +163,7 @@ export class StackTabBar implements TabBar {
 
     private tabs_destroy: SignalID;
 
-    constructor(ext: Ext, node: NodeStack) {
+    constructor(ext: Ext, node: Leaf) {
         this.ext = ext;
         this.node = node;
         this.tab_height = TAB_HEIGHT_UNSCALED * this.ext.sizes.scale;
@@ -190,7 +190,7 @@ export class StackTabBar implements TabBar {
         return this.tabs.findIndex(tab => Ecs.entity_eq(tab.entity, this.active));
     }
 
-    update() {
+    redraw() {
         if (!this.widgets) return;
 
         const windows = this.node.windows;
