@@ -1,5 +1,3 @@
-import type Mtk from 'gi://Mtk';
-
 import type { MoveBy } from '../core/forest.js';
 import type { Direction } from '../core/placement.js';
 import type { ShatterWindow } from '../core/shatter_window.js';
@@ -17,13 +15,21 @@ export class GnomeDrop implements DropPort {
         private readonly gnome_forest: GnomeForest,
     ) {}
 
-    onto(win: GShatterWindow, target: GShatterWindow, cursor: Mtk.Rectangle) {
+    land(win: GShatterWindow, on_different_monitor: boolean) {
         const { ext } = this;
-        this.drop.onto(
+        const [cursor, monitor] = ext.cursor_status();
+        const pointer_place: MonitorWorkspaceID = [monitor, ext.active_workspace()];
+
+        this.drop.land(
             ext.gnome_layout.layout(),
             win,
-            target,
-            [cursor.x, cursor.y],
+            {
+                pointer: [cursor.x, cursor.y],
+                pointer_place,
+                under_pointer: ext.windows_at_pointer(cursor, ...pointer_place),
+                has_tree: this.gnome_forest.forest.find_tree(pointer_place) !== null,
+                on_different_monitor,
+            },
             ext.settings.get_stacking_with_mouse(),
         );
     }
@@ -47,5 +53,16 @@ export class GnomeDrop implements DropPort {
     beside_stack(window: ShatterWindow, target: ShatterWindow, direction: Direction) {
         const stack = this.gnome_forest.find_stack(GShatterWindow.of(target));
         if (stack) this.ext.gnome_tiling_mode.move_alongside_stack(stack, GShatterWindow.of(window), direction);
+    }
+
+    into_tree(window: ShatterWindow, place: MonitorWorkspaceID) {
+        const win = GShatterWindow.of(window);
+        this.gnome_forest.detach_window(win);
+        const largest = this.gnome_forest.largest_on_workspace(...place);
+        if (largest) {
+            this.gnome_forest.attach_to_window(largest, win, { auto: 0 });
+        } else {
+            this.gnome_forest.attach_to_monitor(win, place, this.ext.settings.get_smart_gaps());
+        }
     }
 }

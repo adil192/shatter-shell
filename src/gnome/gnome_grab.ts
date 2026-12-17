@@ -18,6 +18,7 @@ import { Movement, movement_is_valid } from '../core/movement.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
 import { TAB_HEIGHT_UNSCALED } from '../stack_tab_bar.js';
+import { GnomeDrop } from './gnome_drop.js';
 
 const { overview } = Main;
 
@@ -150,18 +151,18 @@ export class GnomeGrab {
         if (rect.contains_rect(lib.cursor_rect())) {
             at.reflow(win);
         } else {
-            at.on_drop(win, true);
+            new GnomeDrop(this.ext, at).land(win, true);
         }
     }
 
     private move(win: GShatterWindow, at: GnomeForest) {
         const { ext } = this;
 
-        const mon_drop = ext.placement(win)[0] !== win.monitor_id();
+        const on_different_monitor = ext.placement(win)[0] !== win.monitor_id();
 
         const cursor = lib.cursor_rect();
         if (this.grab.lands_in_place(win, [cursor.x, cursor.y], win.leaf !== null)) {
-            at.on_drop(win, mon_drop);
+            new GnomeDrop(this.ext, at).land(win, on_different_monitor);
         }
     }
 

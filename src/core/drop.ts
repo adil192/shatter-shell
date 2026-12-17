@@ -10,10 +10,51 @@ export interface DropPort {
     create_stack(target: ShatterWindow): void;
     leave_stack(window: ShatterWindow, direction: Direction): void;
     beside_stack(window: ShatterWindow, target: ShatterWindow, direction: Direction): void;
+    into_tree(window: ShatterWindow, place: MonitorWorkspaceID): void;
+}
+
+export interface Landing {
+    pointer: [x: number, y: number];
+    pointer_place: MonitorWorkspaceID;
+    /** Topmost first */
+    under_pointer: Iterable<ShatterWindow>;
+    has_tree: boolean;
+    on_different_monitor: boolean;
 }
 
 export class Drop {
     constructor(private readonly port: DropPort) {}
+
+    land(layout: Layout, window: ShatterWindow, landing: Landing, stacking_with_mouse: boolean) {
+        const { pointer, pointer_place } = landing;
+
+        const over_itself = window.frame().contains_point(...pointer);
+        if (landing.on_different_monitor && !over_itself) {
+            this.port.into_tree(window, pointer_place);
+            return;
+        }
+
+        const fork = window.leaf?.parent;
+        if (!fork) return;
+
+        let target: ShatterWindow | null = null;
+        for (const found of landing.under_pointer) {
+            if (found !== window && found.leaf !== null) {
+                target = found;
+                break;
+            }
+        }
+        target ??= fork.sibling_of(window);
+
+        if (!landing.has_tree) {
+            this.port.into_tree(window, pointer_place);
+        } else if (target) {
+            this.onto(layout, window, target, pointer, stacking_with_mouse);
+        } else {
+            fork.lay_out(layout, fork.area);
+            this.port.into_tree(window, pointer_place);
+        }
+    }
 
     onto(
         layout: Layout,
