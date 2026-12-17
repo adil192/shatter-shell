@@ -19,6 +19,7 @@ import { Orientation } from '../src/core/orientation.js';
 import { Direction, direction_of, orientation_of, should_swap } from '../src/core/placement.js';
 
 const AUTO = { auto: 0 } as const;
+const PLACE: MonitorWorkspaceID = [monitorID(0), workspaceID(0)];
 const LEFT = { side: Side.LEFT };
 const RIGHT = { side: Side.RIGHT };
 
@@ -68,7 +69,8 @@ type Call =
     | ['move', number, number, MoveBy]
     | ['create_stack', number]
     | ['leave_stack', number, Direction]
-    | ['beside_stack', number, number, Direction];
+    | ['beside_stack', number, number, Direction]
+    | ['into_tree', number, MonitorWorkspaceID];
 
 const layout: Layout = { gap_inner: 0, gap_inner_half: 0, tab_height: () => 0, manually_moved: () => false };
 
@@ -85,6 +87,9 @@ class RecordingPort implements DropPort {
     }
     beside_stack(window: ShatterWindow, target: ShatterWindow, direction: Direction) {
         this.calls.push(['beside_stack', window.id, target.id, direction]);
+    }
+    into_tree(window: ShatterWindow, place: MonitorWorkspaceID) {
+        this.calls.push(['into_tree', window.id, place]);
     }
 }
 
@@ -141,7 +146,24 @@ function dropping() {
         return port.calls;
     };
 
-    return { forest, root, win, stack, onto, port };
+    const land = (
+        window: number,
+        pointer: [number, number],
+        under: Array<number>,
+        { has_tree = true, on_different_monitor = false } = {},
+    ) => {
+        const landing = {
+            pointer,
+            pointer_place: PLACE,
+            under_pointer: under.map(win),
+            has_tree,
+            on_different_monitor,
+        };
+        drop.land(layout, win(window), landing, true);
+        return port.calls;
+    };
+
+    return { forest, root, win, stack, onto, land, port };
 }
 
 const unstacked_id = (fork: Fork, side: 'left' | 'right') => {
@@ -242,5 +264,64 @@ describe('Drop', () => {
         stacked.forest.attach_window(stacked.win(1), stacked.win(2), AUTO, true);
         stacked.forest.attach_fork(stacked.root, stacked.win(3), false);
         assert.deepEqual(stacked.onto(1, 3, 'left'), [['move', 1, 3, LEFT]]);
+    });
+});
+
+describe('Drop.land', () => {
+    test('let go on a different monitor, it goes into the tree there', () => {
+        const made = dropping();
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, false);
+        assert.deepEqual(made.land(2, [50, 50], [1], { on_different_monitor: true }), [['into_tree', 2, PLACE]]);
+    });
+
+    test('on a different monitor but let go over itself, it is dropped as if it were not', () => {
+        const away = dropping();
+        away.forest.attach_window(away.win(1), away.win(2), AUTO, false);
+        const stayed = dropping();
+        stayed.forest.attach_window(stayed.win(1), stayed.win(2), AUTO, false);
+        assert.deepEqual(away.land(2, [450, 50], [2], { on_different_monitor: true }), stayed.land(2, [450, 50], [2]));
+        assert.deepEqual(away.port.calls, [
+            ['moved', 2],
+            ['moved', 1],
+        ]);
+    });
+
+    test('a window outside the trees is left alone', () => {
+        assert.deepEqual(dropping().land(5, [250, 50], [1]), []);
+    });
+
+    test('with no tree there, it goes into a tree made there', () => {
+        const made = dropping();
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, false);
+        assert.deepEqual(made.land(2, [250, 50], [1], { has_tree: false }), [['into_tree', 2, PLACE]]);
+    });
+
+    test('over other windows, it is dropped onto the topmost tiled one', () => {
+        const made = dropping();
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, false);
+        made.forest.attach_window(made.win(2), made.win(3), AUTO, false);
+        assert.deepEqual(made.land(1, [601, 50], [1, 5, 3, 2]), [['move', 1, 3, LEFT]]);
+    });
+
+    test('over no other window, it is dropped onto its sibling', () => {
+        const made = dropping();
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, false);
+        assert.deepEqual(made.land(2, [500, 1], []), [
+            ['moved', 2],
+            ['moved', 1],
+        ]);
+        assert.equal(made.root.orientation, Orientation.VERTICAL);
+    });
+
+    test('over no other window and with no window as its sibling, it lays out its tree and goes into the tree there', () => {
+        const made = dropping();
+        made.forest.attach_window(made.win(1), made.win(2), AUTO, false);
+        made.forest.attach_window(made.win(2), made.win(3), AUTO, false);
+        assert.deepEqual(made.land(1, [50, 450], []), [
+            ['moved', 1],
+            ['moved', 2],
+            ['moved', 3],
+            ['into_tree', 1, PLACE],
+        ]);
     });
 });

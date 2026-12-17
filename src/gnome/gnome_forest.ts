@@ -10,7 +10,6 @@ import * as lib from '../lib.js';
 import { Result, Ok, Err } from '../result.js';
 import { StackTabBar } from '../stack_tab_bar.js';
 import { GShatterWindow } from './g_shatter_window.js';
-import { GnomeDrop } from './gnome_drop.js';
 
 const { NodeKind } = node;
 import { Log } from '../log.js';
@@ -299,69 +298,6 @@ export class GnomeForest {
         }
 
         return null;
-    }
-
-    /** Performed when a window that has been dropped is destined to be tiled
-     *
-     * ## Implementation Notes
-     *
-     * - If the window is dropped onto a window, tile onto it
-     * - If no window is present, tile onto the monitor
-     */
-    on_drop(win: GShatterWindow, via_overview: boolean = false) {
-        const [cursor, monitor] = this.ext.cursor_status();
-        const workspace = this.ext.active_workspace();
-
-        if (win.frame().contains_rect(cursor)) {
-            via_overview = false;
-        }
-
-        const attach_mon = () => {
-            const attach_to = this.largest_on_workspace(monitor, workspace);
-            if (attach_to) {
-                this.attach_to_window(attach_to, win, { auto: 0 });
-            } else {
-                this.attach_to_monitor(win, [monitor, workspace], this.ext.settings.get_smart_gaps());
-            }
-        };
-
-        if (via_overview) {
-            this.detach_window(win);
-            attach_mon();
-            return;
-        }
-
-        let attach_to = null;
-        for (const found of this.ext.windows_at_pointer(cursor, monitor, workspace)) {
-            if (found != win && found.leaf !== null) {
-                attach_to = found;
-                break;
-            }
-        }
-
-        const fork = this.get_parent_fork(win);
-        if (!fork) return;
-
-        const windowless = this.largest_on_workspace(monitor, workspace) === null;
-
-        // If it appears to not be attaching to anything, assume we are attaching to its sibling
-        if (attach_to === null) {
-            const sibling = fork.sibling_of(win);
-            attach_to = sibling && GShatterWindow.of(sibling);
-            if (!attach_to && !windowless) {
-                this.tile(fork, fork.area);
-            }
-        }
-
-        if (windowless) {
-            this.detach_window(win);
-            this.attach_to_monitor(win, [monitor, workspace], this.ext.settings.get_smart_gaps());
-        } else if (attach_to) {
-            new GnomeDrop(this.ext, this).onto(win, attach_to, cursor);
-        } else {
-            this.detach_window(win);
-            attach_mon();
-        }
     }
 
     /** Schedules a fork to be reflowed */
