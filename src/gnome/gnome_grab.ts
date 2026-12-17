@@ -18,7 +18,6 @@ import { DropAction, GrabKind } from '../core/grab.js';
 import { Movement, movement_is_valid } from '../core/movement.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
-import * as node from '../node.js';
 import { TAB_HEIGHT_UNSCALED } from '../stack_tab_bar.js';
 
 const { overview } = Main;
@@ -260,11 +259,7 @@ export class GnomeGrab {
         const fork = at.get_parent_fork(win);
         if (!fork) return GLib.SOURCE_CONTINUE;
 
-        if (attach_to === null) {
-            if (fork.left.inner.kind === node.NodeKind.WINDOW && fork.right?.inner.kind === node.NodeKind.WINDOW) {
-                attach_to = fork.left.is_window(win.entity) ? fork.right.inner.window : fork.left.inner.window;
-            }
-        }
+        attach_to ??= fork.sibling_of(win);
 
         let empty_area: Mtk.Rectangle | null = null;
         if (at.largest_on_workspace(monitor, workspace) === null) {
