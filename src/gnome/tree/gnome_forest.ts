@@ -4,11 +4,11 @@ import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Leaf } from '../../core/tree/leaf.js';
 import type { Ext } from '../../extension.js';
-import type { GShatterWindow } from '../g_shatter_window.js';
 
 import * as gaps from '../../core/tree/smart_gaps.js';
 import { Log } from '../../log.js';
 import { Result, Ok, Err } from '../../result.js';
+import { GShatterWindow } from '../g_shatter_window.js';
 import { GnomeTabBar } from './gnome_tab_bar.js';
 
 export type GnomeForestJson = {
@@ -57,19 +57,8 @@ export class GnomeForest {
 
         if (!a_fork || !b_fork) return;
 
-        if (a_win.stack !== null) {
-            const active = this.ext.windows.get(a_win.stack.active.id);
-            if (!active) return;
-
-            a_win = active;
-        }
-
-        if (b_win.stack !== null) {
-            const active = this.ext.windows.get(b_win.stack.active.id);
-            if (!active) return;
-
-            b_win = active;
-        }
+        if (a_win.stack !== null) a_win = GShatterWindow.of(a_win.stack.active);
+        if (b_win.stack !== null) b_win = GShatterWindow.of(b_win.stack.active);
 
         const a_fn = a_fork.replace_window(a_win, b_win);
 
@@ -88,9 +77,8 @@ export class GnomeForest {
     update_tree(fork: Fork, monitor: MonitorID, smart_gaps: boolean) {
         gaps.refit(fork, smart_gaps, this.ext.sizes, this.ext.monitor_work_area(monitor));
 
-        const left = fork.left.is_leaf() && !fork.left.tabbed ? fork.left.active : null;
-        const window = left && this.ext.windows.get(left.id);
-        if (window) window.smart_gapped = fork.smart_gapped;
+        const lone = fork.left.is_leaf() && !fork.left.tabbed ? fork.left.active : null;
+        if (lone) GShatterWindow.of(lone).smart_gapped = fork.smart_gapped;
 
         this.tile(fork, fork.area);
     }
@@ -213,9 +201,9 @@ export class GnomeForest {
         if (!this.ext.settings.get_dissolve_single_window_stacks()) return;
         if (stack.windows.length !== 1) return;
 
-        const window = this.ext.windows.get(stack.windows[0]!.id);
-        const fork = window ? this.get_parent_fork(window) : null;
-        if (window && fork) this.unstack(fork, window);
+        const window = GShatterWindow.of(stack.windows[0]!);
+        const fork = this.get_parent_fork(window);
+        if (fork) this.unstack(fork, window);
     }
 
     find_stack(win: GShatterWindow): [Fork, Leaf, boolean] | null {
@@ -252,8 +240,7 @@ export class GnomeForest {
 
         for (const node of this.forest.iter(fork)) {
             if (!node.is_leaf()) continue;
-            const window = this.ext.windows.get(node.windows[0]!.id);
-            if (window) window_compare(window);
+            window_compare(GShatterWindow.of(node.windows[0]!));
         }
 
         return largest_window;
