@@ -1,10 +1,12 @@
 import type Meta from 'gi://Meta';
 
-import type { Ext } from '../extension.js';
-import type { ExtensionSettings } from '../settings.js';
+import type { Fork } from '../core/tree/fork.js';
+import type { Ext } from '../ext.js';
+import type { ExtensionSettings } from './settings/settings.js';
 
-import { Forest } from '../forest.js';
-import { GnomeForest } from './gnome_forest.js';
+import { Forest } from '../core/tree/forest.js';
+import { MutterWorkspaces } from './desktop/mutter_workspaces.js';
+import { GnomeForest, type GnomeForestJson } from './tree/gnome_forest.js';
 
 /** Switches auto-tiling on and off, keeping the setting and GNOME's edge tiling in step */
 export class GnomeAutoTiling {
@@ -16,7 +18,14 @@ export class GnomeAutoTiling {
     /** An auto-tiler over a new, empty forest */
     private create(): GnomeForest {
         const { ext } = this;
-        return new GnomeForest(ext, new Forest());
+        return new GnomeForest(ext, new Forest(new MutterWorkspaces(), ext.sizes));
+    }
+
+    /** An auto-tiler over the saved trees; fills `revived` with each revived fork by the id it was saved with */
+    revive(json: GnomeForestJson, revived: Map<number, Fork>): GnomeForest {
+        const gnome_forest = this.create();
+        gnome_forest.revive(json, revived);
+        return gnome_forest;
     }
 
     /** Re-initializes auto-tiling after restoring from a saved state. */
@@ -62,7 +71,7 @@ export class GnomeAutoTiling {
         if (persist) settings.set_tile_by_default(false);
 
         if (settings.get_active_hint()) {
-            ext.show_border_on_focused();
+            ext.gnome_windows.show_border_on_focused();
         }
     }
 
@@ -71,14 +80,14 @@ export class GnomeAutoTiling {
         const { ext, settings } = this;
         settings.set_edge_tiling(false);
 
-        const original_workspace = ext.active_workspace();
+        const original_workspace = ext.gnome_workspaces.active_workspace();
 
         const gnome_forest = this.create();
         ext.gnome_forest = gnome_forest;
 
         settings.set_tile_by_default(true);
 
-        for (const window of ext.windows.values()) {
+        for (const window of ext.gnome_windows.windows.values()) {
             if (!window.is_tilable()) continue;
             if (!window.meta.get_compositor_private<Meta.WindowActor | null>()) continue;
             if (window.meta.minimized) continue;
@@ -86,6 +95,6 @@ export class GnomeAutoTiling {
             gnome_forest.auto_tile(window, true);
         }
 
-        ext.register_fn(() => ext.switch_to_workspace(original_workspace));
+        ext.gnome_events.register_fn(() => ext.gnome_workspaces.switch_to_workspace(original_workspace));
     }
 }

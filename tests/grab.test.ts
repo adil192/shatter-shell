@@ -2,22 +2,14 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type { ShatterWindow } from '../src/core/shatter_window.js';
-
-import { DropAction, Grab, GrabKind, type Target } from '../src/core/grab.js';
 import { Movement } from '../src/core/movement.js';
-
-class FakeWindow implements ShatterWindow {
-    constructor(public rect: Mtk.Rectangle) {}
-    frame(): Mtk.Rectangle {
-        return this.rect.copy();
-    }
-}
+import { Grab, GrabKind, type Target } from '../src/core/windows/grab.js';
+import { FakeWindow } from './fake_tree.js';
 
 const at = (x: number, y: number, width = 100, height = 100) => Mtk.Rectangle.new(x, y, width, height);
 
 function grabbed(kind = GrabKind.MouseMove) {
-    const window = new FakeWindow(at(0, 0));
+    const window = new FakeWindow(0, at(0, 0));
     const grab = new Grab();
     grab.start(window, kind, false);
     return { window, grab };
@@ -26,7 +18,7 @@ function grabbed(kind = GrabKind.MouseMove) {
 describe('Grab', () => {
     describe('start', () => {
         test('previews only a move with the mouse, outside the overview', () => {
-            const window = new FakeWindow(at(0, 0));
+            const window = new FakeWindow(0, at(0, 0));
             assert.equal(new Grab().start(window, GrabKind.MouseMove, false), true);
             assert.equal(new Grab().start(window, GrabKind.MouseMove, true), false);
             assert.equal(new Grab().start(window, GrabKind.KeyboardMove, false), false);
@@ -41,36 +33,36 @@ describe('Grab', () => {
         });
     });
 
-    describe('dropped', () => {
+    describe('lands_in_place', () => {
         test('a move that left the window where it was does nothing', () => {
             const { window, grab } = grabbed();
-            assert.equal(grab.dropped(window, [50, 50], true), DropAction.None);
-            assert.equal(grab.dropped(window, [50, 50], false), DropAction.None);
+            assert.equal(grab.lands_in_place(window, [50, 50], true), false);
+            assert.equal(grab.lands_in_place(window, [50, 50], false), false);
         });
 
         test('a window dropped away from where it was is placed there', () => {
             const { window, grab } = grabbed();
             window.rect = at(300, 0);
-            assert.equal(grab.dropped(window, [350, 50], true), DropAction.Place);
-            assert.equal(grab.dropped(window, [350, 50], false), DropAction.Place);
+            assert.equal(grab.lands_in_place(window, [350, 50], true), true);
+            assert.equal(grab.lands_in_place(window, [350, 50], false), true);
         });
 
-        test('dropped within where it was, a window that is not in a tree is reflowed', () => {
+        test('dropped within where it was, a window that is not in a tree stays as it is', () => {
             const { window, grab } = grabbed();
             window.rect = at(10, 0);
-            assert.equal(grab.dropped(window, [50, 50], false), DropAction.Reflow);
-            assert.equal(grab.dropped(window, [50, 50], true), DropAction.Place);
+            assert.equal(grab.lands_in_place(window, [50, 50], false), false);
+            assert.equal(grab.lands_in_place(window, [50, 50], true), true);
         });
 
         test('a keyboard move counts as a move', () => {
             const { window, grab } = grabbed(GrabKind.KeyboardMove);
             window.rect = at(300, 0);
-            assert.equal(grab.dropped(window, [350, 50], true), DropAction.Place);
+            assert.equal(grab.lands_in_place(window, [350, 50], true), true);
         });
 
         test('nothing happens without a grab', () => {
-            const window = new FakeWindow(at(300, 0));
-            assert.equal(new Grab().dropped(window, [350, 50], true), DropAction.None);
+            const window = new FakeWindow(0, at(300, 0));
+            assert.equal(new Grab().lands_in_place(window, [350, 50], true), false);
         });
     });
 

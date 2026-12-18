@@ -8,9 +8,32 @@ import {
     pgettext,
 } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import { LogLevel } from './core/common/log_level.js';
 import { FocusPosition } from './core/focus_position.js';
-import { LogLevel } from './log_level.js';
-import * as settings from './settings.js';
+import * as settings from './gnome/settings/settings.js';
+
+function unit_row(
+    title: string,
+    subtitle: string,
+    lower: number,
+    upper: number,
+    value: number,
+    set_value: (value: number) => void,
+) {
+    const row = new Adw.SpinRow({
+        title,
+        subtitle,
+        adjustment: new Gtk.Adjustment({ lower, upper, value, step_increment: 1, page_increment: 1 }),
+        numeric: true,
+        digits: 0,
+        snap_to_ticks: true,
+    });
+    row.connect('notify::value', row => {
+        set_value(row.value);
+        Settings.sync();
+    });
+    return row;
+}
 
 export default class ShatterShellPreferences extends ExtensionPreferences {
     override fillPreferencesWindow(window: Adw.PreferencesWindow) {
@@ -185,6 +208,28 @@ export default class ShatterShellPreferences extends ExtensionPreferences {
             }
 
             {
+                const row = new Adw.SpinRow({
+                    title: 'Tab bar gap',
+                    subtitle: 'Gap between a tab bar and its window',
+                    adjustment: new Gtk.Adjustment({
+                        lower: 0,
+                        upper: 99,
+                        value: ext.get_tab_bar_gap(),
+                        step_increment: 1,
+                        page_increment: 4,
+                    }),
+                    numeric: true,
+                    digits: 0,
+                    snap_to_ticks: true,
+                });
+                row.connect('notify::value', row => {
+                    ext.set_tab_bar_gap(row.value);
+                    Settings.sync();
+                });
+                group.add(row);
+            }
+
+            {
                 const row = new Adw.SwitchRow({
                     title: _('Smart gaps'),
                     subtitle: _('Remove outer gap when only one window'),
@@ -196,6 +241,20 @@ export default class ShatterShellPreferences extends ExtensionPreferences {
                 });
                 group.add(row);
             }
+        }
+
+        {
+            const group = new Adw.PreferencesGroup({
+                title: 'Tab bar',
+                description: 'Sizes are in size units, like the gaps',
+            });
+            page.add(group);
+
+            group.add(
+                unit_row('Height', 'Height of the tab bar', 6, 20, ext.get_tab_bar_height(), value =>
+                    ext.set_tab_bar_height(value),
+                ),
+            );
         }
 
         {

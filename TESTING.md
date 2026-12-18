@@ -58,6 +58,10 @@ Tasks for a tester to verify when approving a patch. Use complex window layouts 
 - [ ] A stack dissolves into a plain window when closing, moving or dragging away its second-last window, and focus stays on the remaining window after a close.
 - [ ] With "Auto-dissolve stacks with a single window" disabled, a stack keeps its tab bar when only one window is left in it, and closing a window in it focuses the remaining one.
 - [ ] Toggling stacking on a lone window still gives it a tab bar, so that other windows can be moved into it.
+- [ ] Minimizing one of two stacked windows keeps the stack, and restoring it puts it back as a tab.
+- [ ] A middle click on a tab closes its window, and a left click still activates it.
+- [ ] Dragging a tab along its tab bar moves it to another place in the stack, and the windows keep that order.
+- [ ] Dragging a tab up or down off its tab bar drags its window, which is then dropped like a window dragged by its title bar.
 - [ ] Inserting a workspace before a stack (at the start with the move-to-workspace shortcut, or anywhere by dragging to a gap in the overview) keeps its tabs, the surrounding split layout, and any minimized windows minimized.
 - [ ] After inserting a workspace, the tab bar shows on the workspace that the stack moved to and not on the new one, and moving or closing tabs there still works.
 - [ ] Using the move-to-workspace shortcut on a tab on the first workspace moves only that tab to the new workspace.
@@ -67,11 +71,17 @@ Tasks for a tester to verify when approving a patch. Use complex window layouts 
 - [ ] Stacks can be resized with the keyboard.
 - [ ] Stacks can be resized with the mouse.
 - [ ] Only the tab bar of the stack with the focused window looks focused.
+- [ ] Changing the tab bar height and gap in the preferences, or the corner radii and tab margins with gsettings, updates existing stacks immediately.
+- [ ] Changing the size unit with gsettings resizes the gaps and the tab bars immediately.
+- [ ] By default, the tab bar's corners match those of libadwaita windows (15 pixels), and the tabs' corners are 12 pixels, whatever the size unit.
+- [ ] With no top and bottom margin, tabs fill the height of the tab bar. With a margin, they're centered.
+- [ ] The space between two tabs is the same as the space at either end of the tab bar.
 - [ ] Lock and unlock the screen-- stacks should still exist and windows should not have moved.
 - [ ] Full-screen an application within the stack, then quit the application-- the remaining tabs should be visible.
 
 ### Workspaces
 
+- [ ] Removing a workspace in the middle, and reordering workspaces by dragging them in the overview, keeps the windows of every other workspace tiled together, and new windows on any of them tile with that workspace's windows. Check with static workspaces too.
 - [ ] Windows can be moved to another workspace with the keyboard
 - [ ] Windows can be moved to another workspace with the mouse
 - [ ] Windows can be moved to workspaces between existing workspaces
@@ -84,6 +94,8 @@ Tasks for a tester to verify when approving a patch. Use complex window layouts 
 
 - [ ] Windows move across displays in adjustment mode with direction keys
 - [ ] Windows move across displays with the mouse
+- [ ] A tiled window that is maximized and then moved to another display leaves its tiling there, and a floating window dropped on another display stays floating.
+- [ ] Dragging a window onto another tiled window, after removing or reordering workspaces, still tiles it with the window under the pointer.
 - [ ] Changing the primary display moves the top bar. Window heights adjust on all monitors for the new position.
 - [ ] Unplug a display - windows from the display retile on a new workspace on the remaining display
 - [ ] Plug an additional display into a laptop - windows and workspaces don't changes
