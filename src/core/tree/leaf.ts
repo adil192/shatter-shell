@@ -120,6 +120,22 @@ export class Leaf extends Node {
         this._tab_bar = null;
     }
 
+    /**
+     * Toggles the leaf's tabs: a lone window gets them if `toggled`, and a stack of only one window loses them.
+     * Returns whether they changed.
+     */
+    unstack(toggled: boolean, make: (leaf: Leaf) => TabBar): boolean {
+        if (!this.tabbed) {
+            if (!toggled) return false;
+            this.create_tab_bar(make);
+        } else if (this._windows.length === 1) {
+            this.destroy_tab_bar();
+        } else {
+            return false;
+        }
+        return true;
+    }
+
     find(window_id: WindowID): number | null {
         const idx = this._windows.findIndex(other => window_id === other.id);
         return idx === -1 ? null : idx;

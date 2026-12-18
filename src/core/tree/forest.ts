@@ -336,19 +336,6 @@ export class Forest {
         return parent;
     }
 
-    reassign_to_parent(child: Fork, reassign: Branch) {
-        const p_fork = child.parent;
-        if (p_fork) {
-            if (p_fork.left === child) {
-                p_fork.left = reassign;
-            } else {
-                p_fork.right = reassign;
-            }
-
-            this.delete_fork(child);
-        }
-    }
-
     private reassign_children_to_parent(parent: Fork, child: Fork) {
         parent.left = child.left;
         parent.right = child.right;

@@ -5,7 +5,6 @@ import { beforeEach, describe, test } from 'node:test';
 import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { Layout } from '../src/core/tree/layout.js';
 import type { Branch } from '../src/core/tree/node.js';
-import type { TabBar } from '../src/core/tree/tab_bar.js';
 import type { Workspace, WorkspaceList } from '../src/core/tree/workspace_list.js';
 
 import { monitorID, workspaceID } from '../src/core/ids.js';
@@ -14,6 +13,7 @@ import { Fork } from '../src/core/tree/fork.js';
 import { Leaf } from '../src/core/tree/leaf.js';
 import { Orientation } from '../src/core/tree/orientation.js';
 import { Tree } from '../src/core/tree/tree.js';
+import { FakeTabBar } from './fake_tree.js';
 
 /** A workspace whose index only the WorkspaceList may know */
 const workspace = (): Workspace => ({
@@ -89,14 +89,6 @@ function below(left: Branch, right: Branch | null, area: Mtk.Rectangle, orientat
 
 const two_windows = (orientation = Orientation.HORIZONTAL) =>
     root(new Leaf(window(1)), new Leaf(window(2)), orientation);
-
-class FakeTabBar implements TabBar {
-    redraws = 0;
-    redraw() {
-        this.redraws += 1;
-    }
-    destroy() {}
-}
 
 function stack_of(...windows: Array<ShatterWindow>): Leaf {
     const leaf = new Leaf(windows[0]!);
@@ -353,5 +345,68 @@ describe('Fork', () => {
         fork.rebalance_orientation();
         assert.equal(fork.orientation, Orientation.VERTICAL);
         assert.equal(fork.orientation_changed, true);
+    });
+});
+
+describe('Leaf tabs', () => {
+    const ids = (leaf: Leaf) => leaf.windows.map(each => each.id);
+    const leaf_of = (branch: Branch | null): Leaf => {
+        assert.ok(branch?.is_leaf());
+        return branch;
+    };
+
+    test('toggling a lone window gives its leaf tabs and a tab bar', () => {
+        const leaf = leaf_of(two_windows().left);
+        const bar = new FakeTabBar();
+        assert.equal(
+            leaf.unstack(true, () => bar),
+            true,
+        );
+        assert.equal(leaf.tab_bar, bar);
+    });
+
+    test('a lone window only gets tabs when toggled', () => {
+        const leaf = leaf_of(two_windows().right);
+        assert.equal(
+            leaf.unstack(false, () => new FakeTabBar()),
+            false,
+        );
+        assert.equal(leaf.tabbed, false);
+    });
+
+    test('a stack of only that window loses its tabs and tab bar', () => {
+        const leaf = leaf_of(two_windows().right);
+        const bar = new FakeTabBar();
+        leaf.unstack(true, () => bar);
+
+        assert.equal(
+            leaf.unstack(false, () => new FakeTabBar()),
+            true,
+        );
+        assert.equal(leaf.tabbed, false);
+        assert.equal(bar.destroyed, true);
+    });
+
+    test('a stack of several windows keeps its tabs', () => {
+        const stacked = stack_of(window(1), window(3));
+        root(stacked, new Leaf(window(2)));
+        assert.equal(
+            stacked.unstack(true, () => new FakeTabBar()),
+            false,
+        );
+        assert.equal(stacked.tabbed, true);
+        assert.deepEqual(ids(stacked), [1, 3]);
+    });
+
+    test('a root fork keeps its only leaf when the leaf loses its tabs', () => {
+        const leaf = new Leaf(window(1));
+        const fork = root(leaf, null);
+        leaf.unstack(true, () => new FakeTabBar());
+
+        leaf.unstack(true, () => new FakeTabBar());
+
+        assert.equal(fork.left, leaf);
+        assert.equal(fork.right, null);
+        assert.equal(fork.detached, false);
     });
 });
