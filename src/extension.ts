@@ -6,7 +6,6 @@ import type { ExtEvent } from './events.js';
 import type { StackTabBar } from './stack_tab_bar.js';
 
 import * as Config from './config.js';
-import * as node from './core/tree/node.js';
 import * as Events from './events.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
@@ -558,7 +557,7 @@ export class Ext {
         if (!window) return false;
 
         const node = this.gnome_forest.find_stack(window);
-        return node ? apply(node[1].inner) : false;
+        return node ? apply(node[1]) : false;
     }
 
     get_window(meta: Meta.Window): Window.GShatterWindow | null {
@@ -661,7 +660,7 @@ export class Ext {
 
         window.disconnect_signals();
 
-        const stack_node = this.gnome_forest?.find_stack(window)?.[1].inner;
+        const stack_node = this.gnome_forest?.find_stack(window)?.[1];
 
         if (this.gnome_forest) this.gnome_forest.detach_window(window);
 
@@ -678,12 +677,7 @@ export class Ext {
                         this.windows.get(stack_object.active)?.request_activate();
                     }
                 }
-            } else if (
-                !stack_object
-                && prev !== null
-                && this.windows.has(prev)
-                && stack_node?.kind === node.NodeKind.LEAF
-            ) {
+            } else if (!stack_object && prev !== null && this.windows.has(prev) && stack_node) {
                 // The stack dissolved, leaving just this window
                 const remaining = stack_node.windows[0];
                 if (remaining !== undefined && remaining.id !== win && remaining.id !== prev) {
@@ -880,7 +874,7 @@ export class Ext {
                 if (win.stack !== null) {
                     attachment = win.stack;
                 } else {
-                    attachment = fork.left.inner === win.leaf;
+                    attachment = fork.left === win.leaf;
                 }
 
                 win.was_attached_to = [fork, attachment];
@@ -905,7 +899,7 @@ export class Ext {
                             if (stack && active) {
                                 const stack_info = gnome_forest.find_stack(active);
                                 if (stack_info) {
-                                    const stack_node: Leaf = stack_info[1].inner;
+                                    const stack_node: Leaf = stack_info[1];
 
                                     this.remember_place(win.id);
                                     stack_node.insert(win, true);

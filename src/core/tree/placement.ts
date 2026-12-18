@@ -33,7 +33,7 @@ export function direction_of(side: EdgeSide): Direction {
 }
 
 export function should_swap(fork: Fork, leaf: Leaf, direction: Direction): boolean {
-    return fork.left.inner === leaf
+    return fork.left === leaf
         ? direction === Direction.Right || direction === Direction.Down
         : direction === Direction.Left || direction === Direction.Up;
 }

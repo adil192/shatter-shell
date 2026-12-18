@@ -48,12 +48,12 @@ function resize_fork_(layout: Layout, fork: Fork, crect: Mtk.Rectangle, mov: mov
 
     let below = fork;
 
-    let is_left: boolean = child.left.is_fork(below),
+    let is_left: boolean = child.left === below,
         length: number;
 
     while (parent !== null) {
         child = parent;
-        is_left = child.left.is_fork(below);
+        is_left = child.left === below;
 
         if (child.area.contains_rect(crect)) {
             if ((mov & UP) !== 0) {

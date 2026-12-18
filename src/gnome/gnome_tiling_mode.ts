@@ -3,14 +3,14 @@ import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Leaf } from '../core/tree/leaf.js';
+import type { Branch } from '../core/tree/node.js';
 import type { Ext } from '../extension.js';
 
 import * as geom from '../core/geom.js';
 import { monitorID } from '../core/ids.js';
 import * as movement from '../core/movement.js';
 import { Fork } from '../core/tree/fork.js';
-import * as Node from '../core/tree/node.js';
+import { Leaf } from '../core/tree/leaf.js';
 import { Orientation } from '../core/tree/orientation.js';
 import { Direction } from '../core/tree/placement.js';
 import { resize } from '../core/tree/resize.js';
@@ -164,8 +164,8 @@ export class GnomeTilingMode {
         stack: Leaf,
         focused: window.GShatterWindow,
         fork: Fork,
-        left: Node.Node,
-        right: Node.Node,
+        left: Branch,
+        right: Branch,
         is_left: boolean,
     ): Fork | null {
         if (!this.ext.gnome_forest) return null;
@@ -174,9 +174,9 @@ export class GnomeTilingMode {
         const new_fork = forest.create_fork(left, right, fork.area, fork.tree);
 
         if (is_left) {
-            fork.left = Node.Node.fork(new_fork);
+            fork.left = new_fork;
         } else {
-            fork.right = Node.Node.fork(new_fork);
+            fork.right = new_fork;
         }
 
         return new_fork;
@@ -233,7 +233,7 @@ export class GnomeTilingMode {
     }
 
     move_alongside_stack(
-        [fork, branch, is_left]: [Fork, Node.Node<Leaf>, boolean],
+        [fork, branch, is_left]: [Fork, Leaf, boolean],
         focused: window.GShatterWindow,
         direction: Direction,
     ) {
@@ -266,26 +266,25 @@ export class GnomeTilingMode {
 
         if (!this.ext.gnome_forest) return;
 
-        const inner = branch.inner;
-        inner.remove(focused.id);
+        branch.remove(focused.id);
         focused.ignore_detach = false;
 
         if (fork.right) {
             let left, right;
             if (reverse) {
                 left = branch;
-                right = Node.Node.window(focused);
+                right = new Leaf(focused);
             } else {
-                left = Node.Node.window(focused);
+                left = new Leaf(focused);
                 right = branch;
             }
 
-            new_fork = this.unstack_from_fork(branch.inner, focused, fork, left, right, is_left);
+            new_fork = this.unstack_from_fork(branch, focused, fork, left, right, is_left);
         } else if (reverse) {
-            fork.right = Node.Node.window(focused);
+            fork.right = new Leaf(focused);
         } else {
             fork.right = fork.left;
-            fork.left = Node.Node.window(focused);
+            fork.left = new Leaf(focused);
         }
 
         const modifier = new_fork ?? fork;
@@ -295,16 +294,14 @@ export class GnomeTilingMode {
     }
 
     move_from_stack(
-        [fork, branch, is_left]: [Fork, Node.Node<Leaf>, boolean],
+        [fork, branch, is_left]: [Fork, Leaf, boolean],
         focused: window.GShatterWindow,
         direction: Direction,
         force_detach: boolean = false,
     ) {
         if (!this.ext.gnome_forest) return;
 
-        const inner = branch.inner;
-
-        if (inner.windows.length === 1) {
+        if (branch.windows.length === 1) {
             this.ext.gnome_forest.toggle_stacking();
             this.overlay_watch(focused);
             return;
@@ -323,18 +320,18 @@ export class GnomeTilingMode {
                 let left, right;
                 if (reverse) {
                     left = branch;
-                    right = Node.Node.window(focused);
+                    right = new Leaf(focused);
                 } else {
-                    left = Node.Node.window(focused);
+                    left = new Leaf(focused);
                     right = branch;
                 }
 
-                new_fork = this.unstack_from_fork(inner, focused, fork, left, right, is_left);
+                new_fork = this.unstack_from_fork(branch, focused, fork, left, right, is_left);
             } else if (reverse) {
-                fork.right = Node.Node.window(focused);
+                fork.right = new Leaf(focused);
             } else {
                 fork.right = fork.left;
-                fork.left = Node.Node.window(focused);
+                fork.left = new Leaf(focused);
             }
 
             const modifier = new_fork ?? fork;
@@ -346,34 +343,34 @@ export class GnomeTilingMode {
         switch (direction) {
             case Direction.Left:
                 if (force_detach) {
-                    inner.remove(focused_id);
+                    branch.remove(focused_id);
                     detach(Orientation.HORIZONTAL, false);
-                } else if (!inner.move_left(focused_id)) {
+                } else if (!branch.move_left(focused_id)) {
                     detach(Orientation.HORIZONTAL, false);
                 }
                 break;
 
             case Direction.Right:
                 if (force_detach) {
-                    inner.remove(focused_id);
+                    branch.remove(focused_id);
                     detach(Orientation.HORIZONTAL, true);
-                } else if (!inner.move_right(focused_id)) {
+                } else if (!branch.move_right(focused_id)) {
                     detach(Orientation.HORIZONTAL, true);
                 }
                 break;
 
             case Direction.Up:
-                inner.remove(focused_id);
+                branch.remove(focused_id);
                 detach(Orientation.VERTICAL, false);
                 break;
 
             case Direction.Down:
-                inner.remove(focused_id);
+                branch.remove(focused_id);
                 detach(Orientation.VERTICAL, true);
                 break;
         }
 
-        this.ext.gnome_forest.dissolve_single_stack(inner);
+        this.ext.gnome_forest.dissolve_single_stack(branch);
     }
 
     move_auto_(
@@ -510,8 +507,8 @@ export class GnomeTilingMode {
                             return;
                         }
 
-                        if (fork.left.is_leaf() && fork.left.inner.tabbed) {
-                            fork.left.inner.remove(focused.id);
+                        if (fork.left.is_leaf() && fork.left.tabbed) {
+                            fork.left.remove(focused.id);
                         } else {
                             const temp = fork.right;
 

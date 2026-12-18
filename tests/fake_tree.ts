@@ -78,5 +78,5 @@ export function forest_with_one(focused: number | null = null) {
 export const fork_of = (window: ShatterWindow) => window.leaf?.parent ?? null;
 export const lone = (fork: Fork, side: 'left' | 'right') => {
     const branch = fork[side];
-    return branch?.is_leaf() && !branch.inner.tabbed ? branch.inner.active.id : null;
+    return branch?.is_leaf() && !branch.tabbed ? branch.active.id : null;
 };

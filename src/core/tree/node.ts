@@ -1,112 +1,36 @@
-import Mtk from 'gi://Mtk';
+import type Mtk from 'gi://Mtk';
 
 import type { ShatterWindow } from '../shatter_window.js';
 import type { Fork, ForkJson } from './fork.js';
 import type { Layout } from './layout.js';
+import type { Leaf, LeafJson } from './leaf.js';
 
-import { type MtkRectangleJson, rectFromJson, rectToJson } from '../geom.js';
-import { Leaf } from './leaf.js';
+/** Either side of a fork */
+export type Branch = Fork | Leaf;
 
-export enum NodeKind {
-    FORK = 1,
-    LEAF = 3,
-}
+export type NodeJson = ForkJson | LeafJson;
 
-export interface NodeFork {
-    kind: NodeKind.FORK;
-    fork: Fork;
-}
+/** A node of a tree: a fork, which splits its area between two nodes, or a leaf, which holds windows */
+export abstract class Node {
+    parent: Fork | null = null;
 
-export type NodeADT = NodeFork | Leaf;
-
-export type LeafJson = {
-    kind: NodeKind.LEAF;
-    idx: number | null;
-    ids: Array<WindowID>;
-    active: WindowID;
-    rect?: MtkRectangleJson;
-};
-
-export type NodeJson = { kind: NodeKind.FORK; fork: ForkJson } | LeafJson;
-
-export class Node<T extends NodeADT = NodeADT> {
-    /** The actual data for this node */
-    inner: T;
-
-    constructor(inner: T) {
-        this.inner = inner;
+    is_leaf(): this is Leaf {
+        return false;
     }
 
-    toJson(): NodeJson {
-        if (this.inner.kind === NodeKind.FORK) return { kind: NodeKind.FORK, fork: this.inner.fork.toJson() };
-
-        const { idx, windows, active, rect } = this.inner;
-        return {
-            kind: NodeKind.LEAF,
-            idx,
-            ids: windows.map(window => window.id),
-            active: active.id,
-            rect: rect ? rectToJson(rect) : undefined,
-        };
+    /** Whether this is the leaf that holds the window */
+    has(_window_id: WindowID): this is Leaf {
+        return false;
     }
 
-    /** Without its tabs; null once none of its windows are open any more */
-    static fromJson(json: LeafJson, window_of: (id: WindowID) => ShatterWindow | null): Node<Leaf> | null {
-        const windows = json.ids.map(window_of).filter(window => window !== null);
-        const active = window_of(json.active) ?? windows[0];
-        if (!active) return null;
+    /** The windows of every leaf at or below this node */
+    abstract windows_below(): Iterable<ShatterWindow>;
 
-        // Built around its active window, so it has no tab that was active before it
-        const leaf = new Leaf(active);
-        const at = windows.indexOf(active);
-        for (const window of windows.slice(0, at).toReversed()) leaf.insert(window, false);
-        for (const window of windows.slice(at + 1)) leaf.insert(window, true);
-        leaf.idx = json.idx;
-        leaf.rect = json.rect ? rectFromJson(json.rect) : null;
-        return new Node(leaf);
-    }
-
-    /** Create a fork variant of a `Node` */
-    static fork(fork: Fork): Node<NodeFork> {
-        return new Node({ kind: NodeKind.FORK, fork });
-    }
-
-    static window(window: ShatterWindow): Node<Leaf> {
-        return new Node(new Leaf(window));
-    }
-
-    is_leaf(): this is Node<Leaf> {
-        return this.inner.kind === NodeKind.LEAF;
-    }
-
-    has(window_id: WindowID): this is Node<Leaf> {
-        return this.is_leaf() && this.inner.windows.some(other => window_id === other.id);
-    }
-
-    /** Asks if this fork is the fork we are looking for */
-    is_fork(fork: Fork): boolean {
-        return this.inner.kind === NodeKind.FORK && this.inner.fork === fork;
-    }
+    /** The smallest size this node can have */
+    abstract minimum_size(layout: Layout): [number, number];
 
     /** Moves this node's windows into the area */
-    lay_out(layout: Layout, area: Mtk.Rectangle) {
-        switch (this.inner.kind) {
-            case NodeKind.FORK:
-                this.inner.fork.lay_out(layout, area);
-                break;
-            case NodeKind.LEAF:
-                this.inner.rect = area.copy();
-                if (this.inner.tabbed) {
-                    const tab_height = layout.tab_height();
-                    this.inner.rect.y = Math.trunc(this.inner.rect.y + tab_height);
-                    this.inner.rect.height = Math.trunc(this.inner.rect.height - tab_height);
-                }
+    abstract lay_out(layout: Layout, area: Mtk.Rectangle): void;
 
-                for (const window of this.inner.windows) {
-                    window.move(this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
-                }
-
-                this.inner.tab_bar?.redraw();
-        }
-    }
+    abstract toJson(): NodeJson;
 }

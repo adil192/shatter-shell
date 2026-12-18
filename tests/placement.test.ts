@@ -6,7 +6,6 @@ import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { MoveBy } from '../src/core/tree/forest.js';
 import type { Fork } from '../src/core/tree/fork.js';
 import type { Layout } from '../src/core/tree/layout.js';
-import type { Leaf } from '../src/core/tree/leaf.js';
 import type { TabBar } from '../src/core/tree/tab_bar.js';
 import type { Workspace } from '../src/core/tree/workspace_list.js';
 
@@ -15,6 +14,7 @@ import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
 import { Drop, type DropPort } from '../src/core/tree/drop.js';
 import { Forest } from '../src/core/tree/forest.js';
+import { Leaf } from '../src/core/tree/leaf.js';
 import { Orientation } from '../src/core/tree/orientation.js';
 import { Direction, direction_of, orientation_of, should_swap } from '../src/core/tree/placement.js';
 
@@ -168,7 +168,7 @@ function dropping() {
 
 const unstacked_id = (fork: Fork, side: 'left' | 'right') => {
     const branch = fork[side];
-    return branch?.is_leaf() && !branch.inner.tabbed ? branch.inner.active.id : null;
+    return branch?.is_leaf() && !branch.tabbed ? branch.active.id : null;
 };
 
 describe('Drop', () => {
