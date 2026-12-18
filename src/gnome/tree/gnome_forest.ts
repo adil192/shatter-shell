@@ -8,7 +8,6 @@ import type { GShatterWindow } from '../g_shatter_window.js';
 
 import * as node from '../../core/tree/node.js';
 import * as gaps from '../../core/tree/smart_gaps.js';
-import * as lib from '../../lib.js';
 import { Result, Ok, Err } from '../../result.js';
 import { StackTabBar } from '../../stack_tab_bar.js';
 
@@ -226,30 +225,6 @@ export class GnomeForest {
         const window = this.ext.windows.get(stack.windows[0]!.id);
         const fork = window ? this.get_parent_fork(window) : null;
         if (window && fork) this.unstack(fork, window);
-    }
-
-    /** Swaps the location of two windows if the dropped window was dropped onto its sibling */
-    dropped_on_sibling(win: GShatterWindow, swap: boolean = true): boolean {
-        const fork = win.leaf?.parent ?? null;
-
-        if (fork) {
-            const cursor = lib.cursor_rect();
-
-            const sibling = fork.sibling_of(win);
-            if (sibling && fork.right && sibling.frame().contains_rect(cursor)) {
-                if (swap) {
-                    const temp = fork.left;
-                    fork.left = fork.right;
-                    fork.right = temp;
-
-                    this.tile(fork, fork.area);
-                }
-
-                return true;
-            }
-        }
-
-        return false;
     }
 
     find_stack(win: GShatterWindow): [Fork, node.Node<Leaf>, boolean] | null {
