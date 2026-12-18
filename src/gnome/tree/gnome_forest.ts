@@ -9,7 +9,7 @@ import type { GShatterWindow } from '../g_shatter_window.js';
 import * as gaps from '../../core/tree/smart_gaps.js';
 import { Log } from '../../log.js';
 import { Result, Ok, Err } from '../../result.js';
-import { StackTabBar } from '../../stack_tab_bar.js';
+import { GnomeTabBar } from './gnome_tab_bar.js';
 
 export type GnomeForestJson = {
     forest: ForestJson;
@@ -19,7 +19,7 @@ export type GnomeForestJson = {
 export class GnomeForest {
     forest: Forest;
 
-    private readonly make_tab_bar = (leaf: Leaf) => new StackTabBar(this.ext, leaf);
+    private readonly make_tab_bar = (leaf: Leaf) => new GnomeTabBar(this.ext, leaf);
 
     constructor(
         private readonly ext: Ext,
@@ -39,7 +39,7 @@ export class GnomeForest {
         const { ext } = this;
         this.forest.revive(
             json.forest,
-            leaf => new StackTabBar(ext, leaf),
+            leaf => new GnomeTabBar(ext, leaf),
             id => ext.windows.get(id) ?? null,
             monitor => global.display.get_primary_monitor() === monitor,
             revived,

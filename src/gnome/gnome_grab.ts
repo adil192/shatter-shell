@@ -18,8 +18,8 @@ import { Movement, movement_is_valid } from '../core/movement.js';
 import { resize } from '../core/tree/resize.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
-import { TAB_HEIGHT_UNSCALED } from '../stack_tab_bar.js';
 import { GnomeDrop } from './tree/gnome_drop.js';
+import { TAB_HEIGHT_UNSCALED } from './tree/tab_button.js';
 
 const { overview } = Main;
 
