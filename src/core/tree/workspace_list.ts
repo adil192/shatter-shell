@@ -1,3 +1,5 @@
+import type { WorkspaceID } from '../common/ids.js';
+
 /** A workspace of the display server, which core only compares and hands back to the WorkspaceList */
 export interface Workspace {
     index(): number;

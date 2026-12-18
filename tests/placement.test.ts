@@ -9,8 +9,8 @@ import type { TabBar } from '../src/core/tree/tab_bar.js';
 import type { Workspace } from '../src/core/tree/workspace_list.js';
 import type { ShatterWindow } from '../src/core/windows/shatter_window.js';
 
+import { monitorID, workspaceID, type MonitorWorkspaceID } from '../src/core/common/ids.js';
 import { Side } from '../src/core/geom.js';
-import { monitorID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
 import { Drop, type DropPort } from '../src/core/tree/drop.js';
 import { Forest } from '../src/core/tree/forest.js';

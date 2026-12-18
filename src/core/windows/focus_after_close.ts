@@ -1,3 +1,4 @@
+import type { WindowID } from '../common/ids.js';
 import type { Leaf } from '../tree/leaf.js';
 import type { ShatterWindow } from './shatter_window.js';
 

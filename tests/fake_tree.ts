@@ -5,7 +5,7 @@ import type { Layout } from '../src/core/tree/layout.js';
 import type { TabBar } from '../src/core/tree/tab_bar.js';
 import type { Workspace } from '../src/core/tree/workspace_list.js';
 
-import { monitorID, workspaceID } from '../src/core/ids.js';
+import { monitorID, workspaceID, type WorkspaceID } from '../src/core/common/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
 import { Forest } from '../src/core/tree/forest.js';
 import { ShatterWindow, type WindowKind } from '../src/core/windows/shatter_window.js';

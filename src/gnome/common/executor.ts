@@ -1,5 +1,7 @@
 import GLib from 'gi://GLib';
 
+import type { SignalID } from '../../core/common/ids.js';
+
 /**
  * An executor that polls iterable periodically.
  * Quits polling when the iterable is exhausted.

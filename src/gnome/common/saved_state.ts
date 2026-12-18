@@ -1,5 +1,6 @@
 import type Meta from 'gi://Meta';
 
+import type { MonitorID, WindowID } from '../../core/common/ids.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Ext } from '../../ext.js';
 

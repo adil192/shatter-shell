@@ -1,5 +1,6 @@
 import Mtk from 'gi://Mtk';
 
+import type { MonitorID, MonitorWorkspaceID, WorkspaceID } from '../../core/common/ids.js';
 import type { Forest, ForestJson, MoveBy } from '../../core/tree/forest.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Leaf } from '../../core/tree/leaf.js';

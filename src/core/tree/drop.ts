@@ -1,3 +1,4 @@
+import type { MonitorWorkspaceID } from '../common/ids.js';
 import type { ShatterWindow } from '../windows/shatter_window.js';
 import type { MoveBy } from './forest.js';
 import type { Layout } from './layout.js';

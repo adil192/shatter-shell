@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 
+import type { SignalID } from '../../core/common/ids.js';
 import type { GShatterWindow } from './g_shatter_window.js';
 
 import { Signals } from '../../core/signals.js';

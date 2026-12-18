@@ -1,5 +1,6 @@
 import Mtk from 'gi://Mtk';
 
+import type { MonitorID, MonitorWorkspaceID, WindowID } from '../common/ids.js';
 import type { LayoutSizes } from '../layout_sizes.js';
 import type { EdgeSide } from '../movement.js';
 import type { ShatterWindow } from '../windows/shatter_window.js';

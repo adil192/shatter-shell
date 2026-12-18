@@ -2,13 +2,13 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { monitorID, workspaceID } from '../src/core/common/ids.js';
 import {
     type MonitorInfo,
     match_monitors,
     plan_migrations,
     snapshot_monitors,
 } from '../src/core/desktop/monitor_changes.js';
-import { monitorID, workspaceID } from '../src/core/ids.js';
 
 const rect = (x: number, width = 100): Mtk.Rectangle => Mtk.Rectangle.new(x, 0, width, 100);
 const info = (x: number, width = 100): MonitorInfo => ({ area: rect(x, width), ws: rect(x, width) });

@@ -12,9 +12,9 @@ import type { Signals } from '../../core/signals.js';
 import type { Fork } from '../../core/tree/fork.js';
 import type { Ext } from '../../ext.js';
 
+import { monitorID, type MonitorID, type SignalID } from '../../core/common/ids.js';
 import { match_monitors, plan_migrations, snapshot_monitors } from '../../core/desktop/monitor_changes.js';
 import { MonitorsChanged } from '../../core/events/events.js';
-import { monitorID } from '../../core/ids.js';
 import * as exec from '../common/executor.js';
 import { cursor_rect } from '../common/lib.js';
 

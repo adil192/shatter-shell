@@ -4,6 +4,7 @@ import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import type { WindowID, WorkspaceID } from './core/common/ids.js';
 import type ShatterShellExtension from './extension.js';
 
 import { OverviewShown } from './core/events/events.js';

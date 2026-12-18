@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { monitorID, workspaceID } from '../src/core/common/ids.js';
 import { Side } from '../src/core/geom.js';
-import { monitorID, workspaceID } from '../src/core/ids.js';
 import { Movement } from '../src/core/movement.js';
 import { Orientation } from '../src/core/tree/orientation.js';
 import { resize } from '../src/core/tree/resize.js';

@@ -1,5 +1,6 @@
 import type Mtk from 'gi://Mtk';
 
+import type { MonitorID, WorkspaceID } from '../common/ids.js';
 import type { Fork } from './fork.js';
 import type { Layout } from './layout.js';
 import type { Workspace, WorkspaceList } from './workspace_list.js';

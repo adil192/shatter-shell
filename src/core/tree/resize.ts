@@ -1,5 +1,6 @@
 import type Mtk from 'gi://Mtk';
 
+import type { WindowID } from '../common/ids.js';
 import type { Fork } from './fork.js';
 import type { Layout } from './layout.js';
 

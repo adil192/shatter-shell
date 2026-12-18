@@ -1,5 +1,6 @@
 import type Mtk from 'gi://Mtk';
 
+import type { WorkspaceID, WindowID } from '../common/ids.js';
 import type { Fork } from '../tree/fork.js';
 import type { Leaf } from '../tree/leaf.js';
 import type { Tiler } from './tiler.js';

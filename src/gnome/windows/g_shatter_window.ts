@@ -10,9 +10,16 @@ import type { Leaf } from '../../core/tree/leaf.js';
 import type { WindowKind } from '../../core/windows/shatter_window.js';
 import type { Ext } from '../../ext.js';
 
+import {
+    monitorID,
+    workspaceID,
+    type MonitorID,
+    type SignalID,
+    type WorkspaceID,
+    type WindowID,
+} from '../../core/common/ids.js';
 import { FocusPosition } from '../../core/focus_position.js';
 import * as geom from '../../core/geom.js';
-import { monitorID, workspaceID } from '../../core/ids.js';
 import { ShatterWindow } from '../../core/windows/shatter_window.js';
 import * as lib from '../common/lib.js';
 import { Log } from '../common/log.js';

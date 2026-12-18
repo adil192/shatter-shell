@@ -1,5 +1,6 @@
 import type Mtk from 'gi://Mtk';
 
+import type { WindowID } from '../common/ids.js';
 import type { ShatterWindow } from '../windows/shatter_window.js';
 import type { Fork, ForkJson } from './fork.js';
 import type { Layout } from './layout.js';

@@ -1,5 +1,6 @@
 import Mtk from 'gi://Mtk';
 
+import type { WindowID } from '../common/ids.js';
 import type { ShatterWindow } from '../windows/shatter_window.js';
 import type { Layout } from './layout.js';
 import type { TabBar } from './tab_bar.js';

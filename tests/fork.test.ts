@@ -7,7 +7,7 @@ import type { Branch } from '../src/core/tree/node.js';
 import type { Workspace, WorkspaceList } from '../src/core/tree/workspace_list.js';
 import type { ShatterWindow } from '../src/core/windows/shatter_window.js';
 
-import { monitorID, workspaceID } from '../src/core/ids.js';
+import { monitorID, workspaceID, type WorkspaceID } from '../src/core/common/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
 import { Fork } from '../src/core/tree/fork.js';
 import { Leaf } from '../src/core/tree/leaf.js';

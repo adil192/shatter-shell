@@ -2,7 +2,7 @@ import type Meta from 'gi://Meta';
 
 import type { WorkspaceList } from '../../core/tree/workspace_list.js';
 
-import { workspaceID } from '../../core/ids.js';
+import { workspaceID, type WorkspaceID } from '../../core/common/ids.js';
 
 export class MutterWorkspaces implements WorkspaceList {
     /** Each workspace's index when they were last listed; a lookup checks it with one call to mutter */

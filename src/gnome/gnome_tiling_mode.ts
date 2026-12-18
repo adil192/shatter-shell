@@ -5,8 +5,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type { Ext } from '../ext.js';
 
+import { monitorID, type MonitorID, type WindowID } from '../core/common/ids.js';
 import * as geom from '../core/geom.js';
-import { monitorID } from '../core/ids.js';
 import * as movement from '../core/movement.js';
 import { Leaf } from '../core/tree/leaf.js';
 import { Direction } from '../core/tree/placement.js';

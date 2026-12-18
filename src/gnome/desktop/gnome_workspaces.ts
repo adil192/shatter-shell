@@ -6,7 +6,7 @@ import type { Signals } from '../../core/signals.js';
 import type { Ext } from '../../ext.js';
 import type { GShatterWindow } from '../windows/g_shatter_window.js';
 
-import { workspaceID } from '../../core/ids.js';
+import { workspaceID, type WorkspaceID } from '../../core/common/ids.js';
 
 const wom = global.workspace_manager;
 
