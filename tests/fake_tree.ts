@@ -45,18 +45,16 @@ export function windows(moved: Map<number, Mtk.Rectangle>, focused: number | nul
 
 export function forest_of(focused: number | null = null) {
     const workspaces: Array<Workspace> = [workspace(), workspace()];
-    const warnings: Array<string> = [];
-    const forest = new Forest<FakeTabBar>(
+    const forest = new Forest(
         {
             index_of: w => workspaceID(workspaces.indexOf(w)),
             at: i => workspaces[i] ?? null,
             active: () => workspaces[0]!,
         },
         new LayoutSizes(1),
-        { warn: message => warnings.push(message), error: message => warnings.push(message) },
     );
     const moved = new Map<number, Mtk.Rectangle>();
-    return { forest, warnings, moved, w: windows(moved, focused) };
+    return { forest, moved, w: windows(moved, focused) };
 }
 
 export const layout_of = (tab_height = 0): Layout => ({

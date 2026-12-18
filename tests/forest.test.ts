@@ -136,7 +136,6 @@ describe('Forest', () => {
             assert.ok(leaf.is_leaf());
             const bar = new FakeTabBar();
             leaf.create_tab_bar(() => bar);
-            leaf.idx = made.forest.stacks.insert(bar);
             return { ...made, leaf, bar };
         }
 
@@ -289,9 +288,7 @@ describe('Forest', () => {
                         case 3: {
                             const side = fork && win !== undefined ? fork.find_branch(win.id) : null;
                             if (!side?.is_leaf() || side.tabbed) break;
-                            const bar = new FakeTabBar();
-                            side.create_tab_bar(() => bar);
-                            side.idx = forest.stacks.insert(bar);
+                            side.create_tab_bar(() => new FakeTabBar());
                             fork!.lay_out(layout, fork!.area);
                             break;
                         }

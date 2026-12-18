@@ -9,7 +9,6 @@ import { Node } from './node.js';
 
 /** A window, or windows shown one at a time under a tab bar */
 export class Leaf extends Node {
-    idx: number | null = null;
     rect: Mtk.Rectangle | null = null;
 
     private readonly _windows: Array<ShatterWindow>;
@@ -26,7 +25,7 @@ export class Leaf extends Node {
     toJson(): LeafJson {
         return {
             kind: 'leaf',
-            idx: this.idx,
+            tabbed: this.tabbed,
             ids: this._windows.map(window => window.id),
             active: this._active.id,
             rect: this.rect ? rectToJson(this.rect) : undefined,
@@ -44,7 +43,6 @@ export class Leaf extends Node {
         const at = windows.indexOf(active);
         for (const window of windows.slice(0, at).toReversed()) leaf.insert(window, false);
         for (const window of windows.slice(at + 1)) leaf.insert(window, true);
-        leaf.idx = json.idx;
         leaf.rect = json.rect ? rectFromJson(json.rect) : null;
         return leaf;
     }
@@ -227,7 +225,7 @@ export class Leaf extends Node {
 
 export type LeafJson = {
     kind: 'leaf';
-    idx: number | null;
+    tabbed: boolean;
     ids: Array<WindowID>;
     active: WindowID;
     rect?: MtkRectangleJson;

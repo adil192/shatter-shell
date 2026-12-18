@@ -95,14 +95,13 @@ class RecordingPort implements DropPort {
 
 function dropping() {
     const workspaces: Array<Workspace> = [workspace(), workspace()];
-    const forest = new Forest<FakeTabBar>(
+    const forest = new Forest(
         {
             index_of: w => workspaceID(workspaces.indexOf(w)),
             at: i => workspaces[i] ?? null,
             active: () => workspaces[0]!,
         },
         new LayoutSizes(1),
-        { warn: () => {}, error: () => {} },
     );
     const port = new RecordingPort();
     const all = new Map<number, ShatterWindow>();
@@ -125,7 +124,6 @@ function dropping() {
         const leaf = win(id).leaf!;
         const bar = new FakeTabBar();
         leaf.create_tab_bar(() => bar);
-        leaf.idx = forest.stacks.insert(bar);
         return leaf;
     };
 

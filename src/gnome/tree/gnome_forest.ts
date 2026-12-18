@@ -17,11 +17,11 @@ export type GnomeForestJson = {
 
 /** The GNOME side of the Forest: tiles windows into its trees and lays them out, while auto-tiling is on */
 export class GnomeForest {
-    forest: Forest<StackTabBar>;
+    forest: Forest;
 
     constructor(
         private readonly ext: Ext,
-        forest: Forest<StackTabBar>,
+        forest: Forest,
     ) {
         this.forest = forest;
     }
@@ -179,10 +179,8 @@ export class GnomeForest {
             }
         }
 
-        for (const stack of this.forest.stacks.values()) stack.destroy();
         for (const fork of this.forest.forks()) fork.destroy();
 
-        this.forest.stacks.truncate(0);
         this.ext.show_border_on_focused();
     }
 
@@ -342,17 +340,11 @@ export class GnomeForest {
     }
 
     private add_tabs(leaf: Leaf) {
-        leaf.create_tab_bar(stack => {
-            const bar = new StackTabBar(this.ext, stack);
-            stack.idx = this.forest.stacks.insert(bar);
-            return bar;
-        });
+        leaf.create_tab_bar(leaf => new StackTabBar(this.ext, leaf));
     }
 
     private remove_tabs(leaf: Leaf) {
-        if (leaf.idx !== null) this.forest.stacks.remove(leaf.idx);
         leaf.destroy_tab_bar();
-        leaf.idx = null;
     }
 
     create_stack(window: GShatterWindow) {

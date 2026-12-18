@@ -6,6 +6,7 @@ import type { ShatterWindow } from '../src/core/shatter_window.js';
 import type { TabBar } from '../src/core/tree/tab_bar.js';
 
 import { Leaf } from '../src/core/tree/leaf.js';
+import { FakeTabBar } from './fake_tree.js';
 
 function window(id: number): ShatterWindow {
     return {
@@ -59,6 +60,19 @@ describe('Node', () => {
         leaf.insert(b, true);
         assert.equal(leaf.tabbed, true);
         assert.deepEqual(ids(leaf), [a.id, b.id]);
+    });
+
+    test('has tabs exactly while it has a bar, which goes with its tabs', () => {
+        const leaf = new Leaf(a);
+        const bar = new FakeTabBar();
+        leaf.create_tab_bar(() => bar);
+        leaf.create_tab_bar(() => new FakeTabBar());
+        assert.equal(leaf.tab_bar, bar);
+
+        leaf.destroy_tab_bar();
+        assert.equal(leaf.tabbed, false);
+        assert.equal(leaf.tab_bar, null);
+        assert.equal(bar.destroyed, true);
     });
 });
 
