@@ -1,5 +1,6 @@
 [org.gnome.desktop.wm.keybindings]
 close = ['<Alt>F4', '<Super>q']
+maximize = []
 minimize = []
 toggle-maximized = ['<Super>m']
 unmaximize = []
