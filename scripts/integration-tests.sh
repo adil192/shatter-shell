@@ -49,6 +49,7 @@ for i in "${!TESTS[@]}"; do
             SHELL_BACKGROUND_IMAGE=/usr/share/backgrounds/gnome/adwaita-l.jxl \
             GDK_DEBUG="${GDK_DEBUG:-no-portals}" \
             GSETTINGS_SCHEMA_DIR="${GSETTINGS_SCHEMA_DIR:-/usr/share/glib-2.0/schemas}" \
+            GSETTINGS_BACKEND=memory \
             GNOME_SHELL_SESSION_MODE="user" \
             GSK_RENDERER=cairo \
             LIBGL_ALWAYS_SOFTWARE=1 \
