@@ -2,7 +2,7 @@
     "name": "Shatter Shell",
     "uuid": "shatter-shell@adilhanney.com",
     "gettext-domain": "shatter-shell@adilhanney.com",
-    "version-name": "2.7.3",
+    "version-name": "2.9.9",
     "version": 5,
     "settings-schema": "org.gnome.shell.extensions.shatter-shell",
     "url": "https://github.com/adil192/shatter-shell/",
