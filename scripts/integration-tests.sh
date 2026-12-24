@@ -28,44 +28,45 @@ for i in "${!TESTS[@]}"; do
     testjs="${TESTS[$i]}"
     echo "[$((i + 1))/$TOTAL] Running ${testjs}..."
 
-    RUNTIME_DIR=$(mktemp -d)
-    chmod 700 "$RUNTIME_DIR"
-    LOG=$(mktemp)
+    (
+        RUNTIME_DIR=$(mktemp -d)
+        chmod 700 "$RUNTIME_DIR"
+        LOG=$(mktemp)
 
-    if env \
-        XDG_RUNTIME_DIR="$RUNTIME_DIR" \
-        GTK_A11Y=none \
-        META_DBUS_RUNNER_DISABLE_LOGIND_PASSTHROUGH=1 \
-        MESA_SHADER_CACHE_DISABLE=1 \
-        SHELL_BACKGROUND_IMAGE=/usr/share/backgrounds/gnome/adwaita-l.jxl \
-        GDK_DEBUG="${GDK_DEBUG:-no-portals}" \
-        GSETTINGS_SCHEMA_DIR="${GSETTINGS_SCHEMA_DIR:-/usr/share/glib-2.0/schemas}" \
-        GNOME_SHELL_SESSION_MODE="user" \
-        GSK_RENDERER=cairo \
-        LIBGL_ALWAYS_SOFTWARE=1 \
-        dbus-run-session -- \
-            gnome-shell-test-tool \
-                --headless \
-                --extension "${ZIP_FILE}" \
-                "$testjs" \
-        >"$LOG" 2>&1
-    then
-        # Only print shatter-shell output
-        grep 'shatter' "$LOG" || true
-        rm -f "$LOG"
+        # shellcheck disable=SC2329
+        cleanup() {
+            find "$RUNTIME_DIR" -type d -name doc -prune -exec fusermount3 -uz {} \; 2>/dev/null || true
+            rm -rf "$RUNTIME_DIR"
+            rm -f "$LOG"
+        }
+        trap cleanup EXIT
 
-        find "$RUNTIME_DIR" -type d -name doc -prune -exec fusermount3 -uz {} \; 2>/dev/null || true
-        rm -rf "$RUNTIME_DIR"
-    else
-        STATUS=$?
+        if env \
+            XDG_RUNTIME_DIR="$RUNTIME_DIR" \
+            GTK_A11Y=none \
+            META_DBUS_RUNNER_DISABLE_LOGIND_PASSTHROUGH=1 \
+            MESA_SHADER_CACHE_DISABLE=1 \
+            SHELL_BACKGROUND_IMAGE=/usr/share/backgrounds/gnome/adwaita-l.jxl \
+            GDK_DEBUG="${GDK_DEBUG:-no-portals}" \
+            GSETTINGS_SCHEMA_DIR="${GSETTINGS_SCHEMA_DIR:-/usr/share/glib-2.0/schemas}" \
+            GNOME_SHELL_SESSION_MODE="user" \
+            GSK_RENDERER=cairo \
+            LIBGL_ALWAYS_SOFTWARE=1 \
+            dbus-run-session -- \
+                gnome-shell-test-tool \
+                    --headless \
+                    --extension "${ZIP_FILE}" \
+                    "$testjs" \
+            >"$LOG" 2>&1
+        then
+            # Only print shatter-shell output
+            grep 'shatter' "$LOG" || true
+        else
+            STATUS=$?
 
-        # Print full output
-        cat "$LOG" || true
-        rm -f "$LOG"
-
-        find "$RUNTIME_DIR" -type d -name doc -prune -exec fusermount3 -uz {} \; 2>/dev/null || true
-        rm -rf "$RUNTIME_DIR"
-
-        exit "$STATUS"
-    fi
+            # Print full output
+            cat "$LOG" || true
+            exit "$STATUS"
+        fi
+    )
 done
