@@ -48,7 +48,7 @@ help:
 	@echo "$$HELP"
 
 clean:
-	rm -rf _build schemas/gschemas.compiled target tsconfig.tsbuildinfo $(UUID)_*.zip
+	rm -rf _build schemas/gschemas.compiled target integration-tests/target tsconfig.tsbuildinfo $(UUID)_*.zip
 
 compile: _build/extension.js
 _build/extension.js: node_modules/.package-lock.json $(SOURCES) scripts/transpile.sh
