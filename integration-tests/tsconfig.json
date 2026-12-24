@@ -1,0 +1,22 @@
+{
+    "compileOnSave": true,
+    "compilerOptions": {
+        "target": "ES2023",
+        "strict": true,
+        "outDir": "./target",
+        "rootDir": ".",
+        "forceConsistentCasingInFileNames": true,
+        "lib": ["ES2023"],
+        "skipLibCheck": true,
+        "pretty": true,
+        "composite": true,
+        "moduleResolution": "NodeNext",
+        "module": "NodeNext",
+        "noUncheckedIndexedAccess": true,
+        "noImplicitOverride": true,
+        "noImplicitAny": true,
+        "noImplicitReturns": true,
+        "noImplicitThis": true
+    },
+    "include": ["*.ts", "utils/*.ts", "../src/*.d.ts"]
+}

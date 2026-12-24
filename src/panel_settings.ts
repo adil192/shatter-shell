@@ -142,6 +142,7 @@ function more_settings(ext: Ext, menu: PopupMenu) {
 
     const base = new PopupBaseMenuItem();
     base.add_child(widget);
+    base.name = 'shatter-shell-menu-more-settings';
     base.connect('activate', () => {
         ext.extension?.openPreferences();
         close_menu_after_300ms(ext, menu);

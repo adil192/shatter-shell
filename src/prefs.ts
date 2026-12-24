@@ -19,6 +19,7 @@ export default class ShatterShellPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage();
         window.add(page);
         window.default_height = 720;
+        window.height_request = 699;
 
         {
             const group = new Adw.PreferencesGroup({ title: _('General') });

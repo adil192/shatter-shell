@@ -1,4 +1,4 @@
-name: Build
+name: Build and test
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build:
-    name: Build
+    name: Build and test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -20,8 +20,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            ~/.npm
-            target
+            ~/.npm/
+            integration-tests/target/
+            target/
             schemas/gschemas.compiled
             *.tsbuildinfo
           key: ${{ runner.os }}-shatter-${{ hashFiles('metadata.json') }}-${{ hashFiles('**/package.json') }}
@@ -44,7 +45,7 @@ jobs:
       - name: Run lints
         run: make lint
 
-      - name: Run tests
+      - name: Run unit tests
         run: make test
 
       - name: Shexli lints
@@ -58,3 +59,14 @@ jobs:
 
       - name: Check formatting
         run: make fmt-check
+
+      - name: Install gnome-shell
+        run: |
+          sudo apt-get update -yq
+          sudo apt-get install -yqq --no-install-recommends gnome-shell
+
+      - name: Run integration tests
+        run: |
+          glib-compile-schemas --strict "$GITHUB_WORKSPACE/schemas"
+          export GSETTINGS_SCHEMA_DIR="$GITHUB_WORKSPACE/schemas"
+          make integration
