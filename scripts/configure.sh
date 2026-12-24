@@ -9,10 +9,10 @@ if ! command -v gnome-extensions >/dev/null; then
 fi
 
 # Make sure user extensions are enabled
-dconf write /org/gnome/shell/disable-user-extensions false
+gsettings set org.gnome.shell disable-user-extensions false
 
 # Workspaces spanning displays works better with Shatter Shell
-dconf write /org/gnome/mutter/workspaces-only-on-primary false
+gsettings set org.gnome.mutter workspaces-only-on-primary false
 
 # Disable Pop Shell if installed
 if gnome-extensions list | grep pop-shell@system76.com; then
