@@ -69,7 +69,7 @@ export async function run() {
 
     // We set the min height in `fillPreferencesWindow`.
     // If a forbidden import was used, `fillPreferencesWindow` will not get called.
-    if (min_frame_height !== 699) {
+    if (min_frame_height !== 369) {
         const frame = dialog.get_frame_rect();
         throw new Error(
             `Prefs dialog has not been setup.
