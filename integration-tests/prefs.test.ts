@@ -62,7 +62,7 @@ export async function run() {
         let known: boolean;
         [known, , min_client_height] = dialog.get_min_size();
         console.log(`shatter-shell: known=${known} height=${min_client_height}`);
-        if (!known || min_client_height <= 1) continue;
+        if (!known || min_client_height <= 250) continue;
 
         min_frame_height = dialog.client_rect_to_frame_rect(Mtk.Rectangle.new(0, 0, 1, min_client_height)).height;
     } while (slept <= 1000 && min_frame_height == 0);
