@@ -152,6 +152,7 @@ export class GShatterWindow implements ShatterWindow {
     request_activate(move_mouse: boolean = true): void {
         // Quit if window is destroying/destroyed.
         if (!this.actor_exists()) return;
+        if (!this.meta.mapped || this.meta.is_mapped_inhibited()) return;
 
         // Quit if window has override-redirect set.
         if (this.meta.is_override_redirect()) return;
