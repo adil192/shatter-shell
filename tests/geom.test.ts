@@ -5,11 +5,11 @@ import { describe, test } from 'node:test';
 import {
     add,
     clamp,
-    diff,
     downward_distance,
     fmt,
     intersection,
     leftward_distance,
+    move_edges,
     nearest_side,
     overlay_area,
     rightward_distance,
@@ -65,18 +65,33 @@ describe('add', () => {
     });
 });
 
-describe('diff', () => {
-    test('is how much each field changes from the first to the second', () => {
-        const from = Mtk.Rectangle.new(1, 2, 3, 4);
-        const to = Mtk.Rectangle.new(11, -18, 33, 0);
-        assert.deepEqual(diff(from, to), Mtk.Rectangle.new(10, -20, 30, -4));
+describe('move_edges', () => {
+    test('moves an edge that stays inside the bounds', () => {
+        const rect = Mtk.Rectangle.new(50, 0, 50, 100);
+        const delta = Mtk.Rectangle.new(-10, 0, 10, 0);
+        const bounds = Mtk.Rectangle.new(0, 0, 100, 100);
+        move_edges(rect, delta, bounds);
+        assert.deepEqual(rect, Mtk.Rectangle.new(40, 0, 60, 100));
     });
 
-    test('adding the difference to the first gives the second', () => {
-        const from = Mtk.Rectangle.new(5, 6, 7, 8);
-        const to = Mtk.Rectangle.new(0, 10, 20, 3);
-        add(from, diff(from, to));
-        assert.deepEqual(from, to);
+    test('keeps the right edge in place when the left edge is already at the bounds', () => {
+        const rect = Mtk.Rectangle.new(0, 0, 50, 100);
+        const delta1 = Mtk.Rectangle.new(0, 0, 10, 0);
+        const delta2 = Mtk.Rectangle.new(-10, 0, 10, 0);
+        const bounds = Mtk.Rectangle.new(0, 0, 100, 100);
+        move_edges(rect, delta1, bounds);
+        move_edges(rect, delta2, bounds);
+        assert.deepEqual(rect, Mtk.Rectangle.new(0, 0, 60, 100));
+    });
+
+    test('keeps the bottom edge in place when the top edge is already at the bounds', () => {
+        const rect = Mtk.Rectangle.new(0, 0, 100, 50);
+        const delta1 = Mtk.Rectangle.new(0, 0, 0, 10);
+        const delta2 = Mtk.Rectangle.new(0, -10, 0, 10);
+        const bounds = Mtk.Rectangle.new(0, 0, 100, 100);
+        move_edges(rect, delta1, bounds);
+        move_edges(rect, delta2, bounds);
+        assert.deepEqual(rect, Mtk.Rectangle.new(0, 0, 100, 60));
     });
 });
 
