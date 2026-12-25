@@ -113,8 +113,8 @@ class TabButton extends St.Button {
     }
 
     set_active(tabActive: TabActive) {
-        const hint_color_rgba = this._settings.get_hint_color_rgba();
-        this.style = `--accent-color: ${hint_color_rgba};`;
+        const hint_color = this._settings.get_hint_color();
+        this.style = `--accent-color: ${hint_color};`;
 
         switch (tabActive) {
             case TabActive.active:

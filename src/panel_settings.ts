@@ -296,43 +296,53 @@ function tiled(ext: Ext) {
 }
 
 function color_selector(ext: Ext, menu: PopupMenu) {
-    const color_selector_item = new PopupMenuItem(_('Active hint color'));
-    const color_button = new St.Button();
     const settings = ext.settings;
-    const hint_color_rgba = settings.get_hint_color_rgba();
-
-    // TODO, find a way to expand the button text, :)
-    color_button.label = '           '; // blank for now
-    color_button.set_style(`background-color: ${hint_color_rgba}; border: 2px solid lightgray; border-radius: 2px`);
-
-    settings.ext.connect('changed', (_, key) => {
-        if (key === 'hint-color-rgba') {
-            const hint_color_rgba = settings.get_hint_color_rgba();
-            color_button.set_style(
-                `background-color: ${hint_color_rgba}; border: 2px solid lightgray; border-radius: 2px`,
-            );
-        }
-    });
-
-    color_button.set_x_align(Clutter.ActorAlign.END);
-    color_button.set_x_expand(false);
-
+    const color_selector_item = new PopupMenuItem(_('Active hint color'));
     color_selector_item.label.get_clutter_text().set_x_expand(true);
     color_selector_item.label.set_y_align(Clutter.ActorAlign.CENTER);
 
-    color_selector_item.add_child(color_button);
-    color_button.connect('button-press-event', () => {
-        const path = get_current_path() + '/color_dialog/main.js';
-        const resp = GLib.spawn_command_line_async(`gjs --module "${path}"`);
-        if (!resp) return;
-
-        close_menu_after_300ms(ext, menu);
+    const reset_button = new St.Button({
+        child: new St.Icon({
+            icon_name: 'edit-undo-symbolic',
+            icon_size: 12,
+        }),
+        accessible_name: _('Reset color'),
     });
+    reset_button.connect_object('clicked', () => settings.set_hint_color(null), menu);
+    color_selector_item.add_child(reset_button);
+
+    const color_button = new St.Button({
+        x_align: Clutter.ActorAlign.END,
+        x_expand: false,
+        accessible_name: _('Pick a color'),
+    });
+    color_button.connect_object(
+        'clicked',
+        () => {
+            const opened = openColorDialog();
+            if (opened) close_menu_after_300ms(ext, menu);
+        },
+        menu,
+    );
+    color_selector_item.add_child(color_button);
+
+    const on_hint_color_changed = () => {
+        const hint_color = settings.get_hint_color();
+        color_button.set_style(`background-color: ${hint_color}; border-radius: 8px; width: 91px; height: 32px;`);
+        reset_button.visible = hint_color !== '-st-accent-color';
+    };
+    settings.ext.connect_object('changed::hint-color-rgba', on_hint_color_changed, menu);
+    on_hint_color_changed();
 
     return color_selector_item;
 }
 
 function openShortcutsDialog() {
     const path = get_current_path() + '/shortcuts_dialog/main.js';
+    return GLib.spawn_command_line_async(`gjs --module "${path}"`);
+}
+
+function openColorDialog() {
+    const path = get_current_path() + '/color_dialog/main.js';
     return GLib.spawn_command_line_async(`gjs --module "${path}"`);
 }

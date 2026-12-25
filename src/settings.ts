@@ -21,8 +21,6 @@ function gio_settings_from_schema(schema: string): Gio.Settings {
     return new Gio.Settings({ settings_schema: schemaObj });
 }
 
-export const DEFAULT_HINT_COLOR = 'rgba(53, 132, 228, 1)'; // adwaita blue
-
 export const extSettings = gio_settings_from_schema('org.gnome.shell.extensions.shatter-shell');
 
 // oxfmt-ignore
@@ -58,8 +56,17 @@ export class ExtensionSettings {
     get_gap_outer() { return this.ext.get_uint('gap-outer'); }
     set_gap_outer(value: number) { this.ext.set_uint('gap-outer', value); }
 
-    get_hint_color_rgba() { return this.ext.get_string('hint-color-rgba'); }
-    set_hint_color_rgba(value: string) { this.ext.set_string('hint-color-rgba', value); }
+    get_hint_color() {
+        const value = this.ext.get_string('hint-color-rgba');
+        return value.length ? value : '-st-accent-color';
+    }
+    set_hint_color(value: string | null) {
+        if (value === null || value === '-st-accent-color') {
+            this.ext.set_string('hint-color-rgba', '');
+        } else {
+            this.ext.set_string('hint-color-rgba', value);
+        }
+    }
 
     get_row_size() { return this.ext.get_uint('row-size'); }
     set_row_size(value: number) { this.ext.set_uint('row-size', value); }

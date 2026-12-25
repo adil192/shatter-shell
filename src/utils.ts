@@ -1,36 +1,7 @@
-import Cogl from 'gi://Cogl';
 import Gio from 'gi://Gio';
 import Mtk from 'gi://Mtk';
 
 import { Log } from './log.js';
-
-export function exists(path: string): boolean {
-    return Gio.File.new_for_path(path).query_exists(null);
-}
-
-/**
- * Whether `color` is dark based on its WCAG relative luminance.
- * https://stackoverflow.com/a/41491220 - the advanced solution
- * @param color - the RGBA or hex string value
- * @returns Whether the color is dark
- */
-export function is_dark(color: Cogl.Color): boolean {
-    /// Maps an sRGB component to its linear intensity.
-    const linearize = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-
-    const luminance =
-        0.2126 * linearize(color.get_red())
-        + 0.7152 * linearize(color.get_green())
-        + 0.0722 * linearize(color.get_blue());
-
-    return luminance <= 0.179;
-}
-
-export function fmtRgba(color: Cogl.Color): string {
-    return color.alpha < 255
-        ? `rgba(${color.red}, ${color.green}, ${color.blue}, ${color.alpha / 255})`
-        : `rgb(${color.red}, ${color.green}, ${color.blue})`;
-}
 
 export function async_process_ipc(argv: Array<string>) {
     const { SubprocessLauncher, SubprocessFlags } = Gio;
