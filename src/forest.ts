@@ -66,7 +66,7 @@ export type ForestJson = {
  * arrangement.
  */
 export class Forest extends Ecs.World {
-    private readonly _trees = new Set<Tree>();
+    private _trees: Tree[] = [];
 
     /** Stores window positions that have been requested. */
     requested: Map<Entity, Request> = new Map();
@@ -81,7 +81,7 @@ export class Forest extends Ecs.World {
 
     toJson(): ForestJson {
         return {
-            trees: [...this.trees].map(tree => tree.toJson()),
+            trees: this.trees.map(tree => tree.toJson()),
             requested: Array.from(this.requested).map(([entity, request]) => [
                 entity,
                 { ...request, rect: rectToJson(request.rect) },
@@ -160,7 +160,7 @@ export class Forest extends Ecs.World {
             if (root?.inner.kind !== Node.NodeKind.FORK) continue;
 
             tree.root = root.inner.fork;
-            forest._trees.add(tree);
+            forest._trees.push(tree);
         }
 
         // Each stack keeps its slot, which minimized windows remember it by
@@ -410,7 +410,7 @@ export class Forest extends Ecs.World {
         const workspace = manager.get_workspace_by_index(id[1]) ?? manager.get_active_workspace();
         const tree = new Tree(id[0], workspace);
         tree.root = this.create_fork(Node.Node.window(window), null, area, tree)[1];
-        this._trees.add(tree);
+        this._trees.push(tree);
 
         return tree;
     }
@@ -420,7 +420,9 @@ export class Forest extends Ecs.World {
         const fork = this.forks.remove(entity);
         if (fork) {
             fork.destroy();
-            if (fork.is_root) this._trees.delete(fork.tree);
+            if (fork.is_root) {
+                this._trees = this._trees.filter(tree => tree !== fork.tree);
+            }
         }
 
         super.delete_entity(entity);
@@ -492,7 +494,7 @@ export class Forest extends Ecs.World {
         return reflow_fork;
     }
 
-    get trees(): ReadonlySet<Tree> {
+    get trees(): readonly Tree[] {
         return this._trees;
     }
 
