@@ -11,9 +11,9 @@ import type { Workspace, WorkspaceList } from '../src/core/workspace_list.js';
 import { Fork } from '../src/core/fork.js';
 import { monitorID, windowID, workspaceID } from '../src/core/ids.js';
 import { LayoutSizes } from '../src/core/layout_sizes.js';
-import { Node } from '../src/core/node.js';
+import { Node, NodeKind } from '../src/core/node.js';
 import { Orientation } from '../src/core/orientation.js';
-import { Tree } from '../src/core/tree.js';
+import { Tree, type TreeJson } from '../src/core/tree.js';
 
 /** A workspace whose index only the WorkspaceList may know */
 const workspace = (): Workspace => ({
@@ -34,6 +34,9 @@ class FakeWorkspaces implements WorkspaceList {
         return this.all[0]!;
     }
 }
+
+const holds = (branch: Node | null, id: number) =>
+    branch?.is_leaf() === true && branch.inner.windows.some(window => window.id === id);
 
 const moved = new Map<number, Mtk.Rectangle>();
 const moved_to = new Map<number, WorkspaceID>();
@@ -104,6 +107,66 @@ function stack_of(...windows: Array<ShatterWindow>): Node<Leaf> {
 const ids = (leaf: Leaf) => leaf.windows.map(window => window.id);
 
 describe('Tree', () => {
+    describe('fromJson', () => {
+        const revived = new Map<number, Fork>();
+        let saved: TreeJson;
+
+        beforeEach(() => {
+            revived.clear();
+            const { tree } = workspaces_and_tree(tree => {
+                const child = new Fork(Node.window(window(2)), Node.window(window(3)), at(500, 0, 500, 500), tree);
+                return new Fork(Node.window(window(1)), Node.fork(child), at(0, 0, 1000, 500), tree);
+            });
+            tree.move_to(workspaceID(1));
+            saved = tree.toJson();
+        });
+
+        const revive = (...open: Array<number>) => {
+            const windows = new Map(open.map(id => [id, window(id)]));
+            return Tree.fromJson(saved, new FakeWorkspaces(), true, id => windows.get(id) ?? null, revived);
+        };
+
+        test('brings back the same forks, which all share the tree', () => {
+            const tree = revive(1, 2, 3)!;
+
+            assert.equal(tree.index(), 1);
+            assert.equal(tree.root.is_root, true);
+            assert.ok(holds(tree.root.left, 1));
+            assert.ok(tree.root.right?.inner.kind === NodeKind.FORK);
+            const child = tree.root.right.inner.fork;
+            assert.ok(holds(child.left, 2) && holds(child.right, 3));
+            assert.equal(child.tree, tree);
+            assert.deepEqual([...revived.values()], [child, tree.root]);
+        });
+
+        test('a fork left with one branch gives way to it', () => {
+            const tree = revive(1, 3)!;
+
+            assert.ok(holds(tree.root.left, 1) && holds(tree.root.right, 3));
+            assert.deepEqual([...revived], [[saved.root.id, tree.root]]);
+        });
+
+        test('a root left with one window keeps it, and its area', () => {
+            const tree = revive(3)!;
+
+            assert.ok(holds(tree.root.left, 3));
+            assert.equal(tree.root.right, null);
+            assert.equal(tree.root.area.width, 1000);
+        });
+
+        test('a root left with only a fork takes its branches', () => {
+            const tree = revive(2, 3)!;
+
+            assert.ok(holds(tree.root.left, 2) && holds(tree.root.right, 3));
+            assert.deepEqual([...revived], [[saved.root.id, tree.root]]);
+        });
+
+        test('is null when all of its windows are closed', () => {
+            assert.equal(revive(), null);
+            assert.equal(revived.size, 0);
+        });
+    });
+
     test('finds the index of its workspace, which stays put when others are removed', () => {
         const { workspaces, tree } = workspaces_and_tree(
             tree => new Fork(Node.window(window(1)), null, at(0, 0, 1, 1), tree),

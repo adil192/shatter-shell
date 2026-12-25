@@ -1,9 +1,10 @@
 import Mtk from 'gi://Mtk';
 
-import type { Fork, ForkJson } from './fork.js';
 import type { Layout } from './layout.js';
 import type { ShatterWindow } from './shatter_window.js';
+import type { Tree } from './tree.js';
 
+import { Fork, type ForkJson } from './fork.js';
 import { Leaf, type LeafJson } from './leaf.js';
 
 export enum NodeKind {
@@ -34,6 +35,18 @@ export class Node<T extends NodeADT = NodeADT> {
         }
 
         return this.inner.toJson();
+    }
+
+    static fromJson(
+        json: NodeJson,
+        tree: Tree,
+        window_of: (id: WindowID) => ShatterWindow | null,
+        revived: Map<number, Fork>,
+    ): Node | null {
+        if (json.kind === NodeKind.FORK) return Fork.fromJson(json.fork, tree, window_of, revived);
+
+        const leaf = Leaf.fromJson(json, window_of);
+        return leaf ? new Node(leaf) : null;
     }
 
     /** Create a fork variant of a `Node` */

@@ -3,14 +3,12 @@ import Mtk from 'gi://Mtk';
 import type { Layout } from './layout.js';
 import type { LayoutSizes } from './layout_sizes.js';
 import type { Leaf } from './leaf.js';
-import type { Node } from './node.js';
 import type { ShatterWindow } from './shatter_window.js';
 import type { Tree } from './tree.js';
 
 import { rectToJson, rectFromJson, type MtkRectangleJson } from './geom.js';
-import * as node from './node.js';
+import { Node, NodeKind, type NodeJson } from './node.js';
 import { Orientation } from './orientation.js';
-const { NodeKind } = node;
 
 const XPOS = 'x' as const;
 const YPOS = 'y' as const;
@@ -19,8 +17,8 @@ const HEIGHT = 'height' as const;
 
 export type ForkJson = {
     id: number;
-    left: node.NodeJson;
-    right?: node.NodeJson;
+    left: NodeJson;
+    right?: NodeJson;
     area: MtkRectangleJson;
     length_left: number;
     prev_length_left: number;
@@ -121,8 +119,40 @@ export class Fork {
         };
     }
 
-    static fromJson(json: ForkJson, left: Node, right: Node | null, tree: Tree) {
-        let fork = new Fork(left, right, rectFromJson(json.area), tree, json.orientation);
+    /**
+     * Null once none of its windows are open any more, and only the other branch if one
+     * branch's windows are all closed, unless it's the root. Fills `revived` with each
+     * revived fork by the id it was saved with.
+     */
+    static fromJson(
+        json: ForkJson,
+        tree: Tree,
+        window_of: (id: WindowID) => ShatterWindow | null,
+        revived: Map<number, Fork>,
+        is_root = false,
+    ): Node | null {
+        let left = Node.fromJson(json.left, tree, window_of, revived);
+        let right = json.right ? Node.fromJson(json.right, tree, window_of, revived) : null;
+        const kept = left ? json.left : json.right;
+        if (right && !left) {
+            // Swap so that left is not null
+            left = right;
+            right = null;
+        }
+
+        if (!left || (!right && !is_root)) {
+            return left;
+        }
+
+        // A root that keeps only a fork takes that fork's branches, as detaching does
+        if (!right && left.inner.kind === NodeKind.FORK) {
+            const child = left.inner.fork;
+            left = child.left;
+            right = child.right;
+            if (kept?.kind === NodeKind.FORK) revived.delete(kept.fork.id);
+        }
+
+        const fork = new Fork(left, right, rectFromJson(json.area), tree, json.orientation);
         fork.length_left = json.length_left;
         fork.prev_length_left = json.prev_length_left;
         fork.prev_ratio = json.prev_ratio;
@@ -130,7 +160,8 @@ export class Fork {
         fork.orientation_changed = json.orientation_changed;
         fork.smart_gapped = json.smart_gapped;
         fork.n_toggled = json.n_toggled;
-        return fork;
+        revived.set(json.id, fork);
+        return Node.fork(fork);
     }
 
     get left(): Node {

@@ -1,13 +1,13 @@
 import Mtk from 'gi://Mtk';
 
+import type { Leaf } from './core/leaf.js';
 import type { ShatterWindow } from './core/shatter_window.js';
 import type { WorkspaceList } from './core/workspace_list.js';
 import type { Ext } from './extension.js';
 
 import * as arena from './arena.js';
-import { Fork, type ForkJson } from './core/fork.js';
+import { Fork } from './core/fork.js';
 import * as geom from './core/geom.js';
-import { Leaf } from './core/leaf.js';
 import * as movement from './core/movement.js';
 import * as Node from './core/node.js';
 import { Orientation } from './core/orientation.js';
@@ -75,65 +75,21 @@ export class Forest {
         on_primary: (monitor: MonitorID) => boolean,
         revived: Map<number, Fork>,
     ) {
-        const stacks = new Map<number, Leaf>();
-
-        // Windows closed while the extension was off are left out, and a fork that
-        // loses a branch to them gives way to its other branch
-        const revive_node = (json: Node.NodeJson, tree: Tree): Node.Node | null => {
-            if (json.kind === Node.NodeKind.FORK) {
-                return revive_fork(json.fork, tree, false);
-            }
-
-            const leaf = Leaf.fromJson(json, window_of);
-            if (!leaf) return null;
-            if (leaf.tab_bar_idx !== null) stacks.set(leaf.tab_bar_idx, leaf);
-            return new Node.Node(leaf);
-        };
-
-        const revive_fork = (json: ForkJson, tree: Tree, root: boolean): Node.Node | null => {
-            let left = revive_node(json.left, tree);
-            let right = json.right ? revive_node(json.right, tree) : null;
-            const kept = left ? json.left : json.right;
-            if (right && !left) {
-                // Swap so that left is not null
-                left = right;
-                right = null;
-            }
-
-            if (!left || (!right && !root)) {
-                return left ?? right;
-            }
-
-            // A root that keeps only a fork takes that fork's branches, as detaching does
-            if (!right && left.inner.kind === Node.NodeKind.FORK) {
-                const child = left.inner.fork;
-                left = child.left;
-                right = child.right;
-                if (kept?.kind === Node.NodeKind.FORK) {
-                    revived.delete(kept.fork.id);
-                }
-            }
-
-            const fork = Fork.fromJson(json, left, right, tree);
-            revived.set(json.id, fork);
-            return Node.Node.fork(fork);
-        };
-
-        for (const { root: saved, monitor, workspace } of json.trees) {
-            const place = this.workspaces.at(workspace) ?? this.workspaces.active();
-            const tree = new Tree(monitor, place, on_primary(monitor), this.workspaces);
-            const root = revive_fork(saved, tree, true);
-            if (root?.inner.kind !== Node.NodeKind.FORK) continue;
-
-            tree.root = root.inner.fork;
-            this._trees.add(tree);
+        for (const saved of json.trees) {
+            const tree = Tree.fromJson(saved, this.workspaces, on_primary(saved.monitor), window_of, revived);
+            if (tree) this._trees.add(tree);
         }
 
         // Each stack keeps its slot, which minimized windows remember it by
         const slots: Array<StackTabBar | null> = [];
-        for (const [idx, leaf] of stacks) {
-            leaf.create_tab_bar(leaf => (slots[idx] = make_tab_bar(leaf)));
-            leaf.tab_bar?.redraw();
+        for (const { root } of this.trees) {
+            for (const { inner: leaf } of this.iter(root)) {
+                if (leaf.kind !== Node.NodeKind.LEAF || leaf.tab_bar_idx === null) continue;
+
+                const idx = leaf.tab_bar_idx;
+                leaf.create_tab_bar(leaf => (slots[idx] = make_tab_bar(leaf)));
+                leaf.tab_bar?.redraw();
+            }
         }
         this.stacks = Arena.fromJson(slots);
     }

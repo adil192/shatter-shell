@@ -1,10 +1,10 @@
 import type Mtk from 'gi://Mtk';
 
-import type { Fork, ForkJson } from './fork.js';
 import type { Layout } from './layout.js';
 import type { ShatterWindow } from './shatter_window.js';
 import type { Workspace, WorkspaceList } from './workspace_list.js';
 
+import { Fork, type ForkJson } from './fork.js';
 import { NodeKind } from './node.js';
 
 export type TreeJson = {
@@ -35,6 +35,23 @@ export class Tree {
 
     toJson(): TreeJson {
         return { root: this.root.toJson(), monitor: this.monitor, workspace: this.index() };
+    }
+
+    /** Null once none of its windows are open any more */
+    static fromJson(
+        json: TreeJson,
+        workspaces: WorkspaceList,
+        on_primary_display: boolean,
+        window_of: (id: WindowID) => ShatterWindow | null,
+        revived: Map<number, Fork>,
+    ): Tree | null {
+        const workspace = workspaces.at(json.workspace) ?? workspaces.active();
+        const tree = new Tree(json.monitor, workspace, on_primary_display, workspaces);
+        const root = Fork.fromJson(json.root, tree, window_of, revived, true);
+        if (root?.inner.kind !== NodeKind.FORK) return null;
+
+        tree.root = root.inner.fork;
+        return tree;
     }
 
     move_to(workspace: WorkspaceID) {
