@@ -15,7 +15,7 @@ export type MonitorInfo = {
 /** The part of a tiling tree that monitor changes need */
 type _Tree = {
     monitor: MonitorID;
-    workspace: WorkspaceID;
+    workspace: WorkspaceID | null;
 };
 
 /** Where a tree should be after the monitors changed */
@@ -40,7 +40,7 @@ export type MigrationPlan<Tree extends _Tree> = {
 export type TreeSnapshot<Tree extends _Tree> = Readonly<{
     tree: Tree;
     monitor: MonitorID;
-    workspace: WorkspaceID;
+    workspace: WorkspaceID | null;
     order: number;
 }>;
 
@@ -152,7 +152,7 @@ export function snapshot_monitors<Tree extends _Tree>(
         if (target === snapshot.monitor) {
             let workspaces = occupied.get(target);
             if (!workspaces) occupied.set(target, (workspaces = new Set()));
-            workspaces.add(snapshot.workspace);
+            if (snapshot.workspace !== null) workspaces.add(snapshot.workspace);
         } else {
             let moved = movers.get(target);
             if (!moved) movers.set(target, (moved = []));
@@ -183,7 +183,9 @@ export function plan_migrations<Tree extends _Tree>(
         // Keep each original monitor's trees contiguous, and
         // each workspace's trees in the order they were laid
         // out, so the arrangement survives the re-homing.
-        snapshot.sort((a, b) => a.monitor - b.monitor || a.workspace - b.workspace || a.order - b.order);
+        snapshot.sort(
+            (a, b) => a.monitor - b.monitor || (a.workspace ?? -1) - (b.workspace ?? -1) || a.order - b.order,
+        );
 
         let next = workspaceID(0);
         const taken = occupied.get(monitor) ?? new Set<WorkspaceID>();

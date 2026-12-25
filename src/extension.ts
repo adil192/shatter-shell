@@ -62,7 +62,8 @@ import { get_current_path } from './paths.js';
 import { Tags } from './tags.js';
 import { WindowAnimationController } from './window_animation_controller.js';
 
-type Migration = _Migration<Fork>;
+type TreePlace = { root: Fork; monitor: MonitorID; workspace: WorkspaceID | null };
+type Migration = _Migration<TreePlace>;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
 
 type ExtJson = {
@@ -1449,7 +1450,7 @@ export class Ext extends Ecs.System<ExtEvent> {
             if (!this.gnome_forest) return;
 
             for (const { root: f } of this.gnome_forest.forest.trees) {
-                const monitor = this.displays[1].has(f.monitor) ? f.monitor : this.displays[0];
+                const monitor = this.displays[1].has(f.tree.monitor) ? f.tree.monitor : this.displays[0];
                 const area = this.monitor_work_area(monitor);
 
                 f.smart_gapped = false;
@@ -1471,12 +1472,12 @@ export class Ext extends Ecs.System<ExtEvent> {
             const runner = (this.migration_exec = new exec.OnceExecutor(migrations));
             runner.start(
                 500,
-                ({ tree: fork, monitor, workspace, work_area }) => {
+                ({ tree, monitor, workspace, work_area }) => {
                     while (workspace >= wom.get_n_workspaces()) {
                         wom.append_new_workspace(false, global.get_current_time());
                     }
 
-                    fork.migrate(this, forest, work_area, monitor, workspace);
+                    tree.root.migrate(this, forest, work_area, monitor, workspace);
 
                     return GLib.SOURCE_CONTINUE;
                 },
@@ -1504,7 +1505,11 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
 
         const changes = match_monitors(old_displays, new_monitors, old_primary, primary_display);
-        const trees = Array.from(this.gnome_forest.forest.trees, tree => tree.root);
+        const trees = this.gnome_forest.forest.trees.map(tree => ({
+            root: tree.root,
+            monitor: tree.monitor,
+            workspace: tree.workspace_id(),
+        }));
         const { occupied, movers } = snapshot_monitors(trees, changes, new_monitors, primary_display, monitor =>
             this.should_ignore_workspace(monitor),
         );
@@ -1612,9 +1617,9 @@ export class Ext extends Ecs.System<ExtEvent> {
         return wom.get_workspace_by_index(id);
     }
 
-    placement(win: Window.GShatterWindow): MonitorWorkspaceID {
-        const fork = win.leaf?.parent;
-        return fork ? [fork.monitor, fork.workspace] : this.workspace_id(win);
+    placement(win: Window.GShatterWindow): [monitor: MonitorID, workspace: WorkspaceID | null] {
+        const tree = win.leaf?.parent?.tree;
+        return tree ? [tree.monitor, tree.workspace_id()] : this.workspace_id(win);
     }
 
     workspace_id(window: Window.GShatterWindow | null = null): MonitorWorkspaceID {

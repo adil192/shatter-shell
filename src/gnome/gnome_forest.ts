@@ -141,7 +141,7 @@ export class GnomeForest {
             const [, fork] = attached;
             if (fork.is_root && fork.smart_gapped && fork.right) {
                 fork.smart_gapped = false;
-                const rect = this.ext.monitor_work_area(fork.monitor);
+                const rect = this.ext.monitor_work_area(fork.tree.monitor);
 
                 rect.x += this.ext.sizes.gap_outer;
                 rect.y += this.ext.sizes.gap_outer;
@@ -228,7 +228,7 @@ export class GnomeForest {
             if (reflow_fork) {
                 const fork = reflow_fork[1];
                 if (fork.is_root && this.ext.settings.get_smart_gaps() && fork.right === null) {
-                    const rect = this.ext.monitor_work_area(fork.monitor);
+                    const rect = this.ext.monitor_work_area(fork.tree.monitor);
                     fork.set_area(rect);
                     fork.smart_gapped = true;
                 }

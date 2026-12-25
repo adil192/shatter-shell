@@ -89,31 +89,6 @@ export class Fork {
         return this.tree.root === this;
     }
 
-    get workspace(): WorkspaceID {
-        return this.tree.index();
-    }
-
-    set workspace(workspace: WorkspaceID) {
-        const found = global.workspace_manager.get_workspace_by_index(workspace);
-        if (found) this.tree.move_to(found);
-    }
-
-    get monitor(): MonitorID {
-        return this.tree.monitor;
-    }
-
-    set monitor(monitor: MonitorID) {
-        this.tree.monitor = monitor;
-    }
-
-    get on_primary_display(): boolean {
-        return this.tree.on_primary_display;
-    }
-
-    set on_primary_display(primary: boolean) {
-        this.tree.on_primary_display = primary;
-    }
-
     toJson(): ForkJson {
         return {
             entity: this.entity,
@@ -373,9 +348,10 @@ export class Fork {
         if (ext.gnome_forest && this.is_root) {
             const primary = global.display.get_primary_monitor() === monitor;
 
-            this.monitor = monitor;
-            this.workspace = workspace;
-            this.on_primary_display = primary;
+            this.tree.monitor = monitor;
+            const found = global.workspace_manager.get_workspace_by_index(workspace);
+            if (found) this.tree.move_to(found);
+            this.tree.on_primary_display = primary;
 
             const blocked = [];
 
