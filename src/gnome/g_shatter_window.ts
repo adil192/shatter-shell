@@ -1,4 +1,3 @@
-import Cogl from 'gi://Cogl';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
@@ -15,9 +14,7 @@ import { ShatterWindow } from '../core/shatter_window.js';
 import * as Events from '../events.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
-import { DEFAULT_HINT_COLOR } from '../settings.js';
 import { Tags } from '../tags.js';
-import * as utils from '../utils.js';
 import { GVisibility } from './g_visibility.js';
 
 const wom = global.workspace_manager;
@@ -170,22 +167,8 @@ export class GShatterWindow implements ShatterWindow {
      * - overlay
      */
     private update_hint_colors() {
-        // TODO: Probably move overlay color/opacity to prefs.js in future.
-        // For now, mimic the hint color with lower opacity.
-        const overlay_alpha_uint8 = 77;
-
-        const settings = this.ext.settings;
-        const hint_color_rgba = settings.get_hint_color_rgba();
-        let [valid, overlay_color] = Cogl.Color.from_string(hint_color_rgba);
-
-        if (!valid || utils.is_dark(overlay_color)) {
-            // too dark, use the blue overlay
-            [, overlay_color] = Cogl.Color.from_string(DEFAULT_HINT_COLOR);
-        }
-
-        overlay_color.alpha = overlay_alpha_uint8;
-
-        this.ext.overlay.set_style(`background: ${utils.fmtRgba(overlay_color)}`);
+        const hint_color = this.ext.settings.get_hint_color();
+        this.ext.overlay.set_style(`background: st-transparentize(${hint_color}, 0.7);`);
 
         this.update_border_style();
     }
@@ -522,13 +505,13 @@ export class GShatterWindow implements ShatterWindow {
 
     update_border_style() {
         const { settings } = this.ext;
-        const hint_color_rgba = settings.get_hint_color_rgba();
+        const hint_color = settings.get_hint_color();
         const is_gtk = this.meta.gtk_application_id !== null;
         const radius_value = is_gtk
             ? settings.get_active_hint_border_radius_gtk()
             : settings.get_active_hint_border_radius_non_gtk();
         if (this.border) {
-            this.border.set_style(`border-color: ${hint_color_rgba}; border-radius: ${radius_value}px;`);
+            this.border.set_style(`border-color: ${hint_color}; border-radius: ${radius_value}px;`);
         }
     }
 
