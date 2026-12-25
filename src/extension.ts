@@ -656,15 +656,13 @@ export class Ext extends Ecs.System<ExtEvent> {
         });
     }
 
-    on_destroy(win: Entity) {
-        // Exit tiling adjustment mode on window destroy.
-        if (this.gnome_tiling_mode.window !== null && win == this.gnome_tiling_mode.window.entity)
-            this.gnome_tiling_mode.exit();
+    on_destroy(window: Window.GShatterWindow) {
+        this.gnome_tiling_mode.forget(window);
 
-        this.focus_history.forget(win);
+        this.focus_history.forget(window.entity);
 
-        const window = this.windows.get(win);
-        if (!window) return;
+        // on_workspace_removed may have forgotten it already
+        if (!this.windows.contains(window.entity)) return;
 
         const stack = window.stack;
 
@@ -687,8 +685,8 @@ export class Ext extends Ecs.System<ExtEvent> {
                 const prev_window = this.windows.get(prev);
                 if (prev_window) {
                     if (prev_window.stack !== stack) {
-                        this.focus_history.restart_from(stack_object.active);
-                        this.windows.get(stack_object.active)?.request_activate();
+                        this.focus_history.restart_from(stack_object.active.entity);
+                        stack_object.active.request_activate();
                     }
                 }
             } else if (
@@ -699,16 +697,16 @@ export class Ext extends Ecs.System<ExtEvent> {
             ) {
                 // The stack dissolved, leaving just this window
                 const remaining = stack_node.windows[0];
-                if (remaining && !Ecs.entity_eq(remaining.entity, win) && !Ecs.entity_eq(remaining.entity, prev)) {
+                if (remaining && remaining !== window && !Ecs.entity_eq(remaining.entity, prev)) {
                     this.focus_history.restart_from(remaining.entity);
                     remaining.request_activate();
                 }
             }
         }
 
-        this.movements.remove(win);
-        this.windows.remove(win);
-        this.delete_entity(win);
+        this.movements.remove(window.entity);
+        this.windows.remove(window.entity);
+        this.delete_entity(window.entity);
     }
 
     /** Triggered when a window has been focused */
@@ -917,7 +915,7 @@ export class Ext extends Ecs.System<ExtEvent> {
                             return;
                         } else {
                             const stack = gnome_forest.forest.stacks.get(attachment);
-                            const active = stack && this.windows.get(stack.active);
+                            const active = stack?.active;
                             if (stack && active) {
                                 const stack_info = gnome_forest.find_stack(active);
                                 if (stack_info) {
@@ -971,7 +969,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         this.signals.connect_with(actor, () =>
             actor.connect('destroy', () => {
-                this.on_destroy(win.entity);
+                this.on_destroy(win);
                 this.signals.forget_source(actor);
             }),
         );

@@ -178,16 +178,12 @@ export class StackTabBar implements TabBar {
         this.tabs_destroy = this.widgets.tabs.connect('destroy', () => this.recreate_widgets());
     }
 
-    get active(): Entity {
-        return this.node.active.entity;
-    }
-
-    get prev_active(): Entity | null {
-        return this.node.prev_active?.entity ?? null;
+    get active(): GShatterWindow {
+        return this.node.active;
     }
 
     get active_id(): number {
-        return this.tabs.findIndex(tab => Ecs.entity_eq(tab.entity, this.active));
+        return this.tabs.findIndex(tab => Ecs.entity_eq(tab.entity, this.active.entity));
     }
 
     redraw() {
@@ -215,7 +211,7 @@ export class StackTabBar implements TabBar {
         if (!this.widgets) return;
 
         const entity = window.entity;
-        const active = Ecs.entity_eq(entity, this.active);
+        const active = window === this.active;
 
         const button = new TabButton(window, this.ext.settings);
         button.natural_height = this.tab_height - this.tab_separation;
@@ -237,8 +233,9 @@ export class StackTabBar implements TabBar {
     }
 
     activate_prev() {
-        if (this.prev_active !== null) {
-            this.activate(this.prev_active);
+        const prev = this.node.prev_active;
+        if (prev) {
+            this.activate(prev.entity);
         }
     }
 
@@ -250,16 +247,13 @@ export class StackTabBar implements TabBar {
         const permitted = this.permitted_to_show();
         if (this.widgets) this.widgets.tabs.visible = permitted;
 
-        const win = this.ext.windows.get(this.active);
-        if (!win) return;
-
-        this.active_connect(win.meta);
+        this.active_connect(this.active.meta);
 
         for (const tab of this.tabs) {
             let tab_active: TabActive;
 
             this.window_exec(tab, tab.entity, window => {
-                if (Ecs.entity_eq(this.active, tab.entity)) {
+                if (Ecs.entity_eq(this.active.entity, tab.entity)) {
                     tab_active = TabActive.active;
                     window.visibility.fade_in();
                 } else {
@@ -289,13 +283,8 @@ export class StackTabBar implements TabBar {
         // Attach this callback on both signals of the window
         const on_window_changed = () =>
             this.on_grab(() => {
-                const window = this.ext.windows.get(this.active);
-                if (window) {
-                    this.update_positions(window.meta.get_frame_rect());
-                    this.window_changed();
-                } else {
-                    this.active_disconnect();
-                }
+                this.update_positions(this.active.meta.get_frame_rect());
+                this.window_changed();
             });
 
         this.active_signals = [
@@ -315,17 +304,13 @@ export class StackTabBar implements TabBar {
         this.active_signals = null;
     }
 
-    private active_meta(): Meta.Window | undefined {
-        return this.ext.windows.get(this.active)?.meta;
-    }
-
     private bind_hint_events(tab: Tab) {
         const settings = this.ext.settings;
         const button = this.buttons.get(tab.button);
         if (button) {
             const change_id = settings.ext.connect('changed', (_, key) => {
                 if (key === 'hint-color-rgba') {
-                    const active = Ecs.entity_eq(tab.entity, this.active);
+                    const active = Ecs.entity_eq(tab.entity, this.active.entity);
                     button.set_active(active ? TabActive.active : TabActive.inactive);
                 }
                 return false;
@@ -333,7 +318,7 @@ export class StackTabBar implements TabBar {
             button.connect('destroy', () => {
                 settings.ext.disconnect(change_id);
             });
-            const active = Ecs.entity_eq(tab.entity, this.active);
+            const active = Ecs.entity_eq(tab.entity, this.active.entity);
             button.set_active(active ? TabActive.active : TabActive.inactive);
         }
     }
@@ -391,10 +376,10 @@ export class StackTabBar implements TabBar {
 
     private on_grab(or: () => void) {
         if (this.ext.grab.window !== null) {
-            if (this.ext.grab.window === this.ext.windows.get(this.active)) {
+            if (this.ext.grab.window === this.active) {
                 if (this.widgets) {
                     const parent = this.widgets.tabs.get_parent();
-                    const actor = this.active_meta()?.get_compositor_private<Meta.WindowActor | null>();
+                    const actor = this.active.meta.get_compositor_private<Meta.WindowActor | null>();
                     if (actor && parent) {
                         parent.set_child_below_sibling(this.widgets.tabs, actor);
                     }
@@ -429,10 +414,7 @@ export class StackTabBar implements TabBar {
             this.update_positions(this.rect);
             this.restack();
 
-            const window = this.ext.windows.get(this.active);
-            if (!window) return;
-
-            this.active_reconnect(window.meta);
+            this.active_reconnect(this.active.meta);
         }
     }
 
@@ -440,8 +422,7 @@ export class StackTabBar implements TabBar {
     reposition() {
         if (!this.widgets) return;
 
-        const window = this.ext.windows.get(this.active);
-        if (!window) return;
+        const window = this.active;
 
         const actor = window.meta.get_compositor_private<Meta.WindowActor | null>();
         if (!actor) {
@@ -475,8 +456,7 @@ export class StackTabBar implements TabBar {
     /** Whether the stack is permitted to show on the active workspace. */
     permitted_to_show(): boolean {
         const active = global.workspace_manager.get_active_workspace();
-        const window = this.active_meta();
-        return window?.located_on_workspace(active) ?? false;
+        return this.active.meta.located_on_workspace(active);
     }
 
     reset_visibility(permitted: boolean) {

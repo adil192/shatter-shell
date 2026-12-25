@@ -4,7 +4,6 @@ import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import type { Entity } from '../ecs.js';
 import type { Ext } from '../extension.js';
 import type { Leaf } from '../leaf.js';
 
@@ -36,7 +35,7 @@ export class GnomeTilingMode {
     moving: boolean = false;
     resizing_window: boolean = false;
 
-    private swap_window: Entity | null = null;
+    private swap_window: window.GShatterWindow | null = null;
 
     queue: exec.ChannelExecutor<() => void> = new exec.ChannelExecutor();
 
@@ -678,48 +677,24 @@ export class GnomeTilingMode {
     swap(selector: window.GShatterWindow | null) {
         if (selector) {
             this.ext.set_overlay(selector.frame());
-            this.swap_window = selector.entity;
+            this.swap_window = selector;
         }
     }
 
     swap_left() {
-        if (this.swap_window !== null) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.left(this.ext, window));
-            });
-        } else {
-            this.swap(this.ext.focus_selector.left(this.ext, null));
-        }
+        this.swap(this.ext.focus_selector.left(this.ext, this.swap_window));
     }
 
     swap_down() {
-        if (this.swap_window !== null) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.down(this.ext, window));
-            });
-        } else {
-            this.swap(this.ext.focus_selector.down(this.ext, null));
-        }
+        this.swap(this.ext.focus_selector.down(this.ext, this.swap_window));
     }
 
     swap_up() {
-        if (this.swap_window !== null) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.up(this.ext, window));
-            });
-        } else {
-            this.swap(this.ext.focus_selector.up(this.ext, null));
-        }
+        this.swap(this.ext.focus_selector.up(this.ext, this.swap_window));
     }
 
     swap_right() {
-        if (this.swap_window !== null) {
-            this.ext.windows.with(this.swap_window, window => {
-                this.swap(this.ext.focus_selector.right(this.ext, window));
-            });
-        } else {
-            this.swap(this.ext.focus_selector.right(this.ext, null));
-        }
+        this.swap(this.ext.focus_selector.right(this.ext, this.swap_window));
     }
 
     enter() {
@@ -754,22 +729,20 @@ export class GnomeTilingMode {
 
         let tree_swapped = false;
 
-        if (this.swap_window !== null) {
-            const meta_swap = this.ext.windows.get(this.swap_window);
-            if (meta_swap) {
-                if (this.ext.gnome_forest) {
-                    tree_swapped = true;
-                    this.ext.gnome_forest.attach_swap(meta_swap, win);
-                } else {
-                    this.ext.size_signals_block(meta_swap);
+        const swap = this.swap_window;
+        if (swap !== null) {
+            if (this.ext.gnome_forest) {
+                tree_swapped = true;
+                this.ext.gnome_forest.attach_swap(swap, win);
+            } else {
+                this.ext.size_signals_block(swap);
 
-                    meta_swap.move(win.frame(), () => {
-                        this.ext.size_signals_unblock(meta_swap);
-                    });
-                }
-
-                this.ext.register_fn(() => win.request_activate(true));
+                swap.move(win.frame(), () => {
+                    this.ext.size_signals_unblock(swap);
+                });
             }
+
+            this.ext.register_fn(() => win.request_activate(true));
         }
 
         if (!tree_swapped) {
@@ -802,6 +775,16 @@ export class GnomeTilingMode {
 
             // Disable tiling keybindings
             this.ext.keybindings.disable(this.keybindings).enable(this.ext.keybindings.window_focus);
+        }
+    }
+
+    /** Lets go of a window that is closing */
+    forget(win: window.GShatterWindow) {
+        if (this.window === win) {
+            this.exit();
+        }
+        if (this.swap_window === win) {
+            this.swap_window = null;
         }
     }
 
