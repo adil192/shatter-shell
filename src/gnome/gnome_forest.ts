@@ -213,9 +213,8 @@ export class GnomeForest {
     detach_window(win: GShatterWindow) {
         const stack = this.find_stack(win)?.[1].inner;
 
-        const prev_fork = win.leaf?.parent ?? null;
-        if (prev_fork) {
-            const reflow_fork = this.forest.detach(prev_fork.entity, win.entity);
+        if (win.leaf?.parent) {
+            const reflow_fork = this.forest.detach(win);
             this.ext.restore_place(win.entity);
 
             if (reflow_fork) {

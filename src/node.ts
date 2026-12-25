@@ -52,8 +52,8 @@ export class Node<T extends NodeADT = NodeADT> {
         return this.inner.kind === NodeKind.LEAF;
     }
 
-    has(entity: Entity): this is Node<Leaf> {
-        return this.is_leaf() && this.inner.windows.some(other => Ecs.entity_eq(entity, other.entity));
+    has(window: GShatterWindow): this is Node<Leaf> {
+        return this.is_leaf() && this.inner.windows.includes(window);
     }
 
     /** Asks if this fork is the fork we are looking for */
