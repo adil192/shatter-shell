@@ -35,9 +35,12 @@ export type ForkJson = {
 };
 
 /**
- * A tiling fork contains two children nodes.
+ * A tiling fork in a binary tree.
  *
- * These nodes may either be windows, or sub-forks. Only a tree's root fork may have one child, its left.
+ * Forks contain two children nodes,
+ * except for the tree's root fork which might only contain one.
+ *
+ * Child nodes may either be windows or sub-forks.
  */
 export class Fork {
     entity: Entity;
