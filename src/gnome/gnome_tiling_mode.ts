@@ -473,34 +473,31 @@ export class GnomeTilingMode {
     }
 
     resize_auto(direction: Direction) {
-        let mov1: [number, number, number, number], mov2: [number, number, number, number];
+        let mov1: Mtk.Rectangle, mov2: Mtk.Rectangle;
 
         const hrow = 64;
         const hcolumn = 64;
 
         switch (direction) {
             case Direction.Left:
-                mov1 = [hrow, 0, -hrow, 0];
-                mov2 = [0, 0, -hrow, 0];
+                mov1 = Mtk.Rectangle.new(hrow, 0, -hrow, 0);
+                mov2 = Mtk.Rectangle.new(0, 0, -hrow, 0);
                 break;
             case Direction.Right:
-                mov1 = [0, 0, hrow, 0];
-                mov2 = [-hrow, 0, hrow, 0];
+                mov1 = Mtk.Rectangle.new(0, 0, hrow, 0);
+                mov2 = Mtk.Rectangle.new(-hrow, 0, hrow, 0);
                 break;
             case Direction.Up:
-                mov1 = [0, hcolumn, 0, -hcolumn];
-                mov2 = [0, 0, 0, -hcolumn];
+                mov1 = Mtk.Rectangle.new(0, hcolumn, 0, -hcolumn);
+                mov2 = Mtk.Rectangle.new(0, 0, 0, -hcolumn);
                 break;
             case Direction.Down:
-                mov1 = [0, 0, 0, hcolumn];
-                mov2 = [0, -hcolumn, 0, hcolumn];
+                mov1 = Mtk.Rectangle.new(0, 0, 0, hcolumn);
+                mov2 = Mtk.Rectangle.new(0, -hcolumn, 0, hcolumn);
                 break;
         }
 
-        this.move_auto_(
-            new Mtk.Rectangle({ x: mov1[0], y: mov1[1], width: mov1[2], height: mov1[3] }),
-            new Mtk.Rectangle({ x: mov2[0], y: mov2[1], width: mov2[2], height: mov2[3] }),
-        );
+        this.move_auto_(mov1, mov2);
     }
 
     move_auto(
