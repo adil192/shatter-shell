@@ -1057,12 +1057,12 @@ export class Ext extends Ecs.System<ExtEvent> {
         // Fix phantom apps in dash
         const to_delete = [];
         for (const [entity, window] of this.windows.iter()) {
-            if (window.actor_exists()) continue;
-
-            if (this.gnome_forest) {
-                this.gnome_forest.detach_window(window);
-            } else {
-                to_delete.push(entity);
+            if (!window.actor_exists()) {
+                if (this.gnome_forest) {
+                    this.gnome_forest.detach_window(window);
+                } else {
+                    to_delete.push(entity);
+                }
             }
         }
 

@@ -153,8 +153,9 @@ export class Forest extends Ecs.World {
             const saved = saved_fork(entity);
             if (!saved) continue;
 
-            const manager = global.workspace_manager;
-            const place = manager.get_workspace_by_index(workspace) ?? manager.get_active_workspace();
+            const place =
+                global.workspace_manager.get_workspace_by_index(workspace)
+                ?? global.workspace_manager.get_active_workspace();
             const tree = new Tree(monitor, place);
             const root = revive_fork(saved, tree, true);
             if (root?.inner.kind !== Node.NodeKind.FORK) continue;
@@ -406,8 +407,8 @@ export class Forest extends Ecs.World {
     }
 
     add_tree(window: GShatterWindow, area: Mtk.Rectangle, id: MonitorWorkspaceID): Tree {
-        const manager = global.workspace_manager;
-        const workspace = manager.get_workspace_by_index(id[1]) ?? manager.get_active_workspace();
+        const workspace =
+            global.workspace_manager.get_workspace_by_index(id[1]) ?? global.workspace_manager.get_active_workspace();
         const tree = new Tree(id[0], workspace);
         tree.root = this.create_fork(Node.Node.window(window), null, area, tree)[1];
         this._trees.push(tree);
