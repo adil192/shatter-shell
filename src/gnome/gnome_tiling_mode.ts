@@ -464,7 +464,8 @@ export class GnomeTilingMode {
         if (this.window) {
             const window = this.ext.windows.get(this.window);
             if (window) {
-                const monitor = this.ext.monitor_work_area(this.ext.placement(window)[0]);
+                const placement = this.ext.placement(window);
+                const monitor = this.ext.monitor_work_area(placement[0]);
                 const rect = this.rect(monitor);
 
                 if (rect) {

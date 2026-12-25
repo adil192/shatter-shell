@@ -1594,9 +1594,10 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Returns the tilable window(s) that the mouse pointer is currently hovering above. */
     *windows_at_pointer(cursor: Mtk.Rectangle, monitor: MonitorID, workspace: WorkspaceID) {
         for (const window of this.windows.values()) {
-            if (!window.actor_exists() || window.monitor_id() != monitor || window.workspace_id() != workspace)
-                continue;
-            if (window.is_tilable() && window.frame().contains_rect(cursor)) yield window;
+            if (window.monitor_id() !== monitor || window.workspace_id() !== workspace) continue;
+            if (!window.actor_exists()) continue;
+            if (!window.is_tilable()) continue;
+            if (window.frame().contains_rect(cursor)) yield window;
         }
     }
 
