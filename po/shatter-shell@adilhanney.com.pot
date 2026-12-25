@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 00:54+0000\n"
+"POT-Creation-Date: 2026-12-25 03:27+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,7 +65,7 @@ msgstr ""
 msgid "Shortcuts"
 msgstr ""
 
-#: src/panel_settings.ts:169 src/shortcuts_dialog/manipulate_window_page.ts:20
+#: src/panel_settings.ts:169 src/shortcuts_dialog/manipulate_window_page.ts:22
 msgid "Toggle tiling"
 msgstr ""
 
@@ -89,8 +89,17 @@ msgstr ""
 msgid "Tile windows"
 msgstr ""
 
-#: src/panel_settings.ts:299
+#: src/panel_settings.ts:300
 msgid "Active hint color"
+msgstr ""
+
+#: src/panel_settings.ts:309
+msgid "Reset color"
+msgstr ""
+
+#: src/panel_settings.ts:317 src/color_dialog/main.ts:30
+#: src/color_dialog/main.ts:40
+msgid "Pick a color"
 msgstr ""
 
 #: src/prefs.ts:24
@@ -275,156 +284,152 @@ msgctxt "Focus position"
 msgid "Center"
 msgstr ""
 
-#: src/color_dialog/main.ts:60 src/color_dialog/main.ts:70
-msgid "Choose Color"
-msgstr ""
-
-#: src/floating_exceptions/main.ts:40 src/floating_exceptions/main.ts:123
+#: src/floating_exceptions/main.ts:49 src/floating_exceptions/main.ts:138
 msgid "System Exceptions"
 msgstr ""
 
-#: src/floating_exceptions/main.ts:41
+#: src/floating_exceptions/main.ts:50
 msgid "Updated based on validated user reports."
 msgstr ""
 
-#: src/floating_exceptions/main.ts:60 src/floating_exceptions/main.ts:172
+#: src/floating_exceptions/main.ts:72 src/floating_exceptions/main.ts:187
 msgid "Floating Window Exceptions"
 msgstr ""
 
-#: src/floating_exceptions/main.ts:69
+#: src/floating_exceptions/main.ts:81
 msgid "Matching windows will not be tiled by Shatter Shell."
 msgstr ""
 
-#: src/floating_exceptions/main.ts:75
+#: src/floating_exceptions/main.ts:87
 msgid "Add an exception by selecting a currently open window."
 msgstr ""
 
-#: src/floating_exceptions/main.ts:81
+#: src/floating_exceptions/main.ts:93
 msgid "New exception"
 msgstr ""
 
-#: src/floating_exceptions/main.ts:87
+#: src/floating_exceptions/main.ts:99
 msgid "Your floating window exceptions"
 msgstr ""
 
-#: src/floating_exceptions/main.ts:98 src/floating_exceptions/main.ts:143
+#: src/floating_exceptions/main.ts:110 src/floating_exceptions/main.ts:158
 #, javascript-format
 msgid "App: %s"
 msgstr ""
 
-#: src/floating_exceptions/main.ts:99 src/floating_exceptions/main.ts:144
+#: src/floating_exceptions/main.ts:111 src/floating_exceptions/main.ts:159
 #, javascript-format
 msgid "Window: %s"
 msgstr ""
 
-#: src/floating_exceptions/main.ts:132
+#: src/floating_exceptions/main.ts:147
 msgid ""
 "Exceptions built into the extension,\n"
 "updated based on validated user reports."
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:16
+#: src/shortcuts_dialog/adjustment_mode_page.ts:23
 msgid "Activate additional keyboard control over the currently-focused window."
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:20
+#: src/shortcuts_dialog/adjustment_mode_page.ts:29
 msgid "Adjustment mode changes slightly based on whether the window is tiled."
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:44
+#: src/shortcuts_dialog/adjustment_mode_page.ts:58
 msgid "Floating windows"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:48
+#: src/shortcuts_dialog/adjustment_mode_page.ts:64
 msgid ""
 "An overlay will be displayed showing the\n"
 "future location and size of your window."
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:56
-#: src/shortcuts_dialog/adjustment_mode_page.ts:103
-#: src/shortcuts_dialog/manipulate_window_page.ts:19
+#: src/shortcuts_dialog/adjustment_mode_page.ts:73
+#: src/shortcuts_dialog/adjustment_mode_page.ts:110
+#: src/shortcuts_dialog/manipulate_window_page.ts:22
+#: src/shortcuts_dialog/manipulate_window_page.ts:23
 #: src/shortcuts_dialog/manipulate_window_page.ts:24
+#: src/shortcuts_dialog/manipulate_window_page.ts:25
+#: src/shortcuts_dialog/manipulate_window_page.ts:26
+#: src/shortcuts_dialog/manipulate_window_page.ts:27
+#: src/shortcuts_dialog/manipulate_window_page.ts:28
 #: src/shortcuts_dialog/manipulate_window_page.ts:29
-#: src/shortcuts_dialog/manipulate_window_page.ts:34
-#: src/shortcuts_dialog/manipulate_window_page.ts:39
-#: src/shortcuts_dialog/manipulate_window_page.ts:44
-#: src/shortcuts_dialog/manipulate_window_page.ts:49
-#: src/shortcuts_dialog/manipulate_window_page.ts:54
-#: src/shortcuts_dialog/manipulate_window_page.ts:59
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:24
+#: src/shortcuts_dialog/manipulate_window_page.ts:31
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:27
 #: src/shortcuts_dialog/workspaces_and_displays_page.ts:34
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:39
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:38
 msgid "Super"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:56
-#: src/shortcuts_dialog/adjustment_mode_page.ts:72
-#: src/shortcuts_dialog/adjustment_mode_page.ts:103
-#: src/shortcuts_dialog/adjustment_mode_page.ts:127
+#: src/shortcuts_dialog/adjustment_mode_page.ts:73
+#: src/shortcuts_dialog/adjustment_mode_page.ts:77
+#: src/shortcuts_dialog/adjustment_mode_page.ts:110
+#: src/shortcuts_dialog/adjustment_mode_page.ts:116
 msgid "Enter"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:57
-#: src/shortcuts_dialog/adjustment_mode_page.ts:104
+#: src/shortcuts_dialog/adjustment_mode_page.ts:73
+#: src/shortcuts_dialog/adjustment_mode_page.ts:110
 msgid "Enter adjustment mode"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:61
+#: src/shortcuts_dialog/adjustment_mode_page.ts:74
 msgid "Move the overlay"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:64
-#: src/shortcuts_dialog/adjustment_mode_page.ts:115
+#: src/shortcuts_dialog/adjustment_mode_page.ts:75
+#: src/shortcuts_dialog/adjustment_mode_page.ts:113
 #: src/shortcuts_dialog/workspaces_and_displays_page.ts:29
 #: src/shortcuts_dialog/workspaces_and_displays_page.ts:34
 msgid "Shift"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:65
+#: src/shortcuts_dialog/adjustment_mode_page.ts:75
 msgid "Resize the overlay"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:68
-#: src/shortcuts_dialog/adjustment_mode_page.ts:111
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:19
+#: src/shortcuts_dialog/adjustment_mode_page.ts:76
+#: src/shortcuts_dialog/adjustment_mode_page.ts:112
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:23
 #: src/shortcuts_dialog/workspaces_and_displays_page.ts:29
 msgid "Ctrl"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:69
+#: src/shortcuts_dialog/adjustment_mode_page.ts:76
 msgid "Select another window"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:73
-#: src/shortcuts_dialog/adjustment_mode_page.ts:128
+#: src/shortcuts_dialog/adjustment_mode_page.ts:77
+#: src/shortcuts_dialog/adjustment_mode_page.ts:116
 #: keybindings/10-shatter-shell-move.xml:3
 msgid "Apply changes"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:76
-#: src/shortcuts_dialog/adjustment_mode_page.ts:131
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:39
+#: src/shortcuts_dialog/adjustment_mode_page.ts:78
+#: src/shortcuts_dialog/adjustment_mode_page.ts:117
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:38
 msgid "Esc"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:77
-#: src/shortcuts_dialog/adjustment_mode_page.ts:132
+#: src/shortcuts_dialog/adjustment_mode_page.ts:78
+#: src/shortcuts_dialog/adjustment_mode_page.ts:117
 #: keybindings/10-shatter-shell-move.xml:13
 msgid "Cancel changes"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:91
+#: src/shortcuts_dialog/adjustment_mode_page.ts:95
 msgid "Tiled windows"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:95
+#: src/shortcuts_dialog/adjustment_mode_page.ts:101
 msgid ""
 "Resizing is performed immediately and\n"
 "overlays are only shown when swapping windows."
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:108
+#: src/shortcuts_dialog/adjustment_mode_page.ts:111
 msgid "Move the window"
 msgstr ""
 
@@ -432,194 +437,194 @@ msgstr ""
 msgid "Swap tiled position"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:116
+#: src/shortcuts_dialog/adjustment_mode_page.ts:113
 msgid "Resize the window"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:120
+#: src/shortcuts_dialog/adjustment_mode_page.ts:114
 msgid "Switch tile orientation"
 msgstr ""
 
-#: src/shortcuts_dialog/adjustment_mode_page.ts:124
+#: src/shortcuts_dialog/adjustment_mode_page.ts:115
 msgid "Toggle stack"
 msgstr ""
 
-#: src/shortcuts_dialog/main.ts:21
+#: src/shortcuts_dialog/main.ts:33
 msgid "Shatter Shell Shortcuts"
 msgstr ""
 
-#: src/shortcuts_dialog/main.ts:51
+#: src/shortcuts_dialog/main.ts:63
 msgid "Keyboard shortcuts can be customized in Settings."
 msgstr ""
 
-#: src/shortcuts_dialog/main.ts:61
+#: src/shortcuts_dialog/main.ts:73
 msgid "Welcome"
 msgstr ""
 
-#: src/shortcuts_dialog/main.ts:67
+#: src/shortcuts_dialog/main.ts:82
 msgid "Manipulate windows"
 msgstr ""
 
-#: src/shortcuts_dialog/main.ts:70 keybindings/10-shatter-shell-move.xml:4
+#: src/shortcuts_dialog/main.ts:87 keybindings/10-shatter-shell-move.xml:4
 msgid "Adjustment mode"
 msgstr ""
 
-#: src/shortcuts_dialog/main.ts:73
+#: src/shortcuts_dialog/main.ts:93
 msgid "Workspaces and displays"
 msgstr ""
 
-#: src/shortcuts_dialog/main.ts:87
+#: src/shortcuts_dialog/main.ts:109
 msgid "Prompt the user to setup keybinding overrides."
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:21
+#: src/shortcuts_dialog/manipulate_window_page.ts:22
 msgid "Automatically arranges your windows"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:25
+#: src/shortcuts_dialog/manipulate_window_page.ts:23
 msgid "Toggle tiling for a window"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:26
+#: src/shortcuts_dialog/manipulate_window_page.ts:23
 msgid "Exclude/include window in tiling layout"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:30
+#: src/shortcuts_dialog/manipulate_window_page.ts:24
 msgid "Toggle stacking"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:31
+#: src/shortcuts_dialog/manipulate_window_page.ts:24
 msgid "Stack windows on top of each other"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:35
+#: src/shortcuts_dialog/manipulate_window_page.ts:25
 msgid "Change tiling orientation"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:36
+#: src/shortcuts_dialog/manipulate_window_page.ts:25
 msgid "Split windows horizontally or vertically"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:40
+#: src/shortcuts_dialog/manipulate_window_page.ts:26
 msgid "Maximize window"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:41
+#: src/shortcuts_dialog/manipulate_window_page.ts:26
 msgid "Toggle window maximization"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:45
+#: src/shortcuts_dialog/manipulate_window_page.ts:27
 msgid "Close window"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:46
+#: src/shortcuts_dialog/manipulate_window_page.ts:27
 msgid "(Or use Alt F4)"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:50
+#: src/shortcuts_dialog/manipulate_window_page.ts:28
 msgid "Switch focus"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:51
+#: src/shortcuts_dialog/manipulate_window_page.ts:28
 msgid "Move focus between windows"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:54
+#: src/shortcuts_dialog/manipulate_window_page.ts:29
 msgid "Left click drag"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:55
+#: src/shortcuts_dialog/manipulate_window_page.ts:29
 msgid "Move window"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:56
+#: src/shortcuts_dialog/manipulate_window_page.ts:29
 msgid "Drag and drop windows from anywhere"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:59
+#: src/shortcuts_dialog/manipulate_window_page.ts:31
 msgid "Right click drag"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:60
+#: src/shortcuts_dialog/manipulate_window_page.ts:32
 msgid "Resize window"
 msgstr ""
 
-#: src/shortcuts_dialog/manipulate_window_page.ts:61
+#: src/shortcuts_dialog/manipulate_window_page.ts:33
 msgid "Drag to resize windows from anywhere"
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:28
+#: src/shortcuts_dialog/welcome_page.ts:38
 msgid "Welcome to Shatter Shell"
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:34
+#: src/shortcuts_dialog/welcome_page.ts:47
 msgid ""
 "For full functionality of Shatter Shell, some of your system's default "
 "keybindings need updating."
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:38
+#: src/shortcuts_dialog/welcome_page.ts:54
 msgid "Click the button below to complete setup."
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:58
+#: src/shortcuts_dialog/welcome_page.ts:75
 msgid "Setup keyboard shortcuts (recommended)"
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:66
+#: src/shortcuts_dialog/welcome_page.ts:83
 msgid "No thanks"
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:74
+#: src/shortcuts_dialog/welcome_page.ts:91
 msgid "Close"
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:154
+#: src/shortcuts_dialog/welcome_page.ts:172
 msgid "Error"
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:156
+#: src/shortcuts_dialog/welcome_page.ts:174
 msgid ""
 "Something went wrong. Please try again or make a bug report with the "
 "following logs:"
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:171
+#: src/shortcuts_dialog/welcome_page.ts:189
 msgid "Success!"
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:173
+#: src/shortcuts_dialog/welcome_page.ts:191
 msgid ""
 "View available keyboard shortcuts in the other tabs,\n"
 "or click below to close this dialog."
 msgstr ""
 
-#: src/shortcuts_dialog/welcome_page.ts:190
+#: src/shortcuts_dialog/welcome_page.ts:208
 msgid "Some keybindings will conflict. Confirm skip?"
 msgstr ""
 
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:19
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:23
 #: src/shortcuts_dialog/workspaces_and_displays_page.ts:29
 msgid "Alt"
 msgstr ""
 
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:20
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:24
 msgid "Navigate between workspaces"
 msgstr ""
 
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:21
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:25
 msgid "Switch to the previous/next workspace"
 msgstr ""
 
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:24
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:27
 msgid "Home/End"
 msgstr ""
 
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:25
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:27
 msgid "First/last workspace"
 msgstr ""
 
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:26
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:27
 msgid "Switch to first/last workspace"
 msgstr ""
 
@@ -639,11 +644,11 @@ msgstr ""
 msgid "Move active window to another monitor"
 msgstr ""
 
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:40
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:38
 msgid "Lock the screen"
 msgstr ""
 
-#: src/shortcuts_dialog/workspaces_and_displays_page.ts:41
+#: src/shortcuts_dialog/workspaces_and_displays_page.ts:38
 msgid "(Or use Super L)"
 msgstr ""
 
@@ -839,7 +844,8 @@ msgstr ""
 
 #: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:263
 msgid ""
-"The current active-hint-color in the form 'rgb(r,g,b)' or 'rgba(r,g,b,a)'"
+"The current active-hint-color in the form 'rgb(r,g,b)', 'rgba(r,g,b,a)', "
+"'#RRGGBB', or blank to use the system accent color."
 msgstr ""
 
 #: schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml:267
