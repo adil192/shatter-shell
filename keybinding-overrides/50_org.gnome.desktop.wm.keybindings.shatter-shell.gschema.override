@@ -1,5 +1,9 @@
 [org.gnome.desktop.wm.keybindings]
+# Close window: changed from <Alt>F4
 close = ['<Super>q', '<Alt>F4']
+# Maximize window: disable <Super>Up
 maximize = []
+# Toggle maximization state: changed from <Alt>F10
 toggle-maximized = ['<Super>m', '<Alt>F10']
+# Restore window: disable <Super>Down, retain <Alt>F5
 unmaximize = ['<Alt>F5']

@@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
+import { get_current_path } from '../paths.js';
 import { extSettings } from '../settings.js';
 
 const escape = (text: string) => GLib.markup_escape_text(text, -1);
@@ -102,71 +103,51 @@ export class WelcomePage extends Gtk.Box {
     _setupKeybindings() {
         console.log('Setting up keybindings...');
 
-        const errors = [];
+        const errors: unknown[] = [];
 
-        const set = (settings: Gio.Settings, key: string, value: string[]) => {
-            const success = settings.set_strv(key, value);
+        const set = (settings: Gio.Settings, key: string, value: GLib.Variant) => {
+            const success = settings.set_value(key, value);
             if (!success) {
                 // Errors are not translated because I can't debug non-english messages in bug reports.
-                errors.push(`Warning: Failed to set ${settings.schema_id} ${key} to ${value}.`);
+                errors.push(`Warning: Failed to set ${settings.schema_id} ${key} to ${value.print(false)}.`);
             }
         };
 
-        try {
-            const wmKeys = new Gio.Settings({ schema_id: 'org.gnome.desktop.wm.keybindings' });
-            // Maximize window: disable <Super>Up
-            set(wmKeys, 'maximize', []);
-            // Restore window: disable <Super>Down, retain <Alt>F5
-            set(wmKeys, 'unmaximize', ['<Alt>F5']);
-            // Toggle maximization state: changed from <Alt>F10
-            set(wmKeys, 'toggle-maximized', ['<Super>m', '<Alt>F10']);
-            // Close window: changed from <Alt>F4
-            set(wmKeys, 'close', ['<Super>q', '<Alt>F4']);
-        } catch (e) {
-            errors.push(e);
-            console.error(e);
-        }
+        const applyOverrides = (filename: string, groups: string[]) => {
+            try {
+                const file = new GLib.KeyFile();
+                file.load_from_file(`${get_current_path()}/keybinding-overrides/${filename}`, GLib.KeyFileFlags.NONE);
 
-        try {
-            const mutterKeys = new Gio.Settings({ schema_id: 'org.gnome.mutter.keybindings' });
-            // Edge tiling (split screen): redundant with tiling wm
-            set(mutterKeys, 'toggle-tiled-left', []);
-            set(mutterKeys, 'toggle-tiled-right', []);
-        } catch (e) {
-            errors.push(e);
-            console.error(e);
-        }
+                for (const group of groups) {
+                    const schema = Gio.SettingsSchemaSource.get_default()?.lookup(group, true);
+                    if (!schema) throw new Error(`Schema ${group} not found.`);
+                    const settings = new Gio.Settings({ settings_schema: schema });
 
-        try {
-            const mutterWaylandKeys = new Gio.Settings({ schema_id: 'org.gnome.mutter.wayland.keybindings' });
-            // Restore the keyboard shortcuts: disable <Super>Escape
-            set(mutterWaylandKeys, 'restore-shortcuts', []);
-        } catch (e) {
-            errors.push(e);
-            console.error(e);
-        }
+                    for (const key of file.get_keys(group)[0]) {
+                        if (!schema.has_key(key)) throw new Error(`Schema ${group} has no key ${key}.`);
+                        const type = schema.get_key(key).get_value_type();
+                        const text = file.get_value(group, key); // raw GVariant text, e.g. "['<Super>q']"
+                        const value = GLib.Variant.parse(type, text, null, null);
+                        set(settings, key, value);
+                    }
+                }
+            } catch (e) {
+                errors.push(e);
+                console.error(e);
+            }
+        };
 
-        try {
-            const mediaKeys = new Gio.Settings({ schema_id: 'org.gnome.settings-daemon.plugins.media-keys' });
-            // Lock screen: changed from <Super>l
-            set(mediaKeys, 'screensaver', ['<Super>Escape', '<Super>l']);
-            // Toggle automatic screen orientation: disable <Super>o, retain XF86RotationLockToggle
-            set(mediaKeys, 'rotate-video-lock-static', ['XF86RotationLockToggle']);
-        } catch (e) {
-            errors.push(e);
-            console.error(e);
-        }
-
-        try {
-            const shellKeys = new Gio.Settings({ schema_id: 'org.gnome.shell.keybindings' });
-            // Toggle message tray: disable <Super>m, retain <Super>v
-            set(shellKeys, 'toggle-message-tray', ['<Super>v']);
-            // Toggle quick settings: disable <Super>s
-            set(shellKeys, 'toggle-quick-settings', []);
-        } catch (e) {
-            errors.push(e);
-            console.error(e);
-        }
+        applyOverrides('50_org.gnome.desktop.wm.keybindings.shatter-shell.gschema.override', [
+            'org.gnome.desktop.wm.keybindings',
+        ]);
+        applyOverrides('50_org.gnome.mutter.shatter-shell.gschema.override', ['org.gnome.mutter.keybindings']);
+        applyOverrides('50_org.gnome.mutter.wayland.shatter-shell.gschema.override', [
+            'org.gnome.mutter.wayland.keybindings',
+        ]);
+        applyOverrides('50_org.gnome.settings-daemon.plugins.media-keys.shatter-shell.gschema.override', [
+            'org.gnome.settings-daemon.plugins.media-keys',
+        ]);
+        applyOverrides('50_org.gnome.shell.shatter-shell.gschema.override', ['org.gnome.shell.keybindings']);
 
         if (errors.length) {
             let label = `<span size="x-large">${escape(_('Error'))}</span>

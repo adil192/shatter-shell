@@ -1,2 +1,3 @@
 [org.gnome.mutter.wayland.keybindings]
+# Restore the keyboard shortcuts: disable <Super>Escape
 restore-shortcuts = []
