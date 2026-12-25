@@ -403,11 +403,7 @@ export class GnomeTilingMode {
         this.ext.gnome_forest.dissolve_single_stack(inner);
     }
 
-    move_auto_(
-        mov1: Mtk.Rectangle,
-        mov2: Mtk.Rectangle,
-        callback: (m: Mtk.Rectangle, a: Mtk.Rectangle, mov: Mtk.Rectangle) => boolean,
-    ) {
+    move_auto_(mov1: Mtk.Rectangle, mov2: Mtk.Rectangle) {
         if (this.ext.gnome_forest && this.window) {
             const window = this.ext.windows.get(this.window);
             const fork = window?.leaf?.parent ?? null;
@@ -430,11 +426,9 @@ export class GnomeTilingMode {
 
                 const crect = before.copy();
 
-                const resize = (
-                    mov: Mtk.Rectangle,
-                    func: (m: Mtk.Rectangle, a: Mtk.Rectangle, mov: Mtk.Rectangle) => boolean,
-                ) => {
-                    if (func(toparea, crect, mov) || crect.equal(last)) return;
+                const resize = (mov: Mtk.Rectangle) => {
+                    geom.move_edges(crect, mov, toparea);
+                    if (crect.equal(last)) return;
 
                     this.ext.gnome_forest!.forest.resize(
                         this.ext,
@@ -447,8 +441,8 @@ export class GnomeTilingMode {
                     last = crect.copy();
                 };
 
-                resize(mov1, callback);
-                resize(mov2, callback);
+                resize(mov1);
+                resize(mov2);
 
                 this.ext.gnome_forest.forest.arrange(this.ext);
 
@@ -506,10 +500,6 @@ export class GnomeTilingMode {
         this.move_auto_(
             new Mtk.Rectangle({ x: mov1[0], y: mov1[1], width: mov1[2], height: mov1[3] }),
             new Mtk.Rectangle({ x: mov2[0], y: mov2[1], width: mov2[2], height: mov2[3] }),
-            (work_area, crect, mov) => {
-                geom.move_edges(crect, mov, work_area);
-                return false;
-            },
         );
     }
 
