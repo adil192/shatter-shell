@@ -5,7 +5,6 @@ import type { Ext } from './extension.js';
 
 import * as Window from './gnome/g_shatter_window.js';
 
-/** Events handled by the extension's system. */
 export type ExtEvent = CallbackEvent | WindowMove | CreateWindow | WindowEvent | GlobalEventMessage;
 
 /** Event with generic callback */
@@ -59,7 +58,7 @@ export function global(event: GlobalEvent): GlobalEventMessage {
 }
 
 export function window_move(ext: Ext, window: Window.GShatterWindow, rect: Mtk.Rectangle): WindowMove {
-    ext.movements.insert(window.entity, rect);
+    ext.movements.set(window.id, rect);
     return { tag: 'window_move', window };
 }
 

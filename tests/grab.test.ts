@@ -2,15 +2,27 @@ import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import type { Leaf } from '../src/core/leaf.js';
 import type { ShatterWindow } from '../src/core/shatter_window.js';
 
 import { DropAction, Grab, GrabKind, type Target } from '../src/core/grab.js';
+import { windowID } from '../src/core/ids.js';
 import { Movement } from '../src/core/movement.js';
 
 class FakeWindow implements ShatterWindow {
+    readonly id = windowID(0);
+    leaf: Leaf | null = null;
     constructor(public rect: Mtk.Rectangle) {}
+    minimum_size(): [number, number] {
+        return [0, 0];
+    }
     frame(): Mtk.Rectangle {
         return this.rect.copy();
+    }
+    move() {}
+    change_workspace() {}
+    has_focus() {
+        return false;
     }
 }
 

@@ -1,6 +1,5 @@
 import type { Misc } from '@girs/gnome-shell';
 import type GObject from 'gi://GObject';
-import type Mtk from 'gi://Mtk';
 
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -10,7 +9,6 @@ import type { Grab, Target } from '../core/grab.js';
 import type { EdgeSide } from '../core/movement.js';
 import type { Signals } from '../core/signals.js';
 import type { Ext } from '../extension.js';
-import type { GShatterWindow } from './g_shatter_window.js';
 import type { GnomeForest } from './gnome_forest.js';
 
 import * as geom from '../core/geom.js';
@@ -19,6 +17,7 @@ import { Movement, movement_is_valid } from '../core/movement.js';
 import * as lib from '../lib.js';
 import { Log } from '../log.js';
 import { TAB_HEIGHT_UNSCALED } from '../stack_tab_bar.js';
+import { GShatterWindow } from './g_shatter_window.js';
 
 const { overview } = Main;
 
@@ -121,7 +120,7 @@ export class GnomeGrab {
 
         const overview_drop = at !== null && kind === GrabKind.OverviewDrag;
         if (!overview_drop && !this.grab.holds(win)) {
-            Log.error(`grabbed entity is not the same as the one that was dropped`);
+            Log.error(`grabbed window is not the same as the one that was dropped`);
             return;
         }
 
@@ -147,10 +146,7 @@ export class GnomeGrab {
     }
 
     private overview_drag(win: GShatterWindow, at: GnomeForest) {
-        const mon = this.ext.monitors.get(win.entity);
-        if (!mon) return;
-
-        const rect = win.meta.get_work_area_for_monitor(mon[0]);
+        const rect = win.meta.get_work_area_for_monitor(this.ext.placement(win)[0]);
         if (rect.contains_rect(lib.cursor_rect())) {
             at.reflow(win);
         } else {
@@ -161,10 +157,7 @@ export class GnomeGrab {
     private move(win: GShatterWindow, at: GnomeForest) {
         const { ext } = this;
 
-        const prev_mon = ext.monitors.get(win.entity);
-        const mon_drop = prev_mon ? prev_mon[0] !== win.monitor_id() : false;
-
-        ext.monitors.insert(win.entity, [win.monitor_id(), win.workspace_id()]);
+        const mon_drop = ext.placement(win)[0] !== win.monitor_id();
 
         const cursor = lib.cursor_rect();
         switch (this.grab.dropped(win, [cursor.x, cursor.y], win.leaf !== null)) {
@@ -199,17 +192,16 @@ export class GnomeGrab {
             crect.y -= tab_dimension;
         }
 
-        const top_level = forest.find_toplevel(ext.workspace_id());
-        if (top_level) {
-            geom.clamp(crect, forest.forks.get(top_level)!.area);
+        const tree = forest.find_tree(ext.workspace_id());
+        if (tree) {
+            geom.clamp(crect, tree.root.area);
         }
 
         const neighbour_rect = (side: EdgeSide) => ext.focus_selector.toward(ext, side, win)?.frame() ?? null;
         if (movement_is_valid(movement, win.frame(), neighbour_rect)) {
-            forest.resize(ext, fork.entity, fork, win.entity, movement, crect);
-            forest.arrange(ext);
+            forest.resize(ext.gnome_layout.layout(), win, movement, crect);
         } else {
-            forest.tile(ext, fork, fork.area);
+            at.tile(fork, fork.area);
         }
     }
 
@@ -259,16 +251,15 @@ export class GnomeGrab {
         const fork = at.get_parent_fork(win);
         if (!fork) return GLib.SOURCE_CONTINUE;
 
-        attach_to ??= fork.sibling_of(win);
-
-        let empty_area: Mtk.Rectangle | null = null;
-        if (at.largest_on_workspace(monitor, workspace) === null) {
-            empty_area = ext.monitor_work_area(monitor);
-            empty_area.x += ext.sizes.gap_outer;
-            empty_area.y += ext.sizes.gap_outer;
-            empty_area.width -= ext.sizes.gap_outer * 2;
-            empty_area.height -= ext.sizes.gap_outer * 2;
+        if (attach_to === null) {
+            const sibling = fork.sibling_of(win);
+            if (sibling) attach_to = GShatterWindow.of(sibling);
         }
+
+        const empty_area =
+            at.largest_on_workspace(monitor, workspace) === null
+                ? ext.sizes.outer_area(ext.monitor_work_area(monitor))
+                : null;
 
         const target: Target | null = attach_to && {
             frame: attach_to.meta.get_frame_rect(),
