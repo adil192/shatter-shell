@@ -76,18 +76,22 @@ describe('move_edges', () => {
 
     test('keeps the right edge in place when the left edge is already at the bounds', () => {
         const rect = Mtk.Rectangle.new(0, 0, 50, 100);
-        const delta = Mtk.Rectangle.new(-10, 0, 10, 0);
+        const delta1 = Mtk.Rectangle.new(0, 0, 10, 0);
+        const delta2 = Mtk.Rectangle.new(-10, 0, 10, 0);
         const bounds = Mtk.Rectangle.new(0, 0, 100, 100);
-        move_edges(rect, delta, bounds);
-        assert.deepEqual(rect, Mtk.Rectangle.new(0, 0, 50, 100));
+        move_edges(rect, delta1, bounds);
+        move_edges(rect, delta2, bounds);
+        assert.deepEqual(rect, Mtk.Rectangle.new(0, 0, 60, 100));
     });
 
     test('keeps the bottom edge in place when the top edge is already at the bounds', () => {
         const rect = Mtk.Rectangle.new(0, 0, 100, 50);
-        const delta = Mtk.Rectangle.new(0, -10, 0, 10);
+        const delta1 = Mtk.Rectangle.new(0, 0, 0, 10);
+        const delta2 = Mtk.Rectangle.new(0, -10, 0, 10);
         const bounds = Mtk.Rectangle.new(0, 0, 100, 100);
-        move_edges(rect, delta, bounds);
-        assert.deepEqual(rect, Mtk.Rectangle.new(0, 0, 100, 50));
+        move_edges(rect, delta1, bounds);
+        move_edges(rect, delta2, bounds);
+        assert.deepEqual(rect, Mtk.Rectangle.new(0, 0, 100, 60));
     });
 });
 
