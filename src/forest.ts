@@ -249,7 +249,7 @@ export class Forest extends Ecs.World {
                 stack.insert(window, stack_from_left);
 
                 if (window.meta.has_focus()) {
-                    stack.activate(new_entity);
+                    stack.activate(window);
                 }
 
                 return [fork.entity, fork];
@@ -423,8 +423,9 @@ export class Forest extends Ecs.World {
     }
 
     /** Detaches an entity from the a fork, re-arranging the fork's tree as necessary */
-    detach(fork_entity: Entity, window: Entity): [Entity, Fork.Fork] | null {
-        const fork = this.forks.get(fork_entity);
+    detach(window: GShatterWindow): [Entity, Fork.Fork] | null {
+        const fork_entity = window.leaf?.parent?.entity;
+        const fork = fork_entity && this.forks.get(fork_entity);
         if (!fork) return null;
 
         // The fork which has been modified, and requires rebalancing
@@ -585,20 +586,16 @@ export class Forest extends Ecs.World {
         return largest_window;
     }
 
-    /** Resize a window from a given fork based on a supplied movement. */
-    resize(
-        ext: Ext,
-        fork_e: Entity,
-        fork_c: Fork.Fork,
-        win_e: Entity,
-        movement: movement.Movement,
-        crect: Mtk.Rectangle,
-    ) {
-        const is_left = fork_c.left.has(win_e);
+    /** Resize a window based on a supplied movement. */
+    resize(ext: Ext, window: GShatterWindow, movement: movement.Movement, crect: Mtk.Rectangle) {
+        const fork = window.leaf?.parent;
+        if (!fork) return;
+
+        const is_left = fork.left.has(window);
         if ((movement & Movement.SHRINK) != 0) {
-            this.shrink_sibling(ext, fork_e, fork_c, is_left, movement, crect);
+            this.shrink_sibling(ext, fork.entity, fork, is_left, movement, crect);
         } else {
-            this.grow_sibling(ext, fork_e, fork_c, is_left, movement, crect);
+            this.grow_sibling(ext, fork.entity, fork, is_left, movement, crect);
         }
     }
 

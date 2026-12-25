@@ -235,10 +235,10 @@ export class Fork {
         return this.is_horizontal() ? this.area.height : this.area.width;
     }
 
-    find_branch(entity: Entity): Node | null {
-        if (this.left.has(entity)) {
+    find_branch(window: GShatterWindow): Node | null {
+        if (this.left.has(window)) {
             return this.left;
-        } else if (this.right?.has(entity)) {
+        } else if (this.right?.has(window)) {
             return this.right;
         } else {
             return null;
@@ -265,11 +265,11 @@ export class Fork {
 
     /** Replaces the association of a window in a fork with another */
     replace_window(a: GShatterWindow, b: GShatterWindow): (() => void) | null {
-        const branch = this.left.has(a.entity) ? this.left : this.right?.has(a.entity) ? this.right : null;
+        const branch = this.left.has(a) ? this.left : this.right?.has(a) ? this.right : null;
         if (!branch?.is_leaf()) return null;
 
         const leaf = branch.inner;
-        return () => leaf.replace(a.entity, b);
+        return () => leaf.replace(a, b);
     }
 
     /** Sets a new area for this fork */

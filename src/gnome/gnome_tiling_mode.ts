@@ -280,7 +280,7 @@ export class GnomeTilingMode {
         if (!this.ext.gnome_forest) return;
 
         const inner = branch.inner;
-        inner.remove(focused.entity);
+        inner.remove(focused);
         focused.ignore_detach = false;
 
         if (fork.right) {
@@ -337,8 +337,6 @@ export class GnomeTilingMode {
             fork.set_area(rect);
         }
 
-        const fentity = focused.entity;
-
         const detach = (orientation: Clutter.Orientation, reverse: boolean) => {
             if (!this.ext.gnome_forest) return;
 
@@ -369,29 +367,29 @@ export class GnomeTilingMode {
         switch (direction) {
             case Direction.Left:
                 if (force_detach) {
-                    inner.remove(fentity);
+                    inner.remove(focused);
                     detach(Clutter.Orientation.HORIZONTAL, false);
-                } else if (!inner.move_left(fentity)) {
+                } else if (!inner.move_left(focused)) {
                     detach(Clutter.Orientation.HORIZONTAL, false);
                 }
                 break;
 
             case Direction.Right:
                 if (force_detach) {
-                    inner.remove(fentity);
+                    inner.remove(focused);
                     detach(Clutter.Orientation.HORIZONTAL, true);
-                } else if (!inner.move_right(fentity)) {
+                } else if (!inner.move_right(focused)) {
                     detach(Clutter.Orientation.HORIZONTAL, true);
                 }
                 break;
 
             case Direction.Up:
-                inner.remove(fentity);
+                inner.remove(focused);
                 detach(Clutter.Orientation.VERTICAL, false);
                 break;
 
             case Direction.Down:
-                inner.remove(fentity);
+                inner.remove(focused);
                 detach(Clutter.Orientation.VERTICAL, true);
                 break;
         }
@@ -428,14 +426,7 @@ export class GnomeTilingMode {
                 ) => {
                     if (func(toparea, crect, mov) || crect.equal(last)) return;
 
-                    this.ext.gnome_forest!.forest.resize(
-                        this.ext,
-                        fork.entity,
-                        fork,
-                        window.entity,
-                        movement.calculate(last, crect),
-                        crect,
-                    );
+                    this.ext.gnome_forest!.forest.resize(this.ext, window, movement.calculate(last, crect), crect);
                     last = crect.copy();
                 };
 
@@ -540,7 +531,7 @@ export class GnomeTilingMode {
                         }
 
                         if (fork.left.is_leaf() && fork.left.inner.tabbed) {
-                            fork.left.inner.remove(focused.entity);
+                            fork.left.inner.remove(focused);
                         } else {
                             const temp = fork.right;
 

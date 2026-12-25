@@ -512,14 +512,14 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     focus_left() {
         this.stack_select(
-            (id, stack) => (id === 0 ? null : stack.tabs[id - 1]?.entity),
+            (id, stack) => (id === 0 ? null : stack.tabs[id - 1]?.window),
             () => this.focus_selector.left(this, null)?.request_activate(),
         );
     }
 
     focus_right() {
         this.stack_select(
-            (id, stack) => (stack.tabs.length > id + 1 ? stack.tabs[id + 1]?.entity : null),
+            (id, stack) => (stack.tabs.length > id + 1 ? stack.tabs[id + 1]?.window : null),
             () => this.focus_selector.right(this, null)?.request_activate(),
         );
     }
@@ -537,7 +537,10 @@ export class Ext extends Ecs.System<ExtEvent> {
         return meta ? this.get_window(meta) : null;
     }
 
-    stack_select(select: (id: number, stack: StackTabBar) => Entity | null | undefined, focus_shift: () => void) {
+    stack_select(
+        select: (id: number, stack: StackTabBar) => Window.GShatterWindow | null | undefined,
+        focus_shift: () => void,
+    ) {
         const switched = this.stack_switch(stack => {
             const tab_bar = this.gnome_forest?.forest.tab_bar_of(stack);
             if (tab_bar) {
@@ -546,11 +549,8 @@ export class Ext extends Ecs.System<ExtEvent> {
                     const next = select(id, tab_bar);
                     if (next !== null && next !== undefined) {
                         tab_bar.activate(next);
-                        const window = this.windows.get(next);
-                        if (window) {
-                            window.request_activate();
-                            return true;
-                        }
+                        next.request_activate();
+                        return true;
                     }
                 }
             }
@@ -722,7 +722,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         // Update the active tab in the stack.
         if (this.gnome_forest !== null && win.stack !== null) {
-            this.gnome_forest?.forest.stacks.get(win.stack)?.activate(win.entity);
+            this.gnome_forest?.forest.stacks.get(win.stack)?.activate(win);
         }
 
         this.unmaximize_workspace(win);
@@ -923,7 +923,7 @@ export class Ext extends Ecs.System<ExtEvent> {
 
                                     this.remember_place(win.entity);
                                     stack_node.insert(win, true);
-                                    stack.activate(win.entity);
+                                    stack.activate(win);
                                     gnome_forest.tile(fork, fork.area);
                                     return;
                                 }

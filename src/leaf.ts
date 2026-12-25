@@ -5,7 +5,6 @@ import type { Entity } from './ecs.js';
 import type { Fork } from './fork.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
 
-import * as Ecs from './ecs.js';
 import { NodeKind } from './node.js';
 import { type MtkRectangleJson, rectFromJson, rectToJson } from './utils.js';
 
@@ -92,15 +91,13 @@ export class Leaf {
         this._tab_bar = null;
     }
 
-    find(entity: Entity): number | null {
-        const idx = this._windows.findIndex(other => Ecs.entity_eq(entity, other.entity));
+    find(window: GShatterWindow): number | null {
+        const idx = this._windows.indexOf(window);
         return idx === -1 ? null : idx;
     }
 
-    activate(entity: Entity) {
-        const idx = this.find(entity);
-        const window = idx === null ? undefined : this._windows[idx];
-        if (!window) return;
+    activate(window: GShatterWindow) {
+        if (this.find(window) === null) return;
 
         if (this._active !== window) {
             this._prev_active = this._active;
@@ -121,12 +118,11 @@ export class Leaf {
         this._tab_bar?.redraw();
     }
 
-    remove(entity: Entity): number | null {
-        const idx = this.find(entity);
+    remove(window: GShatterWindow): number | null {
+        const idx = this.find(window);
         if (idx === null) return null;
 
-        const [window] = this._windows.splice(idx, 1);
-        if (!window) return null;
+        this._windows.splice(idx, 1);
         this.parent?.let_go_window(this, window);
 
         if (this._prev_active === window) this._prev_active = null;
@@ -141,28 +137,27 @@ export class Leaf {
         return idx;
     }
 
-    replace(old: Entity, window: GShatterWindow) {
+    replace(old: GShatterWindow, window: GShatterWindow) {
         const idx = this.find(old);
-        const previous = idx === null ? undefined : this._windows[idx];
-        if (idx === null || !previous) return;
+        if (idx === null) return;
 
         this._windows[idx] = window;
         this.parent?.hold_window(this, window);
         // A window that replaced itself stays linked
-        if (this.find(old) === null) this.parent?.let_go_window(this, previous);
-        if (this._active === previous) this._active = window;
-        if (this._prev_active === previous) this._prev_active = window;
+        if (this.find(old) === null) this.parent?.let_go_window(this, old);
+        if (this._active === old) this._active = window;
+        if (this._prev_active === old) this._prev_active = window;
 
         this._tab_bar?.redraw();
     }
 
     /** Moves a window left in the stack, or out of it at the left end */
-    move_left(entity: Entity): boolean {
-        const idx = this.find(entity);
+    move_left(window: GShatterWindow): boolean {
+        const idx = this.find(window);
         if (idx === null) return false;
 
         if (idx === 0) {
-            this.remove(entity);
+            this.remove(window);
             return false;
         }
 
@@ -171,12 +166,12 @@ export class Leaf {
     }
 
     /** Moves a window right in the stack, or out of it at the right end */
-    move_right(entity: Entity): boolean {
-        const idx = this.find(entity);
+    move_right(window: GShatterWindow): boolean {
+        const idx = this.find(window);
         if (idx === null) return false;
 
         if (idx === this._windows.length - 1) {
-            this.remove(entity);
+            this.remove(window);
             return false;
         }
 
