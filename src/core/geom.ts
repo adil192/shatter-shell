@@ -73,6 +73,14 @@ export function diff(from: Mtk.Rectangle, to: Mtk.Rectangle): Mtk.Rectangle {
     });
 }
 
+export function move_edges(rect: Mtk.Rectangle, delta: Mtk.Rectangle, bounds: Mtk.Rectangle) {
+    add(rect, delta);
+    const before = rect.copy();
+    clamp(rect, bounds);
+    const pushed = diff(before, rect);
+    add(rect, Mtk.Rectangle.new(0, 0, -pushed.x, -pushed.y));
+}
+
 function center(rect: Mtk.Rectangle): [number, number] {
     return [xcenter(rect), ycenter(rect)];
 }

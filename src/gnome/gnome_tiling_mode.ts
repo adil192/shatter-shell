@@ -507,11 +507,7 @@ export class GnomeTilingMode {
             new Mtk.Rectangle({ x: mov1[0], y: mov1[1], width: mov1[2], height: mov1[3] }),
             new Mtk.Rectangle({ x: mov2[0], y: mov2[1], width: mov2[2], height: mov2[3] }),
             (work_area, crect, mov) => {
-                geom.add(crect, mov);
-                const before = crect.copy();
-                geom.clamp(crect, work_area);
-                const diff = geom.diff(before, crect);
-                geom.add(crect, Mtk.Rectangle.new(0, 0, -diff.x, -diff.y));
+                geom.move_edges(crect, mov, work_area);
                 return false;
             },
         );
