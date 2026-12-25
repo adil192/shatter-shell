@@ -287,11 +287,7 @@ function toggle(desc: string, active: boolean, connect: (toggle: PopupSwitchMenu
 
 function tiled(ext: Ext) {
     return toggle(_('Tile windows'), ext.gnome_forest != null, (_, shouldTile) => {
-        if (shouldTile) {
-            ext.gnome_auto_tiling.on();
-        } else {
-            ext.gnome_auto_tiling.off();
-        }
+        ext.settings.set_tile_by_default(shouldTile);
     });
 }
 
