@@ -57,20 +57,14 @@ export class GnomeForest {
         if (a_win.stack !== null) {
             const stack = this.forest.stacks.get(a_win.stack);
             if (stack) {
-                const active = this.ext.windows.get(stack.active);
-                if (!active) return;
-
-                a_win = active;
+                a_win = stack.active;
             }
         }
 
         if (b_win.stack !== null) {
             const stack = this.forest.stacks.get(b_win.stack);
             if (stack) {
-                const active = this.ext.windows.get(stack.active);
-                if (!active) return;
-
-                b_win = active;
+                b_win = stack.active;
             }
         }
 
