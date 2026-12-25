@@ -1,3 +1,4 @@
+import Mtk from 'gi://Mtk';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
@@ -14,6 +15,15 @@ function sizes_at(scale: number) {
 }
 
 describe('LayoutSizes', () => {
+    test('the outer area is the work area less the outer gap on every side', () => {
+        const sizes = sizes_at(2);
+        const gap = 3 * GAP_UNIT * 2;
+        assert.deepEqual(
+            sizes.outer_area(Mtk.Rectangle.new(100, 50, 1000, 500)),
+            Mtk.Rectangle.new(100 + gap, 50 + gap, 1000 - gap * 2, 500 - gap * 2),
+        );
+    });
+
     test('gaps are in units of GAP_UNIT pixels', () => {
         const sizes = sizes_at(1);
         assert.equal(sizes.gap_inner, 2 * GAP_UNIT);
