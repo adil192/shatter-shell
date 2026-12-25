@@ -4,6 +4,7 @@ import type { Ext } from '../extension.js';
 import type { ExtensionSettings } from '../settings.js';
 
 import { Forest } from '../forest.js';
+import { Log } from '../log.js';
 import { GnomeForest } from './gnome_forest.js';
 
 /** Switches auto-tiling on and off, keeping the setting and GNOME's edge tiling in step */
@@ -19,8 +20,8 @@ export class GnomeAutoTiling {
         return new GnomeForest(ext, new Forest());
     }
 
-    /** Re-initializes auto-tiling after restoring from a saved state. */
-    restore() {
+    /** Switches auto-tiling on or off to match the tile-by-default setting */
+    apply_setting() {
         const { ext, settings } = this;
         if (settings.get_tile_by_default()) {
             if (ext.gnome_forest) {
@@ -37,19 +38,16 @@ export class GnomeAutoTiling {
 
     /** Switches auto-tiling off if it's on, and on if it's off */
     toggle() {
-        if (this.settings.get_tile_by_default()) {
-            this.off();
-        } else {
-            this.on();
-        }
+        this.settings.set_tile_by_default(!this.settings.get_tile_by_default());
     }
 
     /**
      * Switches auto-tiling off and re-enables GNOME's edge tiling.
      *
-     * @param persist - Whether to set tile-by-default in settings
+     * This keeps tile-by-default, so that disabling the extension doesn't change the user's choice.
+     * To switch auto-tiling off for the user, change the setting.
      */
-    off({ persist }: { persist: boolean } = { persist: true }) {
+    off() {
         const { ext, settings } = this;
 
         settings.set_edge_tiling(true);
@@ -59,24 +57,25 @@ export class GnomeAutoTiling {
             ext.gnome_forest = null;
         }
 
-        if (persist) settings.set_tile_by_default(false);
-
         if (settings.get_active_hint()) {
             ext.show_border_on_focused();
         }
     }
 
     /** Switches auto-tiling on and tiles the open windows */
-    on() {
+    private on() {
         const { ext, settings } = this;
+        if (ext.gnome_forest) {
+            Log.warn('auto-tiling is already on');
+            return;
+        }
+
         settings.set_edge_tiling(false);
 
         const original_workspace = ext.active_workspace();
 
         const gnome_forest = this.create();
         ext.gnome_forest = gnome_forest;
-
-        settings.set_tile_by_default(true);
 
         for (const window of ext.windows.values()) {
             if (!window.is_tilable()) continue;

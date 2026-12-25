@@ -305,14 +305,14 @@ export class Ext extends Ecs.System<ExtEvent> {
             GLib.spawn_command_line_async(`gjs --module "${path}" -- --need-overrides-setup`);
         }
 
-        this.gnome_auto_tiling.restore();
+        this.gnome_auto_tiling.apply_setting();
     }
 
     destroy() {
         this.exit_modes();
         this.destroy_all_borders();
 
-        this.gnome_auto_tiling.off({ persist: false });
+        this.gnome_auto_tiling.off();
 
         this.keybindings.disable(this.keybindings.global).disable(this.keybindings.window_focus);
 
@@ -1230,6 +1230,9 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         this.signals.connect_with(this.settings.ext, settings =>
             settings.connect('changed::active-hint', () => this.show_border_on_focused()),
+        );
+        this.signals.connect_with(this.settings.ext, settings =>
+            settings.connect('changed::tile-by-default', () => this.gnome_auto_tiling.apply_setting()),
         );
 
         this.gnome_sizes.attach(this.signals);
