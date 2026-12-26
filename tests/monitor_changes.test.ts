@@ -150,6 +150,32 @@ describe('snapshot_monitors', () => {
 });
 
 describe('plan_migrations', () => {
+    test('moves a tree whose workspace is gone first, and reserves no slot for one that stays', () => {
+        const trees = [
+            { name: 'staying', monitor: monitorID(0), workspace: null },
+            { name: 'moving-workspace-0', monitor: monitorID(1), workspace: workspaceID(0) },
+            { name: 'moving', monitor: monitorID(1), workspace: null },
+        ];
+        const monitors = new Map([[monitorID(0), info(0)]]);
+        const { occupied, movers } = snapshot_monitors(
+            trees,
+            new Map([
+                [monitorID(0), monitorID(0)],
+                [monitorID(1), monitorID(0)],
+            ]),
+            monitors,
+            monitorID(0),
+        );
+
+        assert.deepEqual(
+            plan_migrations(monitors, occupied, movers).map(({ tree, workspace }) => [tree.name, workspace]),
+            [
+                ['moving', 0],
+                ['moving-workspace-0', 1],
+            ],
+        );
+    });
+
     test('uses the pre-delay snapshot to order movers and reserve surviving slots', () => {
         const trees = [
             { name: 'moving-workspace-1', monitor: monitorID(1), workspace: workspaceID(1) },

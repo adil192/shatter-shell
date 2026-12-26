@@ -2,6 +2,7 @@ import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensi
 
 import type { Entity } from './ecs.js';
 import type { ExtEvent } from './events.js';
+import type { Fork } from './fork.js';
 import type { Leaf } from './leaf.js';
 import type { StackTabBar } from './stack_tab_bar.js';
 
@@ -10,7 +11,6 @@ import * as Ecs from './ecs.js';
 import * as Events from './events.js';
 import * as exec from './executor.js';
 import * as Focus from './focus.js';
-import { Fork } from './fork.js';
 import * as Window from './gnome/g_shatter_window.js';
 import { GnomeForest, type GnomeForestJson } from './gnome/gnome_forest.js';
 import { GnomeGrab } from './gnome/gnome_grab.js';
@@ -62,12 +62,12 @@ import { get_current_path } from './paths.js';
 import { Tags } from './tags.js';
 import { WindowAnimationController } from './window_animation_controller.js';
 
-type Migration = _Migration<Fork>;
+type TreePlace = { root: Fork; monitor: MonitorID; workspace: WorkspaceID | null };
+type Migration = _Migration<TreePlace>;
 const sessionMode = Main.sessionMode as typeof Main.sessionMode & { isLocked?: boolean };
 
 type ExtJson = {
     ids: Ecs.StorageStore<number>;
-    monitors: Ecs.StorageStore<MonitorWorkspaceID>;
     names: Ecs.StorageStore<string>;
     snapped: Ecs.StorageStore<boolean>;
     entities: Entity[];
@@ -151,9 +151,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Store for stable sequences of each registered window */
     ids: Ecs.Storage<number> = this.register_storage();
 
-    /** Store for keeping track of which monitor + workspace a window is on */
-    monitors: Ecs.Storage<MonitorWorkspaceID> = this.register_storage();
-
     /** Stores movements that have been queued */
     movements: Ecs.Storage<Mtk.Rectangle> = this.register_storage();
 
@@ -197,7 +194,6 @@ export class Ext extends Ecs.System<ExtEvent> {
     toJson(): ExtJson {
         return {
             ids: this.ids.toJson(),
-            monitors: this.monitors.toJson(),
             names: this.names.toJson(),
             snapped: this.snapped.toJson(),
             windows: this.windows.toJson(win => win.toJson()),
@@ -230,8 +226,6 @@ export class Ext extends Ecs.System<ExtEvent> {
         try {
             ext.unregister_storage(ext.ids);
             ext.ids = ext.register_storage(Ecs.Storage.fromJson(json.ids));
-            ext.unregister_storage(ext.monitors);
-            ext.monitors = ext.register_storage(Ecs.Storage.fromJson(json.monitors));
             ext.unregister_storage(ext.names);
             ext.names = ext.register_storage(Ecs.Storage.fromJson(json.names));
             ext.unregister_storage(ext.snapped);
@@ -368,8 +362,6 @@ export class Ext extends Ecs.System<ExtEvent> {
                 }
 
                 window.meta.move_resize_frame(false, movement.x, movement.y, movement.width, movement.height);
-
-                this.monitors.insert(window.entity, [window.monitor_id(), window.workspace_id()]);
 
                 if (window.activate_after_move) {
                     window.activate_after_move = false;
@@ -906,9 +898,8 @@ export class Ext extends Ecs.System<ExtEvent> {
             const actor = win.meta.get_compositor_private<Meta.WindowActor | null>();
             if (actor) global.window_group.set_child_above_sibling(actor, null);
 
-            this.on_monitor_changed(win, (_cfrom, cto, workspace) => {
+            this.on_monitor_changed(win, () => {
                 win.ignore_detach = true;
-                this.monitors.insert(win.entity, [cto, workspace]);
                 this.gnome_forest?.detach_window(win);
             });
         } else {
@@ -991,15 +982,10 @@ export class Ext extends Ecs.System<ExtEvent> {
     ) {
         const actual_monitor = win.monitor_id();
         const actual_workspace = win.workspace_id();
-        const monitor = this.monitors.get(win.entity);
+        const [expected_monitor, expected_workspace] = this.placement(win);
 
-        if (monitor) {
-            const [expected_monitor, expected_workspace] = monitor;
-            if (expected_monitor != actual_monitor || actual_workspace != expected_workspace) {
-                func(expected_monitor, actual_monitor, actual_workspace);
-            }
-        } else {
-            func(null, actual_monitor, actual_workspace);
+        if (expected_monitor != actual_monitor || actual_workspace != expected_workspace) {
+            func(expected_monitor, actual_monitor, actual_workspace);
         }
     }
 
@@ -1048,10 +1034,10 @@ export class Ext extends Ecs.System<ExtEvent> {
     on_workspace_changed(win: Window.GShatterWindow) {
         if (this.gnome_forest && !this.contains_tag(win.entity, Tags.Floating)) {
             const id = this.workspace_id(win);
-            const prev_id = this.monitors.get(win.entity);
-            if (!prev_id || id[0] != prev_id[0] || id[1] != prev_id[1]) {
+            const [monitor, workspace] = this.placement(win);
+            const tiled = win.leaf !== null;
+            if (!tiled || id[0] != monitor || id[1] != workspace) {
                 win.ignore_detach = true;
-                this.monitors.insert(win.entity, id);
                 if (win.is_tilable()) {
                     this.gnome_forest.detach_window(win);
                     this.gnome_forest.attach_to_workspace(win, id);
@@ -1066,80 +1052,22 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
     }
 
-    on_workspace_index_changed(prev: WorkspaceID, next: WorkspaceID) {
-        this.on_workspace_modify(
-            current => current == prev,
-            () => next,
-        );
-    }
+    on_workspace_removed(_number: number) {
+        this.restack();
 
-    on_workspace_modify(
-        condition: (current: WorkspaceID) => boolean,
-        modify: (current: WorkspaceID) => WorkspaceID,
-        change_workspace: boolean = false,
-    ) {
-        function window_move(ext: Ext, entity: Entity, ws: WorkspaceID) {
-            if (change_workspace) {
-                const window = ext.windows.get(entity);
-                if (!window || !window.actor_exists() || window.meta.is_on_all_workspaces()) return;
-
-                ext.size_signals_block(window);
-                window.meta.change_workspace_by_index(ws, false);
-                ext.size_signals_unblock(window);
-            }
-        }
-
-        if (this.gnome_forest) {
-            for (const [entity, monitor] of this.gnome_forest.forest.toplevel.values()) {
-                if (condition(monitor[1])) {
-                    const value = modify(monitor[1]);
-                    monitor[1] = value;
-                    let fork = this.gnome_forest.forest.forks.get(entity);
-                    if (fork) {
-                        fork.workspace = value;
-                        for (const child of this.gnome_forest.forest.iter(entity)) {
-                            if (child.inner.kind === node.NodeKind.FORK) {
-                                child.inner.fork.workspace = value;
-                            } else if (child.is_leaf()) {
-                                for (const window of child.inner.windows) {
-                                    window_move(this, window.entity, value);
-                                }
-
-                                this.gnome_forest.forest.tab_bar_of(child.inner)?.restack();
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Fix phantom apps in dash
-            for (const window of this.windows.values()) {
-                if (!window.actor_exists()) this.gnome_forest.detach_window(window);
-            }
-        } else {
-            const to_delete = [];
-
-            for (const [entity, window] of this.windows.iter()) {
-                if (!window.actor_exists()) {
+        // Fix phantom apps in dash
+        const to_delete = [];
+        for (const [entity, window] of this.windows.iter()) {
+            if (!window.actor_exists()) {
+                if (this.gnome_forest) {
+                    this.gnome_forest.detach_window(window);
+                } else {
                     to_delete.push(entity);
-                    continue;
-                }
-
-                const ws = window.workspace_id();
-                if (condition(ws)) {
-                    window_move(this, entity, modify(ws));
                 }
             }
-
-            for (const e of to_delete) this.delete_entity(e);
         }
-    }
 
-    on_workspace_removed(number: number) {
-        this.on_workspace_modify(
-            current => current > number,
-            prev => workspaceID(prev - 1),
-        );
+        for (const entity of to_delete) this.delete_entity(entity);
     }
 
     restack() {
@@ -1180,20 +1108,6 @@ export class Ext extends Ecs.System<ExtEvent> {
         });
 
         const workspace_manager = wom;
-
-        for (const [, ws] of iter_workspaces(workspace_manager)) {
-            let index = workspaceID(ws.index());
-
-            this.signals.connect_with(ws, () =>
-                ws.connect('notify::workspace-index', () => {
-                    if (ws !== null) {
-                        const new_index = workspaceID(ws.index());
-                        this.on_workspace_index_changed(index, new_index);
-                        index = new_index;
-                    }
-                }),
-            );
-        }
 
         this.signals.connect_with(display, () =>
             display.connect('workareas-changed', () => {
@@ -1535,15 +1449,13 @@ export class Ext extends Ecs.System<ExtEvent> {
         const update_tiling = () => {
             if (!this.gnome_forest) return;
 
-            for (const f of this.gnome_forest.forest.forks.values()) {
-                if (!f.is_toplevel) continue;
-
-                const monitor = this.displays[1].has(f.monitor) ? f.monitor : this.displays[0];
+            for (const { root: f } of this.gnome_forest.forest.trees) {
+                const monitor = this.displays[1].has(f.tree.monitor) ? f.tree.monitor : this.displays[0];
                 const area = this.monitor_work_area(monitor);
 
                 f.smart_gapped = false;
                 f.set_area(area.copy());
-                this.gnome_forest.update_toplevel(f, monitor, this.settings.get_smart_gaps());
+                this.gnome_forest.update_tree(f, monitor, this.settings.get_smart_gaps());
             }
         };
 
@@ -1560,12 +1472,12 @@ export class Ext extends Ecs.System<ExtEvent> {
             const runner = (this.migration_exec = new exec.OnceExecutor(migrations));
             runner.start(
                 500,
-                ({ tree: fork, monitor, workspace, work_area }) => {
+                ({ tree, monitor, workspace, work_area }) => {
                     while (workspace >= wom.get_n_workspaces()) {
                         wom.append_new_workspace(false, global.get_current_time());
                     }
 
-                    fork.migrate(this, forest, work_area, monitor, workspace);
+                    tree.root.migrate(this, forest, work_area, monitor, workspace);
 
                     return GLib.SOURCE_CONTINUE;
                 },
@@ -1593,7 +1505,11 @@ export class Ext extends Ecs.System<ExtEvent> {
         }
 
         const changes = match_monitors(old_displays, new_monitors, old_primary, primary_display);
-        const trees = Array.from(this.gnome_forest.forest.forks.values()).filter(fork => fork.is_toplevel);
+        const trees = this.gnome_forest.forest.trees.map(tree => ({
+            root: tree.root,
+            monitor: tree.monitor,
+            workspace: tree.workspace_id(),
+        }));
         const { occupied, movers } = snapshot_monitors(trees, changes, new_monitors, primary_display, monitor =>
             this.should_ignore_workspace(monitor),
         );
@@ -1658,7 +1574,6 @@ export class Ext extends Ecs.System<ExtEvent> {
 
         const win = new Window.GShatterWindow(entity, meta, window_app, this);
         this.windows.insert(entity, win);
-        this.monitors.insert(entity, [win.monitor_id(), win.workspace_id()]);
 
         const grab_focus = () => {
             this.when_movements_empty(() => {
@@ -1683,12 +1598,11 @@ export class Ext extends Ecs.System<ExtEvent> {
 
     /** Returns the tilable window(s) that the mouse pointer is currently hovering above. */
     *windows_at_pointer(cursor: Mtk.Rectangle, monitor: MonitorID, workspace: WorkspaceID) {
-        for (const entity of this.monitors.find(m => m[0] == monitor && m[1] == workspace)) {
-            const window = this.windows.with(entity, window => {
-                return window.is_tilable() && window.frame().contains_rect(cursor) ? window : null;
-            });
-
-            if (window) yield window;
+        for (const window of this.windows.values()) {
+            if (window.monitor_id() !== monitor || window.workspace_id() !== workspace) continue;
+            if (!window.actor_exists()) continue;
+            if (!window.is_tilable()) continue;
+            if (window.frame().contains_rect(cursor)) yield window;
         }
     }
 
@@ -1701,6 +1615,11 @@ export class Ext extends Ecs.System<ExtEvent> {
     /** Fetch a workspace by its index */
     workspace_by_id(id: WorkspaceID): Meta.Workspace | null {
         return wom.get_workspace_by_index(id);
+    }
+
+    placement(win: Window.GShatterWindow): [monitor: MonitorID, workspace: WorkspaceID | null] {
+        const tree = win.leaf?.parent?.tree;
+        return tree ? [tree.monitor, tree.workspace_id()] : this.workspace_id(win);
     }
 
     workspace_id(window: Window.GShatterWindow | null = null): MonitorWorkspaceID {
@@ -1788,15 +1707,5 @@ export default class ShatterShellExtension extends Extension {
         this.indicator = undefined;
 
         Log.settings = null;
-    }
-}
-
-function* iter_workspaces(manager: Meta.WorkspaceManager) {
-    let idx = 0;
-    let ws = manager.get_workspace_by_index(idx);
-    while (ws !== null) {
-        yield [idx, ws] as const;
-        idx += 1;
-        ws = manager.get_workspace_by_index(idx);
     }
 }
