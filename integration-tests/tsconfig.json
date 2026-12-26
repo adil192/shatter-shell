@@ -1,0 +1,22 @@
+{
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "target": "ES2023",
+        "strict": true,
+        "rootDir": "..",
+        "outDir": "../target-test",
+        "forceConsistentCasingInFileNames": true,
+        "lib": ["ES2023"],
+        "skipLibCheck": true,
+        "pretty": true,
+        "composite": true,
+        "moduleResolution": "NodeNext",
+        "module": "NodeNext",
+        "noUncheckedIndexedAccess": true,
+        "noImplicitOverride": true,
+        "noImplicitAny": true,
+        "noImplicitReturns": true,
+        "noImplicitThis": true
+    },
+    "include": ["**/*.ts", "../src/*.d.ts"]
+}
