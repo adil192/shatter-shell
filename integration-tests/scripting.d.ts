@@ -1,3 +1,8 @@
+// This file can be removed when this PR has been merged
+// and we update our types dependencies:
+// https://github.com/gjsify/gnome-shell/pull/173
+//
+// Source file:
 // https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/scripting.js
 
 declare module 'resource:///org/gnome/shell/ui/scripting.js' {

@@ -1,10 +1,10 @@
 {
-    "compileOnSave": true,
+    "extends": "../tsconfig.json",
     "compilerOptions": {
         "target": "ES2023",
         "strict": true,
-        "outDir": "./target",
-        "rootDir": ".",
+        "rootDir": "..",
+        "outDir": "../target-test",
         "forceConsistentCasingInFileNames": true,
         "lib": ["ES2023"],
         "skipLibCheck": true,
@@ -18,5 +18,5 @@
         "noImplicitReturns": true,
         "noImplicitThis": true
     },
-    "include": ["*.ts", "utils/*.ts", "../src/*.d.ts"]
+    "include": ["**/*.ts", "../src/*.d.ts"]
 }

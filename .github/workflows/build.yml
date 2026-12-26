@@ -21,8 +21,8 @@ jobs:
         with:
           path: |
             ~/.npm/
-            integration-tests/target/
             target/
+            target-test/
             schemas/gschemas.compiled
             *.tsbuildinfo
           key: ${{ runner.os }}-shatter-${{ hashFiles('metadata.json') }}-${{ hashFiles('**/package.json') }}
@@ -45,9 +45,6 @@ jobs:
       - name: Run lints
         run: make lint
 
-      - name: Run unit tests
-        run: make test
-
       - name: Shexli lints
         uses: stuarthayhurst/shexli-github-action@81c25e448506a299c12162e78db901a3b0f1109f
         with:
@@ -67,5 +64,5 @@ jobs:
           sudo apt-get update -yq
           sudo apt-get install -yqq --no-install-recommends gnome-shell
 
-      - name: Run integration tests
-        run: make integration
+      - name: Run tests
+        run: make test
