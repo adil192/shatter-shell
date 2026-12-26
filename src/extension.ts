@@ -1271,8 +1271,12 @@ export class Ext extends Ecs.System<ExtEvent> {
                     // Disallow refocus if a modal window is active
                     if (Main.modalCount !== 0 && modalActorFocusStack.length) {
                         const { actor } = modalActorFocusStack[0]!;
-                        if (!('style_class' in actor)) return;
-                        if (actor.style_class !== 'switcher-popup') return;
+                        // GNOME grabs the stage while it animates a workspace switch
+                        const is_switching_workspace = actor === global.stage;
+                        const is_switching_window = 'style_class' in actor && actor.style_class === 'switcher-popup';
+                        if (!is_switching_workspace && !is_switching_window) {
+                            return;
+                        }
                     }
 
                     const refocus_tiled_window = () => {
