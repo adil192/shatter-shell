@@ -58,6 +58,7 @@ for i in "${!TESTS[@]}"; do
             GNOME_SHELL_SESSION_MODE="user" \
             GSK_RENDERER=cairo \
             LIBGL_ALWAYS_SOFTWARE=1 \
+            timeout 1m \
             dbus-run-session -- \
                 gnome-shell-test-tool \
                     --headless \
