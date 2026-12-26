@@ -5,16 +5,45 @@ const FADE_DURATION = 150;
 
 /** Shows, hides and fades a window's actor, with one set of rules for every caller */
 export class GVisibility {
+    private fade_id = 0;
+    private fade_hides = false;
+
     constructor(private readonly meta: Meta.Window) {}
+
+    private next_fade(hides: boolean): number {
+        this.fade_id += 1;
+        this.fade_hides = hides;
+        return this.fade_id;
+    }
 
     private get_actor(): Meta.WindowActor | null {
         return this.meta.get_compositor_private<Meta.WindowActor | null>();
     }
 
+    /** Mutter shows the window itself once its workspace is active or it's unminimized. */
+    can_show(): boolean {
+        if (this.meta.minimized) return false;
+        return this.meta.located_on_workspace(global.workspace_manager.get_active_workspace());
+    }
+
     fade_in() {
         const actor = this.get_actor();
         if (!actor) return;
-        if (actor.visible && actor.opacity >= 255) return;
+
+        if (!this.can_show()) {
+            // Mutter would show it with its workspace, but a pending fade-out would hide it again
+            this.restore_opacity();
+            return;
+        }
+
+        this.next_fade(false);
+
+        if (actor.visible && actor.opacity >= 255) {
+            // A fade-out that has just started is still opaque
+            actor.remove_transition('opacity');
+            actor.opacity = 255;
+            return;
+        }
 
         actor.remove_all_transitions();
         if (actor.opacity > 250) actor.opacity = 0;
@@ -29,6 +58,7 @@ export class GVisibility {
     fade_out() {
         const actor = this.get_actor();
         if (!actor) return;
+        const id = this.next_fade(true);
         if (!actor.visible) return;
 
         actor.remove_all_transitions();
@@ -37,6 +67,7 @@ export class GVisibility {
             duration: FADE_DURATION * (actor.opacity / 255),
             mode: Clutter.AnimationMode.EASE_IN_QUART,
             onComplete: () => {
+                if (this.fade_id !== id) return;
                 actor.hide();
                 actor.opacity = 255;
             },
@@ -47,15 +78,17 @@ export class GVisibility {
         const actor = this.get_actor();
         if (!actor) return;
 
+        this.next_fade(false);
         actor.remove_all_transitions();
         actor.opacity = 255;
-        actor.show();
+        if (this.can_show()) actor.show();
     }
 
     hide_now() {
         const actor = this.get_actor();
         if (!actor) return;
 
+        this.next_fade(true);
         actor.remove_all_transitions();
         actor.hide();
         actor.opacity = 255;
@@ -63,10 +96,24 @@ export class GVisibility {
 
     restore_opacity() {
         const actor = this.get_actor();
-        if (actor) actor.opacity = 255;
+        if (!actor) return;
+
+        this.next_fade(false);
+        actor.remove_transition('opacity');
+        actor.opacity = 255;
     }
 
-    stop_transitions() {
-        this.get_actor()?.remove_all_transitions();
+    finish_fade() {
+        const actor = this.get_actor();
+        if (!actor) return;
+
+        actor.remove_all_transitions();
+
+        // Goes by the decision, as a fade-out that has just started is still opaque
+        if (this.fade_hides) {
+            if (actor.visible) this.hide_now();
+        } else if (actor.opacity < 255) {
+            this.restore_opacity();
+        }
     }
 }
