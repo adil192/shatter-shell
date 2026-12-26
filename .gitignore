@@ -2,6 +2,7 @@
 *.swp
 _build
 target
+target-test
 schemas/gschemas.compiled
 .confirm_shortcut_change
 .vscode

@@ -1,6 +1,7 @@
 # Retrieve the UUID from ``metadata.json``
 UUID = $(shell grep -E '^[ ]*"uuid":' ./metadata.json | sed 's@^[ ]*"uuid":[ ]*"\(.\+\)",[ ]*@\1@')
 VERSION_NAME = $(shell grep version-name metadata.json | awk -F\" '{print $$4}')
+ZIP_NAME = $(UUID)_$(VERSION_NAME).zip
 
 ifeq ($(XDG_DATA_HOME),)
 XDG_DATA_HOME = $(HOME)/.local/share
@@ -33,7 +34,7 @@ make targets:
   uninstall        Uninstalls the extension.
   clean            Deletes build artifacts.
   debug            Starts a nested GNOME session for testing your changes.
-  test             Runs unit tests.
+  test             Runs unit tests and integration tests.
   lint             Analyzes code with oxlint.
   fmt              Formats code with oxfmt.
   fmt-check        Checks code formatting with oxfmt.
@@ -45,7 +46,7 @@ help:
 	@echo "$$HELP"
 
 clean:
-	rm -rf _build schemas/gschemas.compiled target tsconfig.tsbuildinfo $(UUID)_*.zip
+	rm -rf _build schemas/gschemas.compiled target target-test tsconfig.tsbuildinfo $(UUID)_*.zip
 
 compile: _build/extension.js
 _build/extension.js: node_modules/.package-lock.json $(SOURCES) scripts/transpile.sh
@@ -65,7 +66,7 @@ listen:
 	journalctl -o cat -n 0 -f "$$(which gnome-shell)" | grep -v warning
 
 local-install: zip-file
-	gnome-extensions install -f $(UUID)_$(VERSION_NAME).zip
+	gnome-extensions install -f $(ZIP_NAME)
 	bash scripts/configure.sh
 
 install: compile
@@ -77,9 +78,9 @@ uninstall:
 	rm -rf $(INSTALLBASE)/$(INSTALLNAME)
 	echo "To complete uninstallation, reset your keyboard shortcuts in GNOME Settings."
 
-zip-file: $(UUID)_$(VERSION_NAME).zip
-$(UUID)_$(VERSION_NAME).zip: compile
-	cd _build && zip -qr "../$(UUID)_$(VERSION_NAME).zip" .
+zip-file: $(ZIP_NAME)
+$(ZIP_NAME): compile
+	cd _build && zip -qr "../$(ZIP_NAME)" .
 
 lint: node_modules/.package-lock.json
 	npx oxlint
@@ -90,12 +91,11 @@ fmt: node_modules/.package-lock.json
 fmt-check: node_modules/.package-lock.json
 	npx oxfmt --check
 
-# Unit tests run under Node, so they can only cover code that doesn't load GNOME libraries
-test: node_modules/.package-lock.json
-# 	Type-check tests
-	npx tsc -p tests --noEmit 
-#   Run tests
-	npx tsx --import ./tests/polyfill/loader.ts --test 'tests/**/*.test.ts'
+test: zip-file
+	npx tsc -p tests
+	npx tsc -p integration-tests
+	glib-compile-schemas --strict schemas
+	EXTENSION_ZIP=$(ZIP_NAME) node --import ./target-test/tests/polyfill/loader.js --test 'target-test/tests/**/*.test.js'
 
 i18n-rescan:
 	xgettext --from-code=UTF-8 --output=po/shatter-shell@adilhanney.com.pot src/*.ts src/**/*.ts schemas/*.xml keybindings/*.xml

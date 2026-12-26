@@ -1,7 +1,7 @@
 import module from 'node:module';
 
 const polyfills: Record<string, URL> = {
-    'gi://Mtk': new URL('./Mtk.ts', import.meta.url),
+    'gi://Mtk': new URL('./Mtk.js', import.meta.url),
 };
 
 module.registerHooks({

@@ -1,4 +1,4 @@
-name: Build
+name: Build and test
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build:
-    name: Build
+    name: Build and test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -20,8 +20,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            ~/.npm
-            target
+            ~/.npm/
+            target/
+            target-test/
             schemas/gschemas.compiled
             *.tsbuildinfo
           key: ${{ runner.os }}-shatter-${{ hashFiles('metadata.json') }}-${{ hashFiles('**/package.json') }}
@@ -44,9 +45,6 @@ jobs:
       - name: Run lints
         run: make lint
 
-      - name: Run tests
-        run: make test
-
       - name: Shexli lints
         uses: stuarthayhurst/shexli-github-action@81c25e448506a299c12162e78db901a3b0f1109f
         with:
@@ -58,3 +56,13 @@ jobs:
 
       - name: Check formatting
         run: make fmt-check
+
+      - name: Install gnome-shell
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          echo 'force-unsafe-io' | sudo tee /etc/dpkg/dpkg.cfg.d/force-unsafe-io
+          sudo apt-get update -yq
+          sudo apt-get install -yqq --no-install-recommends gnome-shell
+
+      - name: Run tests
+        run: make test
