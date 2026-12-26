@@ -68,7 +68,4 @@ jobs:
           sudo apt-get install -yqq --no-install-recommends gnome-shell
 
       - name: Run integration tests
-        run: |
-          glib-compile-schemas --strict "$GITHUB_WORKSPACE/schemas"
-          export GSETTINGS_SCHEMA_DIR="$GITHUB_WORKSPACE/schemas"
-          make integration
+        run: make integration

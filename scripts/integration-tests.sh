@@ -1,4 +1,5 @@
 #!/bin/bash
+# This script is run with `make integration`.
 set -e
 
 if ! command -v gnome-shell-test-tool >/dev/null; then
@@ -15,6 +16,10 @@ shift
 
 echo Transpiling tests...
 npx tsc -p integration-tests
+
+echo Compiling schemas...
+SCHEMA_DIR="$PWD/schemas"
+glib-compile-schemas --strict "$SCHEMA_DIR"
 
 if (( $# )); then
     TESTS=("$@")
@@ -48,7 +53,7 @@ for i in "${!TESTS[@]}"; do
             MESA_SHADER_CACHE_DISABLE=1 \
             SHELL_BACKGROUND_IMAGE=/usr/share/backgrounds/gnome/adwaita-l.jxl \
             GDK_DEBUG="${GDK_DEBUG:-no-portals}" \
-            GSETTINGS_SCHEMA_DIR="${GSETTINGS_SCHEMA_DIR:-/usr/share/glib-2.0/schemas}" \
+            GSETTINGS_SCHEMA_DIR="${SCHEMA_DIR}" \
             GSETTINGS_BACKEND=memory \
             GNOME_SHELL_SESSION_MODE="user" \
             GSK_RENDERER=cairo \
