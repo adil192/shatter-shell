@@ -945,6 +945,8 @@ export class Ext extends Ecs.System<ExtEvent> {
                 }
 
                 win.was_attached_to = [fork.entity, attachment];
+                // Its floating position can be on another monitor, and moving there would unminimize it
+                win.ignore_detach = true;
                 this.gnome_forest.detach_window(win);
             } else if (!this.contains_tag(win.entity, Tags.Floating)) {
                 if (win.was_attached_to) {
