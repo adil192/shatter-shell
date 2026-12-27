@@ -108,6 +108,12 @@ Please install the following as dependencies when developing:
 To test your changes while working on the shell, run `make debug` to start a nested GNOME session.
 See the documentation at https://gjs.guide/extensions/development/debugging.html.
 
+## Translating
+
+We are accepting translation contributions through Weblate: https://hosted.weblate.org/engage/shatter-shell/.
+
+[![Translation status](https://hosted.weblate.org/widget/shatter-shell/multi-auto.svg)](https://hosted.weblate.org/engage/shatter-shell/)
+
 ## License
 
 Licensed under the GNU General Public License, Version 3.0, ([LICENSE](LICENSE) or https://www.gnu.org/licenses/gpl-3.0.en.html)
