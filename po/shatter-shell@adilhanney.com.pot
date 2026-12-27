@@ -82,7 +82,7 @@ msgid "Super ↑↓←→"
 msgstr ""
 
 #: src/panel_settings.ts:184
-msgid "View all..."
+msgid "View all…"
 msgstr ""
 
 #: src/panel_settings.ts:289
