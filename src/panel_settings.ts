@@ -182,7 +182,7 @@ function shortcuts(menu: PopupMenu) {
         layout_manager.attach(val, 1, idx + 1, 1, 1);
     });
 
-    const viewAll = St.Label.new(_('View all...'));
+    const viewAll = St.Label.new(_('View all…'));
     viewAll.get_clutter_text().set_margin_left(12);
     layout_manager.attach(viewAll, 0, importantShortcuts.length + 1, 2, 1);
 
