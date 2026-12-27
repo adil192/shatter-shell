@@ -3,5 +3,6 @@ attach-modal-dialogs = false
 workspaces-only-on-primary = false
 
 [org.gnome.mutter.keybindings]
+# Edge tiling (split screen): redundant with tiling wm
 toggle-tiled-left = []
 toggle-tiled-right = []

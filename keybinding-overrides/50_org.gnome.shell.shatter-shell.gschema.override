@@ -1,5 +1,7 @@
 [org.gnome.shell.keybindings]
+# Toggle message tray: disable <Super>m, retain <Super>v
 toggle-message-tray = ['<Super>v']
+# Toggle quick settings: disable <Super>s
 toggle-quick-settings = []
 
 [org.gnome.shell.overrides]

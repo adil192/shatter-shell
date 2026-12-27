@@ -40,6 +40,7 @@ done
 echo Packing into _build/...
 rm -rf _build && mkdir _build
 cp -R metadata.json icons README.md target/* _build/
+install -Dm644 keybinding-overrides/*.gschema.override -t _build/keybinding-overrides/
 [ "$COMPILE_SCHEMAS" == "true" ] && install -D schemas/org.gnome.shell.extensions.shatter-shell.gschema.xml -t _build/schemas/
 find _build -name "*.tsbuildinfo" -delete
 find _build -name "*.d.ts" -delete

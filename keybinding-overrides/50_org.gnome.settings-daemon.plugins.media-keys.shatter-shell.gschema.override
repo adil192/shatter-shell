@@ -1,3 +1,5 @@
 [org.gnome.settings-daemon.plugins.media-keys]
+# Lock screen: changed from <Super>l
 screensaver = ['<Super>Escape', '<Super>l']
+# Toggle automatic screen orientation: disable <Super>o, retain XF86RotationLockToggle
 rotate-video-lock-static = ['XF86RotationLockToggle']

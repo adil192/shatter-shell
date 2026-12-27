@@ -1,8 +1,9 @@
-# Keybinding overrides for Shatter Shell packaging
+# Keybinding overrides for Shatter Shell
 
-For packagers only, regular users don't need these files.
+These are the system key bindings which should be changed for a consistent user expierence with Shatter Shell.
 
-These overrides files should be installed into `/usr/share/glib-2.0/schemas/`.
+`src/shortcuts_dialog/welcome_page.ts` offers to do the change automatically.
+To achieve this it reads out the relevant sections of these files.
+Packagers can install these overrides into `/usr/share/glib-2.0/schemas/` directly.
 
-Their reasoning is described in `src/shortcuts_dialog/welcome_page.ts`.
-Keep all changes in sync between this dir and the welcome page.
+When adding new stuff here double check whether a section you added here should also be set in the welcome page.
