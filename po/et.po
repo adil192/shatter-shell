@@ -7,14 +7,16 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-25 03:27+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"PO-Revision-Date: 2026-12-27 15:19+0000\n"
+"Last-Translator: Priit Jõerüüt <jrthwlate@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Estonian <https://hosted.weblate.org/projects/shatter-shell/"
+"shatter-shell/et/>\n"
 "Language: et\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: src/dialog_add_exception.ts:14
 msgid "Add Floating Window Exception"
@@ -26,15 +28,15 @@ msgstr ""
 
 #: src/dialog_add_exception.ts:30
 msgid "Cancel"
-msgstr ""
+msgstr "Katkesta"
 
 #: src/dialog_add_exception.ts:40
 msgid "This App's Windows"
-msgstr ""
+msgstr "Selle rakenduse aknad"
 
 #: src/dialog_add_exception.ts:49
 msgid "Current Window Only"
-msgstr ""
+msgstr "Vaid praegune aken"
 
 #: src/panel_settings.ts:36
 msgid "Shatter Shell Settings"
@@ -46,7 +48,7 @@ msgstr ""
 
 #: src/panel_settings.ts:70 src/prefs.ts:138
 msgid "Gaps"
-msgstr ""
+msgstr "Vahed"
 
 #: src/panel_settings.ts:76
 msgid "Active border radius"
@@ -62,7 +64,7 @@ msgstr ""
 
 #: src/panel_settings.ts:166
 msgid "Shortcuts"
-msgstr ""
+msgstr "Kiirklahvid"
 
 #: src/panel_settings.ts:169 src/shortcuts_dialog/manipulate_window_page.ts:22
 msgid "Toggle tiling"
@@ -103,7 +105,7 @@ msgstr ""
 
 #: src/prefs.ts:24
 msgid "General"
-msgstr ""
+msgstr "Üldine"
 
 #: src/prefs.ts:29
 msgid "Animate window movements"
@@ -199,7 +201,7 @@ msgstr ""
 
 #: src/prefs.ts:202
 msgid "Mouse cursor"
-msgstr ""
+msgstr "Hiirekutsor"
 
 #: src/prefs.ts:207
 msgid "Mouse cursor follows active window"
@@ -410,7 +412,7 @@ msgstr ""
 #: src/shortcuts_dialog/adjustment_mode_page.ts:117
 #: src/shortcuts_dialog/workspaces_and_displays_page.ts:38
 msgid "Esc"
-msgstr ""
+msgstr "Esc"
 
 #: src/shortcuts_dialog/adjustment_mode_page.ts:78
 #: src/shortcuts_dialog/adjustment_mode_page.ts:117
@@ -458,7 +460,7 @@ msgstr ""
 
 #: src/shortcuts_dialog/main.ts:73
 msgid "Welcome"
-msgstr ""
+msgstr "Tere tulemast"
 
 #: src/shortcuts_dialog/main.ts:82
 msgid "Manipulate windows"
@@ -506,7 +508,7 @@ msgstr ""
 
 #: src/shortcuts_dialog/manipulate_window_page.ts:26
 msgid "Maximize window"
-msgstr ""
+msgstr "Maksimeeri aken"
 
 #: src/shortcuts_dialog/manipulate_window_page.ts:26
 msgid "Toggle window maximization"
@@ -514,7 +516,7 @@ msgstr ""
 
 #: src/shortcuts_dialog/manipulate_window_page.ts:27
 msgid "Close window"
-msgstr ""
+msgstr "Sulge aken"
 
 #: src/shortcuts_dialog/manipulate_window_page.ts:27
 msgid "(Or use Alt F4)"
@@ -576,11 +578,11 @@ msgstr ""
 
 #: src/shortcuts_dialog/welcome_page.ts:91
 msgid "Close"
-msgstr ""
+msgstr "Sulge"
 
 #: src/shortcuts_dialog/welcome_page.ts:172
 msgid "Error"
-msgstr ""
+msgstr "Viga"
 
 #: src/shortcuts_dialog/welcome_page.ts:174
 msgid ""
@@ -590,7 +592,7 @@ msgstr ""
 
 #: src/shortcuts_dialog/welcome_page.ts:189
 msgid "Success!"
-msgstr ""
+msgstr "Õnnestus!"
 
 #: src/shortcuts_dialog/welcome_page.ts:191
 msgid ""
@@ -605,7 +607,7 @@ msgstr ""
 #: src/shortcuts_dialog/workspaces_and_displays_page.ts:23
 #: src/shortcuts_dialog/workspaces_and_displays_page.ts:29
 msgid "Alt"
-msgstr ""
+msgstr "Alt"
 
 #: src/shortcuts_dialog/workspaces_and_displays_page.ts:24
 msgid "Navigate between workspaces"
