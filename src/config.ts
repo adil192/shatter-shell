@@ -12,7 +12,7 @@ interface FloatRule {
     disabled?: boolean;
 }
 
-export const DEFAULT_FLOAT_RULES: Array<FloatRule> = [
+export const DEFAULT_FLOAT_RULES: ReadonlyArray<FloatRule> = [
     { class: 'Authy Desktop' },
     { class: 'com.github.amezin.ddterm' },
     { class: 'com.github.donadigo.eddy' },
@@ -55,6 +55,7 @@ export const DEFAULT_FLOAT_RULES: Array<FloatRule> = [
     { class: 'xwaylandvideobridge' },
     { class: 'net.sapples.LiveCaptions' },
     { class: 'io.github.bugaevc.wl-clipboard' },
+    { class: 'EpicGamesLauncher', title: 'Notifications' },
 ] as const;
 
 export class Config {
