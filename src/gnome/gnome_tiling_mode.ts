@@ -422,11 +422,7 @@ export class GnomeTilingMode {
         this.ext.gnome_forest.dissolve_single_stack(inner);
     }
 
-    move_auto_(
-        mov1: Mtk.Rectangle,
-        mov2: Mtk.Rectangle,
-        callback: (m: Mtk.Rectangle, a: Mtk.Rectangle, mov: Mtk.Rectangle) => boolean,
-    ) {
+    move_auto_(mov1: Mtk.Rectangle, mov2: Mtk.Rectangle) {
         if (this.ext.gnome_forest && this.window) {
             const entity = this.ext.gnome_forest.attached.get(this.window);
             if (entity) {
@@ -453,11 +449,9 @@ export class GnomeTilingMode {
 
                 const crect = grab_op.rect.copy();
 
-                const resize = (
-                    mov: Mtk.Rectangle,
-                    func: (m: Mtk.Rectangle, a: Mtk.Rectangle, mov: Mtk.Rectangle) => boolean,
-                ) => {
-                    if (func(toparea, crect, mov) || crect.equal(grab_op.rect)) return;
+                const resize = (mov: Mtk.Rectangle) => {
+                    geom.move_edges(crect, mov, toparea);
+                    if (crect.equal(grab_op.rect)) return;
 
                     this.ext.gnome_forest!.forest.resize(
                         this.ext,
@@ -470,8 +464,8 @@ export class GnomeTilingMode {
                     grab_op.rect = crect.copy();
                 };
 
-                resize(mov1, callback);
-                resize(mov2, callback);
+                resize(mov1);
+                resize(mov2);
 
                 this.ext.gnome_forest.forest.arrange(this.ext, fork.workspace);
 
@@ -502,42 +496,31 @@ export class GnomeTilingMode {
     }
 
     resize_auto(direction: Direction) {
-        let mov1: [number, number, number, number], mov2: [number, number, number, number];
+        let mov1: Mtk.Rectangle, mov2: Mtk.Rectangle;
 
         const hrow = 64;
         const hcolumn = 64;
 
         switch (direction) {
             case Direction.Left:
-                mov1 = [hrow, 0, -hrow, 0];
-                mov2 = [0, 0, -hrow, 0];
+                mov1 = Mtk.Rectangle.new(hrow, 0, -hrow, 0);
+                mov2 = Mtk.Rectangle.new(0, 0, -hrow, 0);
                 break;
             case Direction.Right:
-                mov1 = [0, 0, hrow, 0];
-                mov2 = [-hrow, 0, hrow, 0];
+                mov1 = Mtk.Rectangle.new(0, 0, hrow, 0);
+                mov2 = Mtk.Rectangle.new(-hrow, 0, hrow, 0);
                 break;
             case Direction.Up:
-                mov1 = [0, hcolumn, 0, -hcolumn];
-                mov2 = [0, 0, 0, -hcolumn];
+                mov1 = Mtk.Rectangle.new(0, hcolumn, 0, -hcolumn);
+                mov2 = Mtk.Rectangle.new(0, 0, 0, -hcolumn);
                 break;
             case Direction.Down:
-                mov1 = [0, 0, 0, hcolumn];
-                mov2 = [0, -hcolumn, 0, hcolumn];
+                mov1 = Mtk.Rectangle.new(0, 0, 0, hcolumn);
+                mov2 = Mtk.Rectangle.new(0, -hcolumn, 0, hcolumn);
                 break;
         }
 
-        this.move_auto_(
-            new Mtk.Rectangle({ x: mov1[0], y: mov1[1], width: mov1[2], height: mov1[3] }),
-            new Mtk.Rectangle({ x: mov2[0], y: mov2[1], width: mov2[2], height: mov2[3] }),
-            (work_area, crect, mov) => {
-                geom.add(crect, mov);
-                const before = crect.copy();
-                geom.clamp(crect, work_area);
-                const diff = geom.diff(before, crect);
-                geom.add(crect, Mtk.Rectangle.new(0, 0, -diff.x, -diff.y));
-                return false;
-            },
-        );
+        this.move_auto_(mov1, mov2);
     }
 
     move_auto(

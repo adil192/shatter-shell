@@ -63,14 +63,9 @@ export function add(rect: Mtk.Rectangle, delta: Mtk.Rectangle) {
     rect.height += delta.height;
 }
 
-/** How much each field changes going from `from` to `to` */
-export function diff(from: Mtk.Rectangle, to: Mtk.Rectangle): Mtk.Rectangle {
-    return new Mtk.Rectangle({
-        x: to.x - from.x,
-        y: to.y - from.y,
-        width: to.width - from.width,
-        height: to.height - from.height,
-    });
+export function move_edges(rect: Mtk.Rectangle, delta: Mtk.Rectangle, bounds: Mtk.Rectangle) {
+    add(rect, delta);
+    clamp(rect, bounds);
 }
 
 function center(rect: Mtk.Rectangle): [number, number] {
