@@ -29,6 +29,13 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-shatter-${{ hashFiles('metadata.json') }}-
 
+      - name: Install gnome-shell
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          echo 'force-unsafe-io' | sudo tee /etc/dpkg/dpkg.cfg.d/force-unsafe-io
+          sudo apt-get update -yq
+          sudo apt-get install -yqq --no-install-recommends gnome-shell gettext
+
       - name: Get dependencies
         run: npm ci
 
@@ -56,13 +63,6 @@ jobs:
 
       - name: Check formatting
         run: make fmt-check
-
-      - name: Install gnome-shell
-        run: |
-          export DEBIAN_FRONTEND=noninteractive
-          echo 'force-unsafe-io' | sudo tee /etc/dpkg/dpkg.cfg.d/force-unsafe-io
-          sudo apt-get update -yq
-          sudo apt-get install -yqq --no-install-recommends gnome-shell
 
       - name: Run tests
         run: make test
