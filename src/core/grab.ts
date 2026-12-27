@@ -13,12 +13,6 @@ export enum GrabKind {
     OverviewDrag,
 }
 
-export enum DropAction {
-    None,
-    Reflow,
-    Place,
-}
-
 export interface Target {
     frame: Mtk.Rectangle;
     sibling: boolean;
@@ -48,14 +42,14 @@ export class Grab {
         this.session = null;
     }
 
-    dropped(window: ShatterWindow, pointer: [x: number, y: number], in_tree: boolean): DropAction {
+    lands_in_place(window: ShatterWindow, pointer: [x: number, y: number], in_tree: boolean): boolean {
         const start = this.session?.rect;
-        if (start === undefined) return DropAction.None;
+        if (start === undefined) return false;
 
         const { x, y } = window.frame();
-        if (start.x === x && start.y === y) return DropAction.None;
+        if (start.x === x && start.y === y) return false;
 
-        return start.contains_point(...pointer) && !in_tree ? DropAction.Reflow : DropAction.Place;
+        return in_tree || !start.contains_point(...pointer);
     }
 
     /** NONE after a click on a resize edge, which begins and ends a grab */

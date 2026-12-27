@@ -1,0 +1,221 @@
+import Mtk from 'gi://Mtk';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import type { ShatterWindow } from '../src/core/shatter_window.js';
+import type { TabBar } from '../src/core/tab_bar.js';
+
+import { windowID } from '../src/core/ids.js';
+import { Leaf } from '../src/core/leaf.js';
+import { Node } from '../src/core/node.js';
+
+function window(id: number): ShatterWindow {
+    return {
+        id: windowID(id),
+        leaf: null,
+        minimum_size: () => [0, 0],
+        frame: () => Mtk.Rectangle.new(0, 0, 0, 0),
+        move: () => {},
+        change_workspace: () => {},
+        has_focus: () => false,
+    };
+}
+
+const a = window(1);
+const b = window(2);
+const c = window(3);
+const d = window(4);
+
+function counting(): TabBar & { count: number } {
+    return {
+        count: 0,
+        redraw() {
+            this.count += 1;
+        },
+        destroy() {},
+    };
+}
+
+function three(): Leaf {
+    const leaf = new Leaf(a);
+    leaf.insert(b, true);
+    leaf.insert(c, true);
+    return leaf;
+}
+
+const ids = (leaf: Leaf) => leaf.windows.map(window => window.id);
+
+describe('Node', () => {
+    test('a window is a leaf of one window, without tabs', () => {
+        const leaf = Node.window(a);
+        assert.equal(leaf.is_leaf(), true);
+        assert.equal(leaf.has(a), true);
+        assert.equal(leaf.has(b), false);
+        assert.equal(leaf.inner.tabbed, false);
+        assert.equal(leaf.inner.active, a);
+    });
+
+    test('a tabbed leaf holds its windows in a stack', () => {
+        const leaf = Node.window(a);
+        leaf.inner.create_tab_bar(counting);
+        leaf.inner.insert(b, true);
+        assert.equal(leaf.inner.tabbed, true);
+        assert.deepEqual(ids(leaf.inner), [a.id, b.id]);
+    });
+});
+
+describe('Leaf', () => {
+    test('starts with its one window, shown', () => {
+        const leaf = new Leaf(a);
+        assert.deepEqual(ids(leaf), [a.id]);
+        assert.equal(leaf.active, a);
+        assert.equal(leaf.prev_active, null);
+    });
+
+    test('inserts at either end, behind the window that is shown', () => {
+        const leaf = new Leaf(a);
+        const tab_bar = counting();
+        leaf.create_tab_bar(() => tab_bar);
+        leaf.insert(b, true);
+        leaf.insert(c, false);
+        assert.deepEqual(ids(leaf), [c.id, a.id, b.id]);
+        assert.equal(leaf.active, a);
+        assert.equal(tab_bar.count, 2);
+    });
+
+    test('finds where a window is, or null', () => {
+        const leaf = three();
+        assert.equal(leaf.find(b), 1);
+        assert.equal(leaf.find(d), null);
+    });
+
+    test('activating a window shows it and remembers the one shown before', () => {
+        const leaf = three();
+        const tab_bar = counting();
+        leaf.create_tab_bar(() => tab_bar);
+        leaf.activate(c);
+        assert.equal(leaf.active, c);
+        assert.equal(leaf.prev_active, a);
+        assert.equal(tab_bar.count, 1);
+    });
+
+    test('activating the window that is shown keeps the one before', () => {
+        const leaf = three();
+        leaf.activate(c);
+        leaf.activate(c);
+        assert.equal(leaf.prev_active, a);
+    });
+
+    test('activating a window the leaf does not hold changes nothing', () => {
+        const leaf = three();
+        const tab_bar = counting();
+        leaf.create_tab_bar(() => tab_bar);
+        leaf.activate(d);
+        assert.equal(leaf.active, a);
+        assert.equal(tab_bar.count, 0);
+    });
+
+    test('removing a window that is not shown keeps the one that is', () => {
+        const leaf = three();
+        const tab_bar = counting();
+        leaf.create_tab_bar(() => tab_bar);
+        assert.equal(leaf.remove(b), 1);
+        assert.deepEqual(ids(leaf), [a.id, c.id]);
+        assert.equal(leaf.active, a);
+        assert.equal(tab_bar.count, 1);
+    });
+
+    test('removing a window the leaf does not hold returns null', () => {
+        const leaf = three();
+        assert.equal(leaf.remove(d), null);
+        assert.deepEqual(ids(leaf), [a.id, b.id, c.id]);
+    });
+
+    test('removing the shown window returns to the one shown before', () => {
+        const leaf = three();
+        leaf.activate(c);
+        leaf.remove(c);
+        assert.equal(leaf.active, a);
+        assert.equal(leaf.prev_active, null);
+    });
+
+    test('removing the shown window without one before shows the one now in its place', () => {
+        const leaf = three();
+        leaf.activate(b);
+        leaf.remove(a);
+        leaf.remove(b);
+        assert.deepEqual(ids(leaf), [c.id]);
+        assert.equal(leaf.active, c);
+    });
+
+    test('removing the last tab while it is shown shows the tab before it', () => {
+        const leaf = new Leaf(c);
+        leaf.insert(a, false);
+        leaf.insert(b, true);
+        leaf.activate(b);
+        leaf.remove(c);
+        leaf.remove(b);
+        assert.deepEqual(ids(leaf), [a.id]);
+        assert.equal(leaf.active, a);
+    });
+
+    test('removing the window shown before forgets it', () => {
+        const leaf = three();
+        leaf.activate(c);
+        leaf.remove(a);
+        assert.equal(leaf.prev_active, null);
+    });
+
+    test('replacing the shown window shows the new one in its place', () => {
+        const leaf = three();
+        const tab_bar = counting();
+        leaf.create_tab_bar(() => tab_bar);
+        leaf.replace(a, d);
+        assert.deepEqual(ids(leaf), [d.id, b.id, c.id]);
+        assert.equal(leaf.active, d);
+        assert.equal(tab_bar.count, 1);
+    });
+
+    test('replacing the window shown before remembers the new one instead', () => {
+        const leaf = three();
+        leaf.activate(b);
+        leaf.replace(a, d);
+        assert.equal(leaf.prev_active, d);
+    });
+
+    test('replacing a window with itself changes nothing', () => {
+        const leaf = three();
+        leaf.replace(b, b);
+        assert.deepEqual(ids(leaf), [a.id, b.id, c.id]);
+        assert.equal(leaf.active, a);
+    });
+
+    test('replacing a window the leaf does not hold changes nothing', () => {
+        const leaf = three();
+        const tab_bar = counting();
+        leaf.create_tab_bar(() => tab_bar);
+        leaf.replace(d, b);
+        assert.deepEqual(ids(leaf), [a.id, b.id, c.id]);
+        assert.equal(tab_bar.count, 0);
+    });
+
+    test('moving a tab swaps it with its neighbour and keeps the shown window', () => {
+        const leaf = three();
+        const tab_bar = counting();
+        leaf.create_tab_bar(() => tab_bar);
+        assert.equal(leaf.move_right(a), true);
+        assert.deepEqual(ids(leaf), [b.id, a.id, c.id]);
+        assert.equal(leaf.move_left(c), true);
+        assert.deepEqual(ids(leaf), [b.id, c.id, a.id]);
+        assert.equal(leaf.active, a);
+        assert.equal(tab_bar.count, 2);
+    });
+
+    test('moving a tab past either end takes it out of the leaf', () => {
+        const leaf = three();
+        assert.equal(leaf.move_left(a), false);
+        assert.deepEqual(ids(leaf), [b.id, c.id]);
+        assert.equal(leaf.move_right(c), false);
+        assert.deepEqual(ids(leaf), [b.id]);
+    });
+});

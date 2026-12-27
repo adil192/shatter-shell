@@ -46,7 +46,7 @@ export class GnomeSizes {
         if (ext.gnome_forest) {
             const smart_gaps = ext.settings.get_smart_gaps();
             for (const [fork, monitor] of Array.from(ext.gnome_forest.forest.lone_trees())) {
-                ext.gnome_forest.update_toplevel(fork, monitor, smart_gaps);
+                ext.gnome_forest.update_tree(fork, monitor, smart_gaps);
             }
         }
 
@@ -71,9 +71,8 @@ export class GnomeSizes {
             return;
         }
 
-        for (const [entity] of ext.gnome_forest.forest.toplevel.values()) {
-            const fork = ext.gnome_forest.forest.forks.get(entity);
-            if (fork) ext.gnome_forest.tile(fork, fork.area);
+        for (const { root: fork } of ext.gnome_forest.forest.trees) {
+            ext.gnome_forest.tile(fork, fork.area);
         }
     }
 
@@ -90,8 +89,8 @@ export class GnomeSizes {
 
     private snap_again() {
         const { ext } = this;
-        for (const entity of ext.snapped.find(val => val)) {
-            const window = ext.windows.get(entity);
+        for (const window_id of ext.snapped) {
+            const window = ext.windows.get(window_id);
             if (window) ext.gnome_tiling_mode.snap(window);
         }
     }

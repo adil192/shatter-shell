@@ -1,0 +1,68 @@
+import type { MoveBy } from '../core/forest.js';
+import type { Direction } from '../core/placement.js';
+import type { ShatterWindow } from '../core/shatter_window.js';
+import type { Ext } from '../extension.js';
+import type { GnomeForest } from './gnome_forest.js';
+
+import { Drop, type DropPort } from '../core/drop.js';
+import { GShatterWindow } from './g_shatter_window.js';
+
+export class GnomeDrop implements DropPort {
+    private readonly drop = new Drop(this);
+
+    constructor(
+        private readonly ext: Ext,
+        private readonly gnome_forest: GnomeForest,
+    ) {}
+
+    land(win: GShatterWindow, on_different_monitor: boolean) {
+        const { ext } = this;
+        const [cursor, monitor] = ext.cursor_status();
+        const pointer_place: MonitorWorkspaceID = [monitor, ext.active_workspace()];
+
+        this.drop.land(
+            ext.gnome_layout.layout(),
+            win,
+            {
+                pointer: [cursor.x, cursor.y],
+                pointer_place,
+                under_pointer: ext.windows_at_pointer(cursor, ...pointer_place),
+                has_tree: this.gnome_forest.forest.find_tree(pointer_place) !== null,
+                on_different_monitor,
+            },
+            ext.settings.get_stacking_with_mouse(),
+        );
+    }
+
+    move(window: ShatterWindow, target: ShatterWindow, move_by: MoveBy) {
+        const win = GShatterWindow.of(window);
+        this.gnome_forest.detach_window(win);
+        this.gnome_forest.attach_to_window(GShatterWindow.of(target), win, move_by);
+    }
+
+    create_stack(target: ShatterWindow) {
+        this.gnome_forest.create_stack(GShatterWindow.of(target));
+    }
+
+    leave_stack(window: ShatterWindow, direction: Direction) {
+        const win = GShatterWindow.of(window);
+        const stack = this.gnome_forest.find_stack(win);
+        if (stack) this.ext.gnome_tiling_mode.move_from_stack(stack, win, direction, true);
+    }
+
+    beside_stack(window: ShatterWindow, target: ShatterWindow, direction: Direction) {
+        const stack = this.gnome_forest.find_stack(GShatterWindow.of(target));
+        if (stack) this.ext.gnome_tiling_mode.move_alongside_stack(stack, GShatterWindow.of(window), direction);
+    }
+
+    into_tree(window: ShatterWindow, place: MonitorWorkspaceID) {
+        const win = GShatterWindow.of(window);
+        this.gnome_forest.detach_window(win);
+        const largest = this.gnome_forest.largest_on_workspace(...place);
+        if (largest) {
+            this.gnome_forest.attach_to_window(largest, win, { auto: 0 });
+        } else {
+            this.gnome_forest.attach_to_monitor(win, place, this.ext.settings.get_smart_gaps());
+        }
+    }
+}
