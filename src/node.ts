@@ -1,12 +1,10 @@
 import Mtk from 'gi://Mtk';
 
-import type { Entity } from './ecs.js';
 import type { Ext } from './extension.js';
 import type { Forest } from './forest.js';
-import type { Fork } from './fork.js';
+import type { Fork, ForkJson } from './fork.js';
 import type { GShatterWindow } from './gnome/g_shatter_window.js';
 
-import * as Ecs from './ecs.js';
 import { Leaf, type LeafJson } from './leaf.js';
 import { TAB_HEIGHT_UNSCALED } from './stack_tab_bar.js';
 
@@ -22,9 +20,8 @@ export interface NodeFork {
 
 export type NodeADT = NodeFork | Leaf;
 
-export type NodeJson = { kind: NodeKind.FORK; entity: Entity } | LeafJson;
+export type NodeJson = { kind: NodeKind.FORK; fork: ForkJson } | LeafJson;
 
-/** A tiling node may either refer to a window entity, or another fork entity */
 export class Node<T extends NodeADT = NodeADT> {
     /** The actual data for this node */
     inner: T;
@@ -34,7 +31,9 @@ export class Node<T extends NodeADT = NodeADT> {
     }
 
     toJson(): NodeJson {
-        if (this.inner.kind === NodeKind.FORK) return { kind: NodeKind.FORK, entity: this.inner.fork.entity };
+        if (this.inner.kind === NodeKind.FORK) {
+            return { kind: NodeKind.FORK, fork: this.inner.fork.toJson() };
+        }
 
         return this.inner.toJson();
     }
@@ -52,22 +51,22 @@ export class Node<T extends NodeADT = NodeADT> {
         return this.inner.kind === NodeKind.LEAF;
     }
 
-    has(entity: Entity): this is Node<Leaf> {
-        return this.is_leaf() && this.inner.windows.some(other => Ecs.entity_eq(entity, other.entity));
+    has(window: GShatterWindow): this is Node<Leaf> {
+        return this.is_leaf() && this.inner.windows.includes(window);
     }
 
     /** Asks if this fork is the fork we are looking for */
-    is_fork(entity: Entity): boolean {
-        return this.inner.kind === NodeKind.FORK && Ecs.entity_eq(this.inner.fork.entity, entity);
+    is_fork(fork: Fork): boolean {
+        return this.inner.kind === NodeKind.FORK && this.inner.fork === fork;
     }
 
     /** Calculates the future arrangement of windows in this node */
     measure(
         tiler: Forest,
         ext: Ext,
-        parent: Entity,
+        parent: Fork,
         area: Mtk.Rectangle,
-        record: (win: Entity, parent: Entity, area: Mtk.Rectangle) => void,
+        record: (win: WindowID, parent: Fork, area: Mtk.Rectangle) => void,
     ) {
         switch (this.inner.kind) {
             case NodeKind.FORK:
@@ -82,7 +81,7 @@ export class Node<T extends NodeADT = NodeADT> {
                 }
 
                 for (const window of this.inner.windows) {
-                    record(window.entity, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
+                    record(window.id, parent, this.inner.tabbed ? this.inner.rect : this.inner.rect.copy());
                 }
 
                 if (this.inner.tabbed && ext.gnome_forest) {
