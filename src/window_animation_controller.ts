@@ -142,7 +142,10 @@ export class WindowAnimationController {
         }
 
         animation.actor_clone.remove_all_transitions();
-        actor.remove_all_transitions();
+        // Only the movement's own transitions, so that a running fade isn't cut short
+        for (const property of ['scale-x', 'scale-y', 'translation-x', 'translation-y']) {
+            actor.remove_transition(property);
+        }
         actor.set_translation(0, 0, 0);
         actor.set_scale(1, 1);
         actor.set_pivot_point(0, 0);

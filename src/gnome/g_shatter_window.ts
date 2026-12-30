@@ -344,7 +344,7 @@ export class GShatterWindow implements ShatterWindow {
             if (this.is_maximized()) {
                 meta.unmaximize();
             }
-            if (!this.shouldnt_animate_next_movement) this.visibility.stop_transitions();
+            if (!this.shouldnt_animate_next_movement) this.visibility.finish_fade();
 
             this.ext.register(Events.window_move(this.ext, this, rect));
 
